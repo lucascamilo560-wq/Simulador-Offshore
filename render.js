@@ -22,9 +22,15 @@ function bridgeInterior(){
  // Reproduce only lower hull and bow, not the opaque exterior superstructure.
  hull(g,[[-8,-29],[8,-29],[9,-18],[9,15],[7,25],[3,32],[0,34],[-3,32],[-7,25],[-9,15],[-9,-18]],3,C.orange);
  g.box(0,3.35,24,12,.35,13,C.green);for(let q of [-1,1]){rail(g,q*6.6,4.0,24,13);g.cyl(q*2,4,26,.65,.8,C.dark);g.box(q*4.6,3.7,24,1.5,.55,2.5,C.steel)}
- g.box(0,8.68,15.6,15.2,.28,12.9,deck);g.box(0,11.73,15.6,15.6,.25,12.9,'#b6c3c5');g.box(0,9.04,21.8,15.2,.65,.26,wall);g.box(0,11.42,21.8,15.2,.30,.28,wall);g.box(0,9.25,9.2,15.2,1.1,.3,wall);
- for(let x of [-7.45,-5.0,-2.5,0,2.5,5.0,7.45])g.beam([x,9.30,21.72],[x*.97,11.38,21.18],.085,trim,4);
- for(let side of [-1,1]){g.box(side*7.45,9.05,15.65,.27,.65,12.4,wall);g.box(side*7.45,11.43,15.65,.27,.3,12.4,wall);for(let z of [9.5,12.2,15,17.8,20.6])g.box(side*7.45,10.25,z,.19,2.1,.17,trim);}
+ 
+ // Tiled floor/ceiling prevent broad surfaces from sorting over the instrument panels in CPU mode.
+ for(let x=-7.5;x<7.5;x+=1.5)for(let z=9.15;z<22;z+=1.3){
+  g.quad([x,8.82,z],[x,8.82,z+1.3],[x+1.5,8.82,z+1.3],[x+1.5,8.82,z],deck);
+  g.quad([x,13.05,z],[x+1.5,13.05,z],[x+1.5,13.05,z+1.3],[x,13.05,z+1.3],'#b5c2c4');
+ }
+ g.box(0,9.02,21.8,15.2,.42,.26,wall);g.box(0,12.87,21.8,15.2,.30,.28,wall);g.box(0,9.25,9.2,15.2,1.1,.3,wall);
+ for(let x of [-7.45,-5.0,-2.5,0,2.5,5.0,7.45])g.beam([x,9.22,21.72],[x*.97,12.72,21.18],.085,trim,4);
+ for(let side of [-1,1]){g.box(side*7.45,9.05,15.65,.27,.65,12.4,wall);g.box(side*7.45,12.86,15.65,.27,.3,12.4,wall);for(let z of [9.5,12.2,15,17.8,20.6])g.box(side*7.45,11.05,z,.19,3.55,.17,trim);}
  // Bridge ergonomics: dark consoles with sloped faces and functional-looking screens.
  g.box(0,9.0,20.1,14.3,.58,1.4,console);
  for(let x of [-4.75,-1.65,1.65,4.75]){g.box(x,9.05,19.18,2.65,.65,1.9,console);g.box(x,9.53,19.75,2.45,.35,1.45,trim);g.box(x,9.95,20.22,1.67,.9,.24,trim);g.box(x,9.95,20.08,1.45,.67,.025,screen);
@@ -39,8 +45,8 @@ function bridgeInterior(){
  // Raised centre conning display and overhead instrument rail.
  g.box(0,9.62,18.62,1.32,.64,1.32,console);g.box(0,10.04,18.94,1.18,.65,.25,trim);g.box(0,10.04,18.80,1.02,.50,.025,'#274d5b');
  for(let i=0;i<5;i++)g.box(-.42+i*.21,9.91,18.78,.10,.06,.02,'#7ed9a9');
- g.box(0,11.18,20.45,5.8,.44,.5,trim);for(let i=0;i<7;i++)g.box(-2.45+i*.80,11.18,20.16,.6,.23,.025,i%2?'#4d7e79':'#809d9b');
- for(let x of [-4.7,0,4.7])for(let z of [12,16,20])g.box(x,11.54,z,1.12,.04,.28,light);
+ g.box(0,12.50,20.45,5.8,.44,.5,trim);for(let i=0;i<7;i++)g.box(-2.45+i*.80,12.50,20.16,.6,.23,.025,i%2?'#4d7e79':'#809d9b');
+ for(let x of [-4.7,0,4.7])for(let z of [12,16,20])g.box(x,13.00,z,1.12,.04,.28,light);
  // Seats and original stylized watchkeeping crew.
  function seat(x,z){g.cyl(x,8.95,z,.21,.65,trim);g.box(x,9.30,z,.88,.24,.85,'#243741');g.box(x,9.8,z-.44,.88,.88,.19,'#243741');for(let q of [-1,1])g.box(x+q*.52,9.55,z,.12,.13,.73,trim)}
  function ellipsoid(x,y,z,rx,ry,rz,k){for(let j=0;j<8;j++){let a=-Math.PI/2+j*Math.PI/8,b=a+Math.PI/8;for(let i=0;i<12;i++){let u=i*Math.PI/6,v=u+Math.PI/6;let p=(aa,bb)=>[x+Math.cos(aa)*Math.cos(bb)*rx,y+Math.sin(aa)*ry,z+Math.cos(aa)*Math.sin(bb)*rz];g.quad(p(a,u),p(b,u),p(b,v),p(a,v),k)}}}
@@ -50,7 +56,7 @@ function bridgeInterior(){
  for(let q of [-1,1]){g.beam([x+q*.31,torso+.18,z],[x+q*.48,torso-.13,z+.28],.13,orange,8);g.beam([x+q*.48,torso-.13,z+.28],[x+q*.42,torso-.16,z+.57],.11,orange,8);ellipsoid(x+q*.42,torso-.16,z+.61,.105,.09,.13,skin)}
  g.cyl(x,head-.27,z,.11,.19,skin);ellipsoid(x,head,z,.19,.24,.20,skin);ellipsoid(x,head+.10,z-.04,.20,.14,.21,'#405763');g.box(x,head+.08,z+.15,.36,.04,.19,'#405763');
  }
- crew(-4.1,16.75,false);crew(5.25,18.15,true);seat(0,14.45);return g
+ crew(-2.95,18.0,false);crew(3.20,18.65,true);seat(0,12.9);return g
 }
 
 class Render{

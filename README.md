@@ -16,3 +16,5 @@ Abra `offshore-offline.html` localmente para teste sem instalação. O arquivo �
 
 ## Alpha 0.2 — Passadiço e propulsores independentes
 O jogo abre no novo passadiço 3D original. Use AZIMUTAL para alternar para governo convencional. Cada propulsor possui direção de -180° a +180° e empuxo independente 0–100%. Em modo azimutal, as forças e os momentos modificam a velocidade longitudinal, lateral e a guinada. DP, GUIAR e NEUTRO desligam os comandos independentes; o propulsor indisponível não gera empuxo. Modelo simplificado de jogo, sem validação profissional. As câmeras externas, convés e manifold continuam disponíveis.
+
+Testes: `node tests/core.test.js` testa a campanha e as manobras; `node tests/ui.test.cjs` testa a inicialização e os comandos em DOM/Canvas simulados (não substitui teste em navegador real).
