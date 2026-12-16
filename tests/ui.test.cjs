@@ -42,3 +42,7 @@ const geoCheck=vm.runInContext(`(()=>{let list=worldObjects(),p=Offshore.geo,por
 assert.ok(geoCheck.len>45);assert.ok(geoCheck.valid);assert.ok(geoCheck.marks>=20);
 vm.runInContext("if(campaign)togglePractice();togglePractice('port')",c);assert.equal(nodes.title.textContent,'Treino no Porto do Açu');nodes.map.hidden=true;nodes.mapToggle.onclick();assert.equal(nodes.mapScale.textContent,'Açu T2 · área local');assert.equal(nodes.geoAttribution.hidden,false);assert.match(nodes.geoLabel.textContent,/° S · .*° W/);
 console.log('PASS — mapa local georreferenciado, modo de treino isolado, modelos 3D e atribuição');
+vm.runInContext("togglePractice('berth')",c);assert.equal(nodes.mapScale.textContent,'Manobra 1 km');assert.equal(nodes.action.textContent,'Amarrar');assert.equal(vm.runInContext("Offshore.terrainDepth(s.x,s.z,s.h)",c),0);
+vm.runInContext("s.x=Offshore.ports.port.x;s.z=Offshore.ports.port.z;s.h=Offshore.dockHeading;s.u=s.w=0;update()",c);
+nodes.action.onclick();assert.equal(nodes.action.textContent,'Desamarrar');nodes.action.onclick();assert.equal(nodes.action.textContent,'Amarrar');
+console.log('PASS — exercício junto ao cais, amarração e desamarração independentes da campanha');
