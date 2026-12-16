@@ -71,3 +71,22 @@ delete old.approachPlans;delete old.navSeconds;let resumed=S.migrate(old);resume
 resumed.factor=1800;let nav=resumed.navSeconds,clock=resumed.seconds;let traffic=S.trafficAt(nav,resumed.trafficDelay);
 S.step(resumed,.5);assert.ok(Math.abs(resumed.seconds-clock-900)<.01);assert.ok(Math.abs(resumed.navSeconds-nav-.5)<.01);let later=S.trafficAt(resumed.navSeconds,resumed.trafficDelay);assert.ok(Math.hypot(later[0].x-traffic[0].x,later[0].z-traffic[0].z)<3);
 console.log('PASS — deriva medida, autorização, bordo/guindaste, carga transacional, save legado e relógios separados');
+
+// Tunneled bow and stern thrusters independently change lateral force and yaw.
+function seaFixture(){let q=S.fresh();q.x=330000;q.z=-150000;return q}
+function run(q,seconds=6,hold={}){for(let i=0;i<seconds*40;i++)S.step(q,.025,hold);return q}
+for(const direction of [-1,1]){
+ let q=seaFixture(),x=q.x;assert.ok(S.setThruster(q,0,100*direction));assert.ok(S.setThruster(q,1,100*direction));run(q);
+ assert.equal(q.throttle,0);assert.ok(Math.abs(q.h)<1e-8);assert.ok(q.w*direction>2.5);assert.ok((q.x-x)*direction>10);
+ q=seaFixture();S.setThruster(q,0,100*direction);run(q);assert.ok(q.h*direction>.5);
+ q=seaFixture();S.setThruster(q,1,100*direction);run(q);assert.ok(q.h*direction<-.5);
+ q=seaFixture();S.setThruster(q,0,100*direction);S.setThruster(q,1,-100*direction);run(q,3);assert.ok(q.h*direction>.5);assert.ok(Math.abs(q.w)<1e-8);assert.ok(Math.abs(q.u)<1e-8);
+}
+let q=seaFixture();S.setThruster(q,0,75);S.setThruster(q,1,50);S.setThrottle(q,65);run(q,4);assert.ok(q.u>3);assert.ok(q.w>0);assert.equal(q.thrusters[0],75);assert.equal(q.throttle,65);assert.ok(q.thrusterActual[0]<.5);
+q=seaFixture();S.bothAz(q,0,40);S.setThruster(q,0,-80);run(q,4);assert.ok(q.azMode);assert.deepEqual(q.power,[40,40]);assert.ok(q.u>2);assert.ok(q.w<0);
+q=seaFixture();q.factor=1800;S.setThruster(q,1,30);assert.equal(S.timeFactor(q),5);S.dp(q);assert.deepEqual(q.thrusters,[0,0]);assert.ok(q.dp);S.setThruster(q,0,30);assert.equal(q.dp,false);S.headingHold(q,0);assert.deepEqual(q.thrusters,[0,0]);S.setThruster(q,1,-50);assert.equal(q.guide,false);S.stop(q);assert.deepEqual(q.thrusters,[0,0]);assert.deepEqual(q.thrusterActual,[0,0]);
+q=seaFixture();S.setThruster(q,0,50);S.thrusterFailure(q,0);assert.equal(q.thrusters[0],0);assert.equal(S.setThruster(q,0,50),false);assert.ok(S.setThruster(q,1,50));assert.equal(S.dp(q),false);S.thrusterFailure(q,0);assert.ok(S.dp(q));
+for(const [k,v] of [['moored',true],['anchor','fundeado'],['hose',true],['liftActive',true]]){q=seaFixture();q[k]=v;assert.equal(S.setThruster(q,0,100),false);assert.equal(S.setThruster(q,1,-100),false);}
+q=seaFixture();S.setThruster(q,0,60);q=S.migrate(q);assert.deepEqual(q.thrusters,[0,0]);q=seaFixture();q.stage=5;q.x=u.x-650;q.z=u.z;assert.ok(S.startDrift(q,'a').ok);S.setThruster(q,0,20);assert.equal(q.driftTest.status,'cancelled');
+q=seaFixture();run(q,4,{be:true});assert.ok(q.w>2.5);assert.ok(Math.abs(q.h)<1e-8);run(q,4);assert.ok(Math.abs(q.w)<.2);
+console.log('PASS — bow/stern independentes, translação BB/BE, giro oposto, manete e AZ, inércia, DP, avarias, deriva e aceleração');

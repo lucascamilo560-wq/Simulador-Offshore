@@ -27,3 +27,14 @@ const deckTest=vm.runInContext(`(()=>{
 for(let i=0;i<3;i++)assert.ok(Math.abs(deckTest.A.look[i]-deckTest.B.look[i])<1e-7);
 assert.ok(Math.hypot(deckTest.A.look[0]-deckTest.C.look[0],deckTest.A.look[2]-deckTest.C.look[2])>80);
 assert.deepEqual(deckTest.early.pos,deckTest.engage.pos);assert.ok(deckTest.hoist.pos[1]>deckTest.engage.pos[1]);assert.ok(deckTest.final.pos[1]<deckTest.hoist.pos[1]);assert.ok(deckTest.meshOk);assert.ok(deckTest.keys.includes('b-leste-ré')&&deckTest.keys.includes('a-oeste-vante'));console.log('PASS — panorama 360°, gato, fases, geometria de marinheiros e quatro guindastes por unidade');
+
+// Compact thruster controls work in both console modes, with explicit neutral.
+assert.equal(nodes.thrusterPanel.hidden,true);nodes.practiceBtn.onclick();nodes.thrToggleNormal.onclick();
+assert.equal(nodes.thrusterPanel.hidden,false);nodes.thr0.value='-60';nodes.thr0.oninput();nodes.thr1.value='60';nodes.thr1.oninput();
+assert.equal(nodes.thrRead0.textContent,'60% BB');assert.equal(nodes.thrRead1.textContent,'60% BE');
+nodes.fwd.onclick();assert.equal(nodes.thrRead0.textContent,'60% BB');assert.equal(nodes.thrust.textContent,'25% AVANTE');
+nodes.azToggle.onclick();assert.equal(nodes.thrusterPanel.hidden,false);nodes.azForward.onclick();assert.equal(nodes.thrRead1.textContent,'60% BE');
+nodes.thrZero0.onclick();assert.equal(nodes.thrRead0.textContent,'0%');assert.equal(nodes.thrRead1.textContent,'60% BE');
+nodes.thrClose.onclick();assert.equal(nodes.thrusterPanel.hidden,true);assert.equal(nodes.thrRead1.textContent,'0%');
+nodes.thrToggleAz.onclick();assert.equal(nodes.thrusterPanel.hidden,false);nodes.thr0.value='75';nodes.thr0.oninput();nodes.azStop.onclick();assert.equal(nodes.thrRead0.textContent,'0%');nodes.thrClose.onclick();
+console.log('PASS — painel thrusters recolhível, controles manuais simultâneos, neutralização e AZ');
