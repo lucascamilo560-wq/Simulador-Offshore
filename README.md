@@ -13,3 +13,6 @@ Baixe o repositório completo, abra index.html em um navegador com WebGL. Para i
 
 ### Alpha 0.1
 Abra `offshore-offline.html` localmente para teste sem instalação. O arquivo único inclui todo o motor e modelos 3D. A versão modular é `index.html`. Use o botão GUIAR para assistência de aproximação, DP para fixar posição, ferro para preparar/fundear, manifesto para verificar volumes e carreira para ordens por posto. O teste automatizado da campanha usa `node tests/core.test.js`. O cenário não reproduz as dimensões reais do Açu, nem hidrodinâmica validada. Sem APK, interiores caminháveis, multiplayer ou pagamentos reais nesta versão.
+
+## Alpha 0.2 — Passadiço e propulsores independentes
+O jogo abre no novo passadiço 3D original. Use AZIMUTAL para alternar para governo convencional. Cada propulsor possui direção de -180° a +180° e empuxo independente 0–100%. Em modo azimutal, as forças e os momentos modificam a velocidade longitudinal, lateral e a guinada. DP, GUIAR e NEUTRO desligam os comandos independentes; o propulsor indisponível não gera empuxo. Modelo simplificado de jogo, sem validação profissional. As câmeras externas, convés e manifold continuam disponíveis.
