@@ -138,3 +138,28 @@ for(let u of S.allUnits){
 let south=S.allUnits.find(u=>u.id==='FPADG'),southRoute=S.plotPassage(S.portEntry,south.id,S.navDestination(S.portEntry,south.id));
 assert.ok(southRoute.some(p=>p.name==='Afastamento da costa'));
 console.log('PASS — 75 derrotas de ida e volta, canal e afastamento da costa conforme terreno local');
+
+// Every approach uses one fixed center reference; optional waiting point
+// differs from platform distance, and the commander may test anywhere outside 500 m.
+let ref=S.unitCenter('a');
+for(let metres of [500,510,700,800,1000,S.NM,3*S.NM]){
+ let q=S.fresh();Object.assign(q,{stage:5,x:ref.x-metres,z:ref.z,u:0,w:0,h:0});
+ assert.ok(Math.abs(S.approachDistance(q,'a')-metres)<1e-6);
+ assert.ok(S.startDrift(q,'a').ok,metres+' m: '+S.driftConditions(q,'a',true));
+ assert.equal(S.workMarker(q),null);assert.equal(S.target(q).x,ref.x);
+}
+let case082=S.fresh();Object.assign(case082,{stage:5,x:ref.x-1000,z:ref.z,h:0,factor:5});
+let optionalWait=S.navDestination(case082,'a');
+case082.plot={routeVersion:1,origin:{x:case082.x,z:case082.z},points:[optionalWait]};
+assert.equal(Math.round(S.approachDistance(case082,'a')),1000);
+assert.equal(Math.round(S.dist(case082,optionalWait)),350);
+assert.ok(S.startDrift(case082,'a').ok);
+for(let i=0;i<145&&case082.driftTest.status==='running';i++)S.step(case082,.1);
+assert.equal(case082.driftTest.status,'ready');assert.ok(case082.driftReports.a);
+case082.x=ref.x-499;case082.z=ref.z;assert.equal(S.startDrift(case082,'a').ok,false);assert.equal(S.reportDrift(case082,'a'),false);assert.equal(S.authorize(case082,'a'),false);
+assert.match(S.reason(case082),/sem autorização/);S.step(case082,.1);assert.equal(case082.zoneBreach.a,true);
+case082.x=ref.x-S.NM;case082.z=ref.z;assert.ok(S.reportDrift(case082,'a'));assert.equal(S.workMarker(case082),null);assert.equal(S.target(case082).x,ref.x);
+case082.x=ref.x-499;assert.equal(S.authorize(case082,'a'),false);case082.x=ref.x-S.NM;
+assert.ok(S.authorize(case082,'a'));assert.ok(S.workMarker(case082));assert.equal(case082.plot.points[0].work,true);assert.equal(case082.plot.points[0].wait,undefined);assert.equal(case082.plot.points[0].x,case082.approachPlans.a.x);
+assert.equal(case082.guide,false);assert.equal(case082.throttle,0);
+console.log('PASS — deriva fora dos 500 m sem teto de distância, zona não autorizada, referência comum e alvo DP após autorização');

@@ -56,11 +56,30 @@ nodes.viewToggle.onclick();assert.equal(nodes.viewToggle.textContent,'Controles'
 console.log('PASS — câmera do marinheiro, geometria dos cabos, interação por posto e modo vista livre com neutro');
 // Forward and aft stations: full 360-degree view without moving or reversing vessel coordinates.
 vm.runInContext("s.mooringOp=null;s.moored=false;switchCamera(1)",c);assert.equal(nodes.camera.textContent,'◉ Vante');assert.equal(nodes.bridgeSwitch.hidden,false);nodes.bridgeSwitch.onclick();assert.equal(nodes.camera.textContent,'◉ Ré');
-let bridge=vm.runInContext(`(()=>{let q=Offshore.fresh(),A=bridgeCamera(q,true,.2,-.2),B=bridgeCamera(q,true,.2+2*Math.PI,-.2),C=bridgeCamera(q,false,0,-.2);return {A,B,C,model:bridgeInterior().d.every(Number.isFinite),models:worldObjects().filter(x=>x.range===12000).length,marker:targetArrow(3).d.every(Number.isFinite)}})()`,c);
+let bridge=vm.runInContext(`(()=>{let q=Offshore.fresh(),A=bridgeCamera(q,true,.2,-.2),B=bridgeCamera(q,true,.2+2*Math.PI,-.2),C=bridgeCamera(q,false,0,-.2);return {A,B,C,model:bridgeInterior().d.every(Number.isFinite),models:worldObjects().filter(x=>x.range===12000).length,marker:!!projectTarget({x:0,y:10,z:100},[0,10,0],[0,10,100],400,800)}})()`,c);
 for(let i=0;i<3;i++)assert.ok(Math.abs(bridge.A.look[i]-bridge.B.look[i])<1e-6);assert.ok(bridge.model);assert.ok(bridge.models>=75);assert.ok(bridge.marker);
 vm.runInContext("s=Offshore.fresh();s.stage=5;s.x=Offshore.portEntry.x;s.z=Offshore.portEntry.z;plotTo('P-25');update()",c);
-assert.match(nodes.plotInfo.textContent,/PETROBRAS 25/);assert.match(nodes.routeLeg.textContent,/RUMO \d{3}°/);assert.equal(nodes.plotGo.hidden,false);
+assert.match(nodes.plotInfo.textContent,/P-25/);assert.match(nodes.routeLeg.textContent,/RUMO \d{3}°/);assert.equal(nodes.plotGo.hidden,false);
 assert.equal(vm.runInContext("s.guide",c),false);assert.equal(vm.runInContext("s.throttle",c),0);
 vm.runInContext("let p0=s.plot.points[0];let h0=plannedHeading;s.x+=1000;refreshRoute();",c);assert.notEqual(vm.runInContext("plannedHeading",c),null);
 nodes.clearPlot.onclick();assert.equal(nodes.routeLeg.hidden,true);
 console.log('PASS — consoles vante/ré, rotação 360°, marcador 3D e carta ANP com rumo manual');
+// An offshore waiting waypoint is never the visible structure marker or primary distance.
+vm.runInContext("campaign=null;s=Offshore.fresh();s.stage=5;s.x=Offshore.unitCenter('a').x-717;s.z=Offshore.unitCenter('a').z;plotTo('a');update()",c);
+assert.equal(nodes.radioBtn.hidden,false);
+assert.match(nodes.distance.textContent,/P-25 · 717 m/);
+assert.match(nodes.routeSummary.textContent,/Espera sugerida · 67 m/);
+assert.equal(nodes.action.textContent,'VHF · deriva');
+assert.match(nodes.plotInfo.textContent,/P-25 · 717 m/);
+assert.equal(vm.runInContext("targetMarker(s).x===Offshore.unitCenter('a').x&&targetMarker(s).z===Offshore.unitCenter('a').z&&targetMarker(s).label==='P-25'",c),true);
+assert.equal(vm.runInContext("Offshore.workMarker(s)",c),null);
+vm.runInContext("s.x=Offshore.unitCenter('a').x-1852;update()",c);
+assert.equal(nodes.radioBtn.hidden,false);assert.match(nodes.distance.textContent,/1.00 MN/);
+assert.equal(vm.runInContext("radioUnit()",c),'a');
+vm.runInContext("s.driftReports.a={x:.1,z:.1,speed:.27,heading:45,elapsed:60};Offshore.reportDrift(s,'a');update()",c);
+assert.equal(vm.runInContext("Offshore.workMarker(s)",c),null);
+vm.runInContext("Offshore.authorize(s,'a');update()",c);
+assert.match(nodes.routeSummary.textContent,/Posição DP/);assert.equal(nodes.action.textContent,'Confirmar posição');
+assert.equal(vm.runInContext("targetMarker(s).x===Offshore.unitCenter('a').x&&Offshore.workMarker(s).x===s.approachPlans.a.x&&s.plot.points[0].work",c),true);
+assert.equal(vm.runInContext("projectTarget({x:0,y:0,z:-100},[0,0,0],[0,0,100],400,800)",c),null);
+console.log('PASS — distâncias explícitas, VHF da unidade correta, seta ancorada à plataforma e marca DP autorizada');
