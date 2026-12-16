@@ -40,3 +40,11 @@ Testes: `node tests/core.test.js` testa a campanha e as manobras; `node tests/ui
 - Tempo físico e relógio coerentes: até ×1800 em trânsito; limite de ×20 em manobra próxima quando não em DP, fundeado ou amarrado. O relógio não muda a manete.
 - Modo Treino preserva a campanha local; teste de manobras sem alterar XP/cargas. Saves 0.3 migrados para as novas posições.
 - Testes de regressão incluem azimutais em todas as direções, piloto/deriva, escalas em MN, autorização e contato com tráfego. Modelagem e física continuam simplificadas.
+
+## Alpha 0.4.1 — correção de comando e movimento
+- A manete vertical mantém a potência selecionada; o joystick é exclusivamente de guinada. A propulsão lateral continua disponível nos botões BB/BE. Um pequeno toque vertical no joystick nunca altera avante/ré.
+- Toque/arrasto da manete com captura do ponteiro e suporte ao controle nativo por teclado.
+- Contato com a geometria continua bloqueando entrada na estrutura, mas permite recuar de um casco previamente sobreposto, sem zerar permanentemente a manete.
+- SOG/COG calculados pelo deslocamento efetivo; contador da distância percorrida e esteira visual indicam movimento.
+- Treino começa com manete e joystick para testar imediatamente. Cache versionado, navegação online atualizada com fallback offline.
+- Testes adicionais reproduzem o conflito manete/joystick e a saída em ré de uma sobreposição anterior.

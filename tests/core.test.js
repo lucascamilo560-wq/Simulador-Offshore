@@ -17,3 +17,12 @@ assert.ok(Math.abs(S.dist(S.ports.port,S.ports.a)/S.NM-670)<.001);assert.ok(Math
 s=S.fresh();s.stage=5;assert.equal(S.authorize(s),false);s.x=S.ports.a.x-600;s.z=S.ports.a.z;assert.ok(S.authorize(s));s.x=S.ports.a.x;s.z=S.ports.a.z;S.dp(s);assert.equal(S.reason(s),'');s.clearance.a=false;assert.match(S.reason(s),/Autorização/);S.step(s,.1);assert.ok(s.zoneBreach.a);assert.ok(s.incidents>0);
 s=S.fresh();let t=S.trafficAt(s.seconds)[0];s.x=t.x;s.z=t.z;S.setThrottle(s,50);S.step(s,.05);assert.equal(s.collisionCount,1);assert.equal(s.damage,25);assert.equal(s.throttle,0);assert.ok(s.trafficContact);
 s=S.fresh();s.x=400000;s.z=-170000;s.factor=1800;S.setThrottle(s,65);let z=s.z;S.step(s,.1);assert.ok(s.z-z>500);assert.ok(s.seconds>=170);console.log('PASS — distâncias em MN, controle de acesso, colisão com tráfego, tempo e deslocamento coerentes');
+
+// Regression: the joystick cannot accidentally override the separate throttle.
+s=S.fresh();s.x=300;s.z=-400;let fromX=s.x,fromZ=s.z;S.setThrottle(s,100);for(let i=0;i<240;i++)S.step(s,.025,{jx:.2,jy:-.9});assert.equal(s.throttle,100);assert.ok(s.u>6);assert.ok(Math.hypot(s.x-fromX,s.z-fromZ)>20);assert.ok(s.h>.1);assert.ok(s.runMetres>20);assert.ok(S.bodyMotion(s).long>0);
+S.setThrottle(s,-100);for(let i=0;i<600;i++)S.step(s,.025,{jx:-.1,jy:1});assert.equal(s.throttle,-100);assert.ok(s.u<-3.4);assert.ok(S.bodyMotion(s).long<0);
+// An intersecting hull from an older save must be able to reverse out.
+s=S.fresh();s.x=S.ports.a.x+4;s.z=S.ports.a.z;s.h=Math.PI/2;s.stage=5;fromX=s.x;S.setThrottle(s,-100);for(let i=0;i<400;i++)S.step(s,.025);assert.equal(s.throttle,-100);assert.ok(s.x<fromX-15);assert.equal(s.contact,false);assert.ok(S.groundSpeed(s)>2);
+// Physical contact remains, and attempting to move toward the structure cannot tunnel.
+s=S.fresh();s.x=S.ports.a.x-5;s.z=S.ports.a.z;s.h=Math.PI/2;s.stage=5;S.setThrottle(s,100);for(let i=0;i<320;i++)S.step(s,.025);assert.ok(s.x<=S.ports.a.x);assert.ok(s.contact);let stuck=s.x;S.setThrottle(s,-100);for(let i=0;i<400;i++)S.step(s,.025);assert.ok(s.x<stuck-12);assert.equal(s.contact,false);
+console.log('PASS — manete independente da guinada, ré para afastar casco e colisão não atravessável');

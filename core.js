@@ -32,12 +32,12 @@ const stages=[
 ['Transferência de diesel','Transfira 600 m³ e acompanhe volume e tempo.','Iniciar transferência','transfer','b'],
 ['Finalização','Registre o término, desconecte e libere a posição.','Encerrar operação','finish','b'],
 ['Viagem concluída','Manifesto finalizado. Navegue livre ou inicie nova viagem.','Nova viagem','complete','b']];
-const fresh=()=>({v:2,x:-12,z:0,h:0,u:0,w:0,yaw:0,throttle:0,rudder:0,azMode:false,azimuth:[0,0],power:[0,0],dp:false,dpX:0,dpZ:0,dpH:0,guide:false,autoMode:'manual',setHeading:0,anchor:'peado',moored:false,engines:[true,true],stage:0,cargo:cargo.map(()=>0),hose:false,pump:false,volume:0,rate:100,seconds:0,sea:0,factor:1,role:11,xp:0,task:null,tasks:0,incidents:0,plan:'free',rough:false,voyages:0,clearance:{a:false,b:false,c:false,d:false},zoneBreach:{},trafficContact:null,collisionCount:0,damage:0});
+const fresh=()=>({v:2,x:-12,z:0,h:0,u:0,w:0,yaw:0,throttle:0,rudder:0,azMode:false,azimuth:[0,0],power:[0,0],dp:false,dpX:0,dpZ:0,dpH:0,guide:false,autoMode:'manual',setHeading:0,anchor:'peado',moored:false,engines:[true,true],stage:0,cargo:cargo.map(()=>0),hose:false,pump:false,volume:0,rate:100,seconds:0,sea:0,factor:1,role:11,xp:0,task:null,tasks:0,incidents:0,plan:'free',rough:false,voyages:0,clearance:{a:false,b:false,c:false,d:false},zoneBreach:{},trafficContact:null,collisionCount:0,damage:0,groundVX:0,groundVZ:0,runMetres:0});
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),angle=x=>Math.atan2(Math.sin(x),Math.cos(x)),current=s=>stages[s.stage],target=s=>ports[current(s)[4]],dist=(s,t)=>Math.hypot(s.x-t.x,s.z-t.z),speed=s=>Math.hypot(s.u,s.w),stable=s=>s.dp&&s.engines.every(Boolean)&&speed(s)<.8&&Math.hypot(s.x-s.dpX,s.z-s.dpZ)<5;
 function approachDistance(s,id=current(s)[4]){return id==='port'?dist(s,ports.port):dist(s,unitCenter(id))}
 function authorize(s,id=current(s)[4]){if(id==='port'||!ports[id]||approachDistance(s,id)>750)return false;s.clearance[id]=true;return true}
 function reason(s){let k=current(s)[3],d=dist(s,target(s)),unit=current(s)[4];if(k==='anchor')return s.anchor==='pronto'?'':'Deixe o ferro pronto.';if(k==='dock')return s.anchor!=='pronto'?'Prepare o ferro.':d>9?'Aproxime-se até 9 m da marca.':speed(s)>.7?'Reduza a velocidade.':Math.abs(angle(s.h))>.2?'Alinhe proa 000°.':'';if(k==='load')return s.moored?'':'Embarcação não amarrada.';if(['dp','unload','hose','transfer','finish'].includes(k))return d>750?'Posição de trabalho distante.':!s.clearance[unit]?'Autorização offshore pendente.':d>8?'Alcance a posição de trabalho.':Math.min(Math.abs(angle(s.h)),Math.abs(angle(s.h-Math.PI)))>.35?'Alinhamento lateral fora da posição de trabalho.':!stable(s)?'Ative DP e aguarde estabilidade.':k==='transfer'&&!s.hose?'Mangote desconectado.':'';return ''}
-function migrate(saved){let s={...fresh(),...saved,guide:false,autoMode:'manual',pump:false,throttle:0,azMode:false,power:[0,0]};if(saved.v===1){let unit=Object.entries(shortPorts).sort((a,b)=>Math.hypot(saved.x-a[1].x,saved.z-a[1].z)-Math.hypot(saved.x-b[1].x,saved.z-b[1].z))[0][0];if(saved.stage>=5&&unit!=='port'&&dist(saved,shortPorts[unit])<230){let dx=ports[unit].x-shortPorts[unit].x,dz=ports[unit].z-shortPorts[unit].z;s.x+=dx;s.z+=dz;s.dpX+=dx;s.dpZ+=dz;}s.clearance={a:saved.stage>=6,b:saved.stage>=9,c:false,d:false};s.zoneBreach={};s.v=2;}return s}
+function migrate(saved){let s={...fresh(),...saved,guide:false,autoMode:'manual',pump:false,throttle:0,azMode:false,power:[0,0],u:0,w:0,yaw:0,groundVX:0,groundVZ:0};if(saved.v===1){let unit=Object.entries(shortPorts).sort((a,b)=>Math.hypot(saved.x-a[1].x,saved.z-a[1].z)-Math.hypot(saved.x-b[1].x,saved.z-b[1].z))[0][0];if(saved.stage>=5&&unit!=='port'&&dist(saved,shortPorts[unit])<230){let dx=ports[unit].x-shortPorts[unit].x,dz=ports[unit].z-shortPorts[unit].z;s.x+=dx;s.z+=dz;s.dpX+=dx;s.dpZ+=dz;}s.clearance={a:saved.stage>=6,b:saved.stage>=9,c:false,d:false};s.zoneBreach={};s.v=2;}return s}
 function advance(s){s.stage=Math.min(13,s.stage+1);s.xp+=15;return {ok:true,msg:'Etapa concluída · +15 XP'}}
 function action(s){let why=reason(s),k=current(s)[3],unit=current(s)[4];if(why)return{ok:false,msg:why};if(k==='complete')return{ok:true,restart:true};if(k==='dock'){s.moored=true;s.throttle=s.u=s.w=s.yaw=0;s.dp=false;zeroAz(s);cancelAuto(s)}if(k==='depart'){s.moored=s.dp=false;cancelAuto(s);zeroAz(s);s.throttle=0;s.anchor='peado'}if(k==='load'||k==='unload'){let i=s.cargo.findIndex((v,j)=>k==='load'?v===0:v===1&&cargo[j][1]===unit);if(i<0)return advance(s);s.cargo[i]=k==='load'?1:2;s.xp+=10;if(!s.cargo.some((v,j)=>k==='load'?v===0:v===1&&cargo[j][1]===unit))advance(s);return{ok:true,msg:cargo[i][0]+(k==='load'?' embarcado':' entregue')+' · +10 XP',anim:{i,load:k==='load',unit}}}if(k==='hose')s.hose=true;if(k==='transfer'&&s.volume<600){s.pump=!s.pump;return{ok:true,msg:s.pump?'Transferência iniciada.':'Transferência pausada.'}}if(k==='finish'){s.hose=s.pump=s.dp=false;s.voyages++;s.xp+=100}return advance(s)}
 function zeroAz(s){s.azMode=false;s.power=[0,0];}
@@ -51,30 +51,57 @@ function setAz(s,i,angleValue,powerValue){if(![0,1].includes(i)||propulsionBlock
 function bothAz(s,a,p=35){if(propulsionBlock(s))return false;let any=false;for(let i=0;i<2;i++)if(s.engines[i])any=setAz(s,i,a,p)||any;return any}
 function currentVector(s){const a=s.rough?1.1:.28,phase=s.seconds/180;return{x:a*(.8+.25*Math.sin(phase)),z:a*(.25+.40*Math.sin(phase*.73+1))}}
 function velocity(s){let c=currentVector(s);if(s.moored||s.anchor==='fundeado')return{x:0,z:0};return{x:Math.sin(s.h)*s.u+Math.cos(s.h)*s.w+c.x,z:Math.cos(s.h)*s.u-Math.sin(s.h)*s.w+c.z}}
-function groundSpeed(s){let v=velocity(s);return Math.hypot(v.x,v.z)}
-function course(s){let v=velocity(s);return Math.hypot(v.x,v.z)<.08?null:(Math.atan2(v.x,v.z)*180/Math.PI+360)%360}
-function obstacle(x,z,h=0){if(x<-77&&x>-200&&z>-15&&z<235)return true;let bx=9*Math.abs(Math.cos(h))+31*Math.abs(Math.sin(h)),bz=31*Math.abs(Math.cos(h))+9*Math.abs(Math.sin(h));for(let id of ['a','b','c','d']){let t=unitCenter(id);if(Math.abs(x-t.x)<22+bx&&Math.abs(z-t.z)<(id==='b'?87:30)+bz)return true}return false}
+// SOG/COG are measured from actual displacement, including a stopped or obstructed hull.
+function groundVelocity(s){return Number.isFinite(s.groundVX)&&Number.isFinite(s.groundVZ)?{x:s.groundVX,z:s.groundVZ}:velocity(s)}
+function groundSpeed(s){let v=groundVelocity(s);return Math.hypot(v.x,v.z)}
+function course(s){let v=groundVelocity(s);return Math.hypot(v.x,v.z)<.08?null:(Math.atan2(v.x,v.z)*180/Math.PI+360)%360}
+function bodyMotion(s){let v=groundVelocity(s);return {long:v.x*Math.sin(s.h)+v.z*Math.cos(s.h),side:v.x*Math.cos(s.h)-v.z*Math.sin(s.h)}}
+
+// Signed overlap depth; zero means clear. A legacy save or a prior contact can
+// be inside the approximate hull envelope. Motion that reduces that overlap
+// must remain possible, while movement farther into the structure is rejected.
+function obstacleDepth(x,z,h=0){
+ let depth=Math.max(0,Math.min(x+200,-77-x,z+15,235-z));
+ let bx=9*Math.abs(Math.cos(h))+31*Math.abs(Math.sin(h)),bz=31*Math.abs(Math.cos(h))+9*Math.abs(Math.sin(h));
+ for(let id of ['a','b','c','d']){let t=unitCenter(id),px=22+bx-Math.abs(x-t.x),pz=(id==='b'?87:30)+bz-Math.abs(z-t.z);depth=Math.max(depth,Math.min(px,pz));}
+ return Math.max(0,depth)
+}
+function obstacle(x,z,h=0){return obstacleDepth(x,z,h)>0}
+function recordStructureContact(s){if(!s.contact){s.incidents++;s.collisionCount++;s.damage=Math.min(100,s.damage+15);}s.contact=true;s.dp=false;s.pump=false;cancelAuto(s);}
 function hullContact(s,t){let dx=t.x-s.x,dz=t.z-s.z;for(let a of [s.h,s.h+Math.PI/2,t.h,t.h+Math.PI/2]){let q=Math.abs(dx*Math.sin(a)+dz*Math.cos(a)),r=31*Math.abs(Math.cos(a-s.h))+9*Math.abs(Math.sin(a-s.h))+37*Math.abs(Math.cos(a-t.h))+10*Math.abs(Math.sin(a-t.h));if(q>r)return false}return true}
 function dp(s){if(s.moored||s.anchor==='fundeado'||!s.engines.every(Boolean))return false;if(s.dp){s.dp=s.pump=false;return true}zeroAz(s);cancelAuto(s);s.dp=true;s.dpX=s.x;s.dpZ=s.z;s.dpH=s.h;s.throttle=0;return true}
 function failure(s,i){s.engines[i]=!s.engines[i];if(!s.engines.every(Boolean)){s.dp=s.pump=false;cancelAuto(s);s.power[i]=0;s.incidents++}}
 function timeFactor(s){if(s.factor<=20||s.moored||s.dp||s.anchor==='fundeado')return s.factor;let near=Object.entries(ports).some(([id,t])=>dist(s,t)<NM*1.5)||nearbyTraffic(s,NM*1.5).length;return near?20:s.factor}
 function step(s,dt,hold={}){let remain=Math.max(0,Math.min(.6,dt));while(remain>1e-7){let f=timeFactor(s),p=Math.min(.5,remain*f);simulate(s,p,hold);remain-=p/f;}}
-function simulate(s,sim,hold={}){let p=sim,drift=currentVector(s),eng=s.engines.filter(Boolean).length/2;s.seconds+=sim;s.sea+=sim;
-if(s.moored||s.anchor==='fundeado'){s.u=s.w=s.yaw=s.throttle=0;cancelAuto(s);s.dp=false;zeroAz(s)}else{if(s.hose)hold={};let jx=clamp(Number(hold.jx)||0,-1,1),jy=clamp(Number(hold.jy)||0,-1,1),f=s.throttle/100,turn=clamp((hold.right?1:0)-(hold.left?1:0)+jx,-1,1),side=(hold.be?1:0)-(hold.bb?1:0),yr=turn*.22;
+function simulate(s,sim,hold={}){let startX=s.x,startZ=s.z,p=sim,drift=currentVector(s),eng=s.engines.filter(Boolean).length/2;s.seconds+=sim;s.sea+=sim;
+if(s.moored||s.anchor==='fundeado'){s.u=s.w=s.yaw=s.throttle=0;cancelAuto(s);s.dp=false;zeroAz(s)}else{if(s.hose)hold={};let jx=clamp(Number(hold.jx)||0,-1,1),f=s.throttle/100,turn=clamp((hold.right?1:0)-(hold.left?1:0)+jx,-1,1),side=(hold.be?1:0)-(hold.bb?1:0),yr=turn*.22;
 if(Math.abs(turn)>.025||side){zeroAz(s);cancelAuto(s);s.dp=s.pump=false;}
-if(Math.abs(jy)>.08){zeroAz(s);s.dp=s.pump=false;f=jy;}
 if(s.guide&&eng){if(s.autoMode==='heading'){let err=angle(s.setHeading*Math.PI/180-s.h);yr=clamp(err*1.4,-.25,.25);}else cancelAuto(s);}
 if(s.dp){let dx=s.dpX-s.x,dz=s.dpZ-s.z,lat=drift.x*Math.cos(s.h)-drift.z*Math.sin(s.h),lon=drift.x*Math.sin(s.h)+drift.z*Math.cos(s.h);side=clamp((dx*Math.cos(s.h)-dz*Math.sin(s.h))*.42-lat/2.7,-1,1);let want=clamp((dx*Math.sin(s.h)+dz*Math.cos(s.h))*.6-lon,-1.2,2.5);f=want/(want>=0?8.3:3.5);yr=clamp(angle(s.dpH-s.h)*1.5,-.22,.22)}
 let desiredU=f*(f>=0?8.3:3.5)*eng,desiredW=side*2.7*eng,desiredYaw=yr*eng;
 if(s.azMode&&!s.guide&&!s.dp){let thrust=s.power.map((v,i)=>s.engines[i]?v/100:0),z=thrust.map((v,i)=>v*Math.cos(s.azimuth[i]*Math.PI/180)),x=thrust.map((v,i)=>v*Math.sin(s.azimuth[i]*Math.PI/180));desiredU=(z[0]+z[1])*4.15;desiredW=(x[0]+x[1])*1.35;desiredYaw=(z[0]-z[1])*.19+(x[0]-x[1])*.10;}
-s.rudder+=(turn*30-s.rudder)*Math.min(1,p*4);s.yaw+=(desiredYaw-s.yaw)*Math.min(1,p*1.7);s.h=angle(s.h+s.yaw*p);s.u+=(desiredU-s.u)*Math.min(1,p*.36);s.w+=(desiredW-s.w)*Math.min(1,p*.8);
+s.rudder+=(turn*30-s.rudder)*Math.min(1,p*4);s.yaw+=(desiredYaw-s.yaw)*Math.min(1,p*1.7);
+let priorDepth=obstacleDepth(s.x,s.z,s.h),nextHeading=angle(s.h+s.yaw*p),rotDepth=obstacleDepth(s.x,s.z,nextHeading),blocked=false;
+// Don't rotate the hull deeper into solid geometry, but permit a freeing turn.
+if(rotDepth>priorDepth+1e-6){s.yaw=0;blocked=true;}else s.h=nextHeading;
+s.u+=(desiredU-s.u)*Math.min(1,p*.36);s.w+=(desiredW-s.w)*Math.min(1,p*.8);
 let v=velocity(s),x=clamp(s.x+v.x*p,bounds.minX,bounds.maxX),z=clamp(s.z+v.z*p,bounds.minZ,bounds.maxZ);
-if(obstacle(x,z,s.h)){if(!s.contact){s.incidents++;s.collisionCount++;s.damage=Math.min(100,s.damage+15);s.contact=true;stop(s);s.dp=false;}const canX=!obstacle(x,s.z,s.h),canZ=!obstacle(s.x,z,s.h);if(canX)s.x=x;if(canZ)s.z=z;if(!canX&&!canZ){s.u*=.25;s.w*=.25;}}else{s.x=x;s.z=z;s.contact=false;}}
+let oldDepth=obstacleDepth(s.x,s.z,s.h),nextDepth=obstacleDepth(x,z,s.h);
+if(nextDepth<=oldDepth+1e-7){s.x=x;s.z=z;}else{
+ // Try the axes separately to allow sliding parallel to a quay and reversing out.
+ let dxDepth=obstacleDepth(x,s.z,s.h),dzDepth=obstacleDepth(s.x,z,s.h);
+ if(dxDepth<=oldDepth+1e-7){s.x=x;oldDepth=dxDepth;}else blocked=true;
+ if(obstacleDepth(s.x,z,s.h)<=oldDepth+1e-7)s.z=z;else blocked=true;
+ if(blocked){let actualX=(s.x-startX)/p-drift.x,actualZ=(s.z-startZ)/p-drift.z;s.u=actualX*Math.sin(s.h)+actualZ*Math.cos(s.h);s.w=actualX*Math.cos(s.h)-actualZ*Math.sin(s.h);}
+}
+if(blocked||obstacle(s.x,s.z,s.h))recordStructureContact(s);else s.contact=false;
+}
+s.groundVX=(s.x-startX)/p;s.groundVZ=(s.z-startZ)/p;s.runMetres=(Number(s.runMetres)||0)+Math.hypot(s.x-startX,s.z-startZ);
 let hit=nearbyTraffic(s,85).find(t=>hullContact(s,t));if(hit){if(!s.trafficContact){s.trafficContact=hit.id;s.incidents++;s.collisionCount++;s.damage=Math.min(100,s.damage+25);stop(s);s.dp=false;s.u=s.w=s.yaw=0;}}else s.trafficContact=null;
 for(let id of ['a','b','c','d']){let inside=approachDistance(s,id)<500;if(inside&&!s.clearance[id]&&!s.zoneBreach[id]){s.zoneBreach[id]=true;s.incidents++;}if(!inside)s.zoneBreach[id]=false;}
 if(s.pump){if(!stable(s)||dist(s,ports.b)>13||!s.hose)s.pump=false;else{s.volume=Math.min(600,s.volume+s.rate*sim/3600);if(s.volume>=600)s.pump=false}}
 if(s.task&&!s.task.ready){s.task.progress=Math.min(1,s.task.progress+sim/90);s.task.ready=s.task.progress>=1}}
 function task(s,i){if(s.task||!roles[s.role][i+2])return false;s.task={name:roles[s.role][i+2],progress:0,ready:false};return true}
 function finishTask(s){if(!s.task?.ready)return false;s.xp+=25;s.tasks++;s.task=null;return true}
-return{NM,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,approachDistance,authorize,timeFactor,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
+return{NM,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,approachDistance,authorize,timeFactor,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
 
