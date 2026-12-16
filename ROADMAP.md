@@ -24,3 +24,4 @@ O catálogo MK Naval Maritime apresenta simuladores especializados por categoria
 - Certificados: mapear cursos e competências para trilhas de estudo, mantendo alertas existentes e as regras reais de ascensão independentes.
 - Conexão Marítima: comunidade de desafios, exercícios cooperativos e resultados exclusivamente virtuais, sem prejudicar as vagas.
 - Oferecer o simulador como produto independente com vínculo opcional de conta. Avaliar conversão sem aumentar complexidade do BordoAi.
+

@@ -29,3 +29,14 @@ Testes: `node tests/core.test.js` testa a campanha e as manobras; `node tests/ui
 - Cargas tridimensionais no convés e no destino, animação em três fases com lança, cabo, gato e lingadas; representação estilizada.
 - Progresso e campanha locais, funcionamento offline após instalação em cache e versão HTML autônoma.
 - Física e limites operacionais são simplificados, fictícios e não servem para treinamento real.
+
+## Alpha 0.4 — navegação e aproximação sob comando manual
+
+- Mapa fictício em metros, com 670 MN até a primeira unidade e outras a 2, 5 e 10 MN. Os nomes, portos e dimensões não são cartas reais.
+- Manete vertical persistente de −100% a +100%, propulsores individuais 000–360° e atalhos manuais de direção; SOG, HDG, COG e indicação de deriva. Comandos bloqueados quando amarrado, fundeado, mangote conectado ou máquinas indisponíveis.
+- Piloto de **proa** apenas: nenhuma seleção automática de destino, aceleração, desaceleração ou correção da derrota; corrente variável altera COG. A carta permite medir um rumo, sem engajar o piloto.
+- Tráfego de embarcações simulado com movimentos independentes, representação 3D, contatos e avaria. Não há desvio automático.
+- Zona de acesso offshore de 500 m, confirmação por rádio simulado, visualização da faixa de 250 m e posição de trabalho lateral em DP. A aproximação não é automatizada; limites, autorização e distância dos modelos são abstrações do jogo.
+- Tempo físico e relógio coerentes: até ×1800 em trânsito; limite de ×20 em manobra próxima quando não em DP, fundeado ou amarrado. O relógio não muda a manete.
+- Modo Treino preserva a campanha local; teste de manobras sem alterar XP/cargas. Saves 0.3 migrados para as novas posições.
+- Testes de regressão incluem azimutais em todas as direções, piloto/deriva, escalas em MN, autorização e contato com tráfego. Modelagem e física continuam simplificadas.
