@@ -2,3 +2,18 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');const html=fs.r
 let evt=(x,y)=>({clientX:x,clientY:y,pointerId:1,button:0,preventDefault(){}});
 nodes.throttle.events.pointerdown(evt(40,0));assert.equal(nodes.thrust.textContent,'100% AVANTE');nodes.throttle.events.pointerup(evt(40,0));nodes.joystick.events.pointerdown(evt(70,80));assert.equal(nodes.thrust.textContent,'100% AVANTE');for(let i=0;i<30;i++){const f=callbacks.shift();f(1100+i*40)}assert.equal(nodes.thrust.textContent,'100% AVANTE');nodes.joystick.events.pointerup(evt(70,80));nodes.throttle.events.pointerdown(evt(40,90));assert.equal(nodes.thrust.textContent,'100% RÉ');nodes.throttle.events.pointerup(evt(40,90));nodes.azToggle.onclick();assert.equal(nodes.azpanel.hidden,false);nodes.azForward.onclick();assert.notEqual(nodes.azpout0.textContent,'0%');nodes.practiceBtn.onclick();assert.equal(nodes.title.textContent,'Entrada no canal');console.log('PASS — initialization, software cockpit frame, UI azimuth controls, stop and mission action');
 
+// External camera keeps a world-relative bearing when the bow turns, while following position.
+const camTest=vm.runInContext(`(()=>{
+ const q=Offshore.fresh(),a=externalCamera(q,-.92,.57,115,.65); q.h=Math.PI/2;
+ const b=externalCamera(q,-.92,.57,115,.65);q.x+=15;q.z+=20;
+ const d=externalCamera(q,-.92,.57,115,.65);
+ q.throttle=100;q.rudder=-30;let bb=propellerWash(q,0);q.rudder=30;let be=propellerWash(q,0);
+ Offshore.bothAz(q,90,80);let az=propellerWash(q,0);
+ return {a,b,d,bb,be,az}
+})()`,c);
+assert.deepEqual(camTest.a,camTest.b);assert.ok(Math.abs(camTest.d.eye[0]-camTest.a.eye[0]-15)<1e-7);assert.ok(Math.abs(camTest.d.eye[2]-camTest.a.eye[2]-20)<1e-7);assert.ok(camTest.bb.x<0&&camTest.be.x>0&&camTest.az.x<0);
+// Verify the time button opens a direct picker, and displays effective acceleration.
+nodes.modal.showModal=function(){this.open=true};nodes.modal.close=function(){this.open=false};nodes.timeTop.onclick();
+assert.equal(nodes.modaltitle.textContent,'Velocidade do tempo');assert.match(nodes.modalbody.innerHTML,/data-time="1800"/);assert.match(nodes.modalbody.innerHTML,/10 MN a 16 nós/);
+vm.runInContext('setTime(120)',c);assert.match(nodes.timeTop.textContent,/×5\*/);assert.match(nodes.clockMobile.textContent,/×5/);
+console.log('PASS — câmera fixa, direção do jato, seletor de tempo e relógio móvel');

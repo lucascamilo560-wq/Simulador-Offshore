@@ -26,3 +26,26 @@ s=S.fresh();s.x=S.ports.a.x+4;s.z=S.ports.a.z;s.h=Math.PI/2;s.stage=5;fromX=s.x;
 // Physical contact remains, and attempting to move toward the structure cannot tunnel.
 s=S.fresh();s.x=S.ports.a.x-5;s.z=S.ports.a.z;s.h=Math.PI/2;s.stage=5;S.setThrottle(s,100);for(let i=0;i<320;i++)S.step(s,.025);assert.ok(s.x<=S.ports.a.x);assert.ok(s.contact);let stuck=s.x;S.setThrottle(s,-100);for(let i=0;i<400;i++)S.step(s,.025);assert.ok(s.x<stuck-12);assert.equal(s.contact,false);
 console.log('PASS — manete independente da guinada, ré para afastar casco e colisão não atravessável');
+
+// Collision regression: moving traffic cannot traverse the player ship, even when
+// time is accelerated. Continuous contact scores exactly one impact and permits retreat.
+s=S.fresh();let npc=S.trafficAt(0).find(t=>t.id==='Apoio 1');
+function ahead(t,d,h){s.x=t.x+Math.sin(t.h)*d;s.z=t.z+Math.cos(t.h)*d;s.h=S.angle(t.h+h);}
+function noOverlap(){for(let n of S.nearbyTraffic(s,110))assert.ok(S.hullDepth(s,n)<1e-6,n.id+' overlap');}
+ahead(npc,110,Math.PI);s.factor=1800;S.setThrottle(s,100);
+for(let i=0;i<600;i++){S.step(s,.05);noOverlap();}
+assert.equal(s.collisionCount,1);assert.equal(s.damage,25);assert.equal(s.trafficContact,npc.id);assert.equal(s.factor,1);assert.ok(s.trafficDelay[npc.id]>10);
+S.setThrottle(s,-100);for(let i=0;i<1000;i++){S.step(s,.05);noOverlap();}
+assert.equal(s.trafficContact,null);assert.equal(s.collisionCount,1);assert.ok(s.u<-3);
+// A moving vessel also stops when encountering a stationary/fundeado hull.
+s=S.fresh();ahead(npc,110,Math.PI/2);s.anchor='fundeado';s.factor=1800;
+for(let i=0;i<300;i++){S.step(s,.1);noOverlap();}
+assert.equal(s.collisionCount,1);assert.equal(s.trafficContact,npc.id);assert.equal(s.factor,1);assert.ok(s.trafficDelay[npc.id]>0);
+// Existing intersecting saves repair the offending traffic position before rendering.
+s=S.fresh();s.x=npc.x;s.z=npc.z;s.h=npc.h;assert.ok(S.hullDepth(s,npc)>0);s=S.migrate(s);noOverlap();
+assert.ok(s.trafficDelay[npc.id]>0);
+// Time selection is physically coherent and leaves throttle untouched; slow near traffic or while steering.
+s=S.fresh();s.x=400000;s.z=-170000;s.factor=120;S.setThrottle(s,100);let sec=s.seconds;
+S.step(s,.5);assert.ok(s.seconds-sec>59);assert.equal(s.throttle,100);assert.equal(S.timeFactor(s),120);assert.equal(S.timeFactor(s,{jx:-1}),5);
+s=S.fresh();ahead(npc,400,0);s.factor=1800;assert.equal(S.timeFactor(s),5);
+assert.deepEqual(S.timeScales,[1,5,20,60,120,600,1800]);console.log('PASS — dois cascos sólidos, NPC retido, avaria única, recuperação e aceleração progressiva');

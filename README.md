@@ -48,3 +48,10 @@ Testes: `node tests/core.test.js` testa a campanha e as manobras; `node tests/ui
 - SOG/COG calculados pelo deslocamento efetivo; contador da distância percorrida e esteira visual indicam movimento.
 - Treino começa com manete e joystick para testar imediatamente. Cache versionado, navegação online atualizada com fallback offline.
 - Testes adicionais reproduzem o conflito manete/joystick e a saída em ré de uma sobreposição anterior.
+
+## Alpha 0.4.2 — colisões, câmera e aceleração de tempo
+- Casco do jogador e cascos do tráfego usam os mesmos contornos convexos dos modelos 3D na detecção de contato. Ambas as movimentações e a guinada são testadas em cada subpasso; a outra embarcação aguarda afastamento no ponto de contato. Uma única ocorrência é registrada enquanto durar o contato.
+- Sobreposições antigas com o tráfego são corrigidas ao carregar um save, mantendo posição e progresso do jogador. O tráfego não é removido da rota; seu relógio individual é retardado até que possa continuar.
+- A visão externa acompanha a posição sem acompanhar a proa, com enquadramento mais amplo em telas estreitas. Arrastar muda o ângulo. A esteira usa posições efetivamente percorridas e a espuma dos propulsores distingue a direção do comando manual/azimutal. Modelo visual e dinâmica ainda simplificados.
+- Botão de tempo no cabeçalho abre seletor direto ×1, ×5, ×20, ×60, ×120, ×600 e ×1800 com exemplo de duração; mostra a aceleração efetiva e o relógio no celular. Aceleração não modifica potência, proa ou velocidade instantânea. No trânsito, limita a ×60 dentro de 1,5 MN e a ×5 dentro de 750 m ou ao guinar manualmente; colisão retorna a ×1. DP, amarração e fundeio continuam permitindo avanço do relógio das tarefas (com colisões verificadas em subpassos).
+- Regressões cobrem colisão frontal em aceleração, colisão por tráfego contra casco fundeado, avaria única, recuo, recuperação de save, câmera fixa e seletor de tempo.
