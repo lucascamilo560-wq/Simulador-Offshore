@@ -1,4 +1,4 @@
-const CACHE='offshore-alpha-13',ASSETS=['./','index.html','acu-map.js?v=061','core.js?v=061','render.js?v=061','game.js?v=061','manifest.webmanifest','icon.svg','offshore-offline.html'];
+const CACHE='offshore-alpha-14',ASSETS=['./','index.html','acu-map.js?v=070','core.js?v=070','render.js?v=070','game.js?v=070','manifest.webmanifest','icon.svg','offshore-offline.html'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('offshore-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;

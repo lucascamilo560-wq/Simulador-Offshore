@@ -44,5 +44,13 @@ vm.runInContext("if(campaign)togglePractice();togglePractice('port')",c);assert.
 console.log('PASS — mapa local georreferenciado, modo de treino isolado, modelos 3D e atribuição');
 vm.runInContext("togglePractice('berth')",c);assert.equal(nodes.mapScale.textContent,'Manobra 1 km');assert.equal(nodes.action.textContent,'Amarrar');assert.equal(vm.runInContext("Offshore.terrainDepth(s.x,s.z,s.h)",c),0);
 vm.runInContext("s.x=Offshore.ports.port.x;s.z=Offshore.ports.port.z;s.h=Offshore.dockHeading;s.u=s.w=0;update()",c);
-nodes.action.onclick();assert.equal(nodes.action.textContent,'Desamarrar');nodes.action.onclick();assert.equal(nodes.action.textContent,'Amarrar');
+nodes.action.onclick();assert.equal(nodes.action.textContent,'Aguarde…');assert.equal(nodes.action.disabled,true);
+vm.runInContext("for(let i=0;i<160;i++)Offshore.step(s,.1);update()",c);assert.equal(nodes.action.textContent,'Desamarrar');assert.equal(vm.runInContext("s.mooringLines.every(Boolean)",c),true);nodes.action.onclick();vm.runInContext("for(let i=0;i<160;i++)Offshore.step(s,.1);update()",c);assert.equal(nodes.action.textContent,'Amarrar');
 console.log('PASS — exercício junto ao cais, amarração e desamarração independentes da campanha');
+vm.runInContext("togglePractice('mooring');s.role=1;update()",c);
+nodes.action.onclick();assert.equal(nodes.action.textContent,'Passar cabo');assert.equal(nodes.camera.textContent,'◉ Convés');assert.match(nodes.opStatus.textContent,/sua vez/);
+nodes.action.onclick();assert.equal(nodes.action.disabled,true);
+let geometry=vm.runInContext("(()=>{Offshore.step(s,.4);let g=mooringGeo(s,0,(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z]);return g.d.length>0&&g.d.every(Number.isFinite)})()",c);assert.ok(geometry);
+vm.runInContext("for(let i=0;i<40;i++)Offshore.step(s,.1);update()",c);assert.equal(nodes.action.textContent,'Passar cabo');assert.match(nodes.opStatus.textContent,/2\/4/);
+nodes.viewToggle.onclick();assert.equal(nodes.viewToggle.textContent,'Controles');nodes.viewNeutral.onclick();nodes.viewToggle.onclick();assert.equal(nodes.viewToggle.textContent,'Ver');
+console.log('PASS — câmera do marinheiro, geometria dos cabos, interação por posto e modo vista livre com neutro');

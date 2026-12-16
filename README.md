@@ -78,3 +78,10 @@ Testes: `node tests/core.test.js` testa a campanha e as manobras; `node tests/ui
 
 ### Alpha 0.6.1
 Treino independente de atracação junto ao cais: `offshore-offline.html?v=061&porto=2`. A opção `porto=1` preserva o exercício de entrada desde o mar. Treino local permite preparar ferro, amarrar e desamarrar sem tocar na campanha; rótulos da carta local possuem supressão de colisões.
+
+### Alpha 0.7.0 — Cabos de amarração e painel móvel
+- Atracação manual, DP disponível na aproximação, quatro cabos ilustrativos persistentes entre cais e casco. O comandante e demais postos supervisionam a tripulação NPC; moço/marinheiro de convés iniciam cada ação individualmente. Somente após os quatro cabos o estado muda para AMARRADO; na campanha o carregamento vem antes da desamarração.
+- Durante a amarração automática os propulsores transversais podem ajustar o casco lateralmente em uma janela restrita do berço, com limites de colisão; durante a desamarração e quando amarrado, propulsão bloqueada. É uma abstração de jogo, não simulação quantitativa de tensão, força de defensas ou procedimento real.
+- Cabos em 3D, tripulantes com movimento, cabeços, defensas, marcações e equipamentos do convés; câmeras externa e do marinheiro. Nenhum cabo no DP da plataforma.
+- No celular, painéis compactos nas extremidades, THR recolhível e **Ver / Controles** para ampliar a visão. O neutro permanece acessível na vista livre; o comando da manete permanece até o jogador alterá-lo.
+- Teste independente no berço: `?porto=3&posto=11` (comandante) ou `?porto=3&posto=1` (marinheiro), sem alteração da viagem salva. Não inclui carga nesse treino específico. O HTML independente continua sem dependências remotas.
