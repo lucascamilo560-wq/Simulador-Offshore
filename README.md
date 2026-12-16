@@ -18,3 +18,14 @@ Abra `offshore-offline.html` localmente para teste sem instalação. O arquivo �
 O jogo abre no novo passadiço 3D original. Use AZIMUTAL para alternar para governo convencional. Cada propulsor possui direção de -180° a +180° e empuxo independente 0–100%. Em modo azimutal, as forças e os momentos modificam a velocidade longitudinal, lateral e a guinada. DP, GUIAR e NEUTRO desligam os comandos independentes; o propulsor indisponível não gera empuxo. Modelo simplificado de jogo, sem validação profissional. As câmeras externas, convés e manifold continuam disponíveis.
 
 Testes: `node tests/core.test.js` testa a campanha e as manobras; `node tests/ui.test.cjs` testa a inicialização e os comandos em DOM/Canvas simulados (não substitui teste em navegador real).
+
+
+## Alpha 0.3 — manobra sob seu controle
+
+- Câmera inicial na proa, com seis perspectivas selecionáveis, missão recolhível e carta esquemática opcional.
+- Joystick de toque com guinada e empuxo momentâneo, manete persistente com avante e ré, e neutro com desaceleração por inércia.
+- Propulsores independentes disponíveis em AZ; atracação exige aproximação, alinhamento, redução de velocidade e confirmação.
+- Piloto de rumo ajustável; piloto de rota apenas no trânsito offshore, encerra em torno de 65 m do alvo, sem DP ou atracação automática.
+- Cargas tridimensionais no convés e no destino, animação em três fases com lança, cabo, gato e lingadas; representação estilizada.
+- Progresso e campanha locais, funcionamento offline após instalação em cache e versão HTML autônoma.
+- Física e limites operacionais são simplificados, fictícios e não servem para treinamento real.
