@@ -123,3 +123,18 @@ for(let i=1;i<legs.length-1;i++){let a=legs[i-1],b=legs[i],h=Math.atan2(b.x-a.x,
 let oldA={x:S.ports.port.x+Math.sin(120*Math.PI/180)*670*S.NM,z:S.ports.port.z+Math.cos(120*Math.PI/180)*670*S.NM};let previous={...S.fresh(),stage:6,x:oldA.x,z:oldA.z,h:0,xp:222,dp:true,dpX:oldA.x,dpZ:oldA.z,approachPlans:{a:{x:oldA.x,z:oldA.z}},plot:{points:[oldA]}};delete previous.worldVersion;
 let moved=S.migrate(previous);assert.ok(S.dist(moved,S.ports.a)<.001);assert.equal(moved.stage,6);assert.equal(moved.xp,222);assert.equal(moved.plot,null);assert.ok(S.dist(moved.approachPlans.a,S.ports.a)<.001);
 console.log('PASS — catálogo ANP, coordenadas, espera virtual, canal de jogo e migração geográfica');
+// Every mapped offshore destination can be reached through the virtual channel
+// and around local collision polygons. First/last berth leg is lateral.
+for(let u of S.allUnits){
+ let berth=S.ports.port,offshore=S.navDestination(berth,u.id);
+ let points=S.plotPassage(berth,u.id,offshore);
+ assert.ok(points.length>=5,u.id);
+ assert.ok(S.clearLeg(berth,points[0],S.dockHeading),u.id+' lateral departure');
+ for(let i=1;i<points.length;i++)assert.ok(S.clearLeg(points[i-1],points[i]),u.id+' departure leg '+i);
+ let reverse=S.plotPassage(offshore,'port',S.navDestination(offshore,'port'));assert.ok(reverse.length>=5,u.id+' return');
+ let prev=offshore;
+ for(let i=0;i<reverse.length;i++){assert.ok(S.clearLeg(prev,reverse[i],i===reverse.length-1?S.dockHeading:undefined),u.id+' return leg '+i);prev=reverse[i]}
+}
+let south=S.allUnits.find(u=>u.id==='FPADG'),southRoute=S.plotPassage(S.portEntry,south.id,S.navDestination(S.portEntry,south.id));
+assert.ok(southRoute.some(p=>p.name==='Afastamento da costa'));
+console.log('PASS — 75 derrotas de ida e volta, canal e afastamento da costa conforme terreno local');

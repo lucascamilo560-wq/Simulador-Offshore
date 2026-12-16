@@ -26,17 +26,42 @@ const bounds={minX:Math.min(-25000,...allUnits.map(u=>u.x))-65000,maxX:Math.max(
 function navDestination(s,id){if(id==='port')return {...port,id:'port'};let alias=Object.keys(missionIds).find(k=>missionIds[k]===id)||id,u=unitCenter(alias);if(!u)return null;let plan=s.approachPlans?.[alias];if(plan&&s.clearance[alias])return {x:plan.x,z:plan.z,name:u.name,id:u.id,work:true};let dx=s.x-u.x,dz=s.z-u.z,d=Math.hypot(dx,dz);if(d<1){dx=-1;dz=0;d=1}return {x:u.x+dx/d*650,z:u.z+dz/d*650,name:u.name+' · espera',id:u.id,wait:true}}
 // Virtual waypoints tested against the game's frozen OSM collision polygons.
 const portPassage=[{...dockLocal(65,0),name:'Área de manobra'},{x:-150,z:650,name:'Canal interno'},{x:3450,z:3100,name:'Saída dos molhes'},{x:portEntry.x,z:portEntry.z,name:'Águas abertas'}];
+// Check the line against the game coastline, with the hull's approximate footprint.
+// Restricted to the frozen local geometry; this is not a navigational safety check.
+function clearLeg(a,b,heading){
+ let d=dist(a,b),h=heading??Math.atan2(b.x-a.x,b.z-a.z),n=Math.max(1,Math.ceil(d/25));
+ for(let j=0;j<=n;j++){let f=j/n,x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f;if(localMap(x,z)&&terrainDepth(x,z,h)>1e-6)return false}
+ return true;
+}
+const offshoreGates=[6000,7500,9000,11000,13000,16000].map(x=>({x,z:portEntry.z,name:'Afastamento da costa'}));
+function offshoreDetour(a,b){
+ if(clearLeg(a,b))return [];
+ for(let g of offshoreGates){if(clearLeg(a,g)&&clearLeg(g,b))return [{...g}]}
+ return null;
+}
 function plotPassage(s,id,destination){
  if(!destination)return [];let out=[];
  if(id!=='port'&&localMap(s.x,s.z)&&dist(s,port)<4500){
   let nearest=portPassage.reduce((n,p,i)=>dist(s,p)<dist(s,portPassage[n])?i:n,0);
   if(dist(s,port)<100)nearest=0;else if(dist(s,portPassage[nearest])<100)nearest++;
-  for(let p of portPassage.slice(nearest))out.push({...p});
- }else if(id==='port'&&dist(s,port)>800){
+  // Choose a reachable next point, not merely a nearest point across a breakwater.
+  if(nearest<portPassage.length&&!clearLeg(s,portPassage[nearest],dist(s,port)<100?dockHeading:undefined)){
+   let choices=portPassage.map((p,i)=>({p,i})).filter(({p,i})=>clearLeg(s,p,i===0&&dist(s,port)<100?dockHeading:undefined)).sort((a,b)=>dist(s,a.p)-dist(s,b.p));
+   if(!choices.length)return [];nearest=choices[0].i;
+  }
+  for(let p of portPassage.slice(nearest))out.push({...p,lateral:p===portPassage[0]&&dist(s,port)<100});
+ }else if(id==='port'){
   let rev=portPassage.slice().reverse(),i=localMap(s.x,s.z)?rev.reduce((n,p,j)=>dist(s,p)<dist(s,rev[n])?j:n,0):0;
-  if(dist(s,rev[i])<100)i++;for(let p of rev.slice(i))out.push({...p});
+  if(dist(s,rev[i])<100&&i<rev.length-1)i++;
+  if(dist(s,port)>100){
+   let detour=offshoreDetour(s,rev[i]);
+   if(!detour){i=0;detour=offshoreDetour(s,rev[0]);}
+   if(!detour)return [];
+   out.push(...detour,...rev.slice(i).map(p=>({...p})));
+  }
  }
- out.push({...destination});return out;
+ if(id!=='port'){let from=out.at(-1)||s,detour=offshoreDetour(from,destination);if(!detour)return [];out.push(...detour)}
+ out.push({...destination,lateral:id==='port'});return out;
 }
 const lanes=[];
 function lane(id,x,z,h,length,speed,phase=0){lanes.push({id,x,z,h:rad(h),length:length*NM,speed,phase})}
@@ -102,7 +127,7 @@ function migrate(saved){let s={...fresh(),...saved,guide:false,autoMode:'manual'
   else if(dist(saved,port)>30000){let ox=oldA.x-port.x,oz=oldA.z-port.z,f=clamp(((saved.x-port.x)*ox+(saved.z-port.z)*oz)/(ox*ox+oz*oz),0,1);dx=port.x+(a.x-port.x)*f-saved.x;dz=port.z+(a.z-port.z)*f-saved.z;s.dp=false;}
   s.x+=dx;s.z+=dz;s.dpX+=dx;s.dpZ+=dz;s.contact=false;s.trafficContact=null;s.trafficDelay={};
   for(let id of Object.keys(oldPorts)){let p=s.approachPlans[id];if(p){p.x+=ports[id].x-oldPorts[id].x;p.z+=ports[id].z-oldPorts[id].z}}
- }if(!saved.worldVersion)s.plot=null;s.worldVersion=2;
+ }if(!saved.worldVersion||(!saved.plot?.routeVersion&&saved.plot?.points?.some(p=>p.id)))s.plot=null;s.worldVersion=2;
  s.geoVersion=1;
  s.mooringOp=null;s.mooringLines=Array(4).fill(!!s.moored);
  if(!s.thrusterAvailable.every(Boolean))s.dp=false;repairLegacyTraffic(s);return s}
@@ -269,5 +294,5 @@ if(s.pump){if(!stable(s)||dist(s,workPoint(s,'b'))>13||!s.hose)s.pump=false;else
 if(s.task&&!s.task.ready){s.task.progress=Math.min(1,s.task.progress+service/90);s.task.ready=s.task.progress>=1}}
 function task(s,i){if(s.task||!roles[s.role][i+2])return false;s.task={name:roles[s.role][i+2],progress:0,ready:false};return true}
 function finishTask(s){if(!s.task?.ready)return false;s.xp+=25;s.tasks++;s.task=null;return true}
-return{allUnits,missionIds,navDestination,plotPassage,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
+return{allUnits,missionIds,navDestination,plotPassage,clearLeg,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
 
