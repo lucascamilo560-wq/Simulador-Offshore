@@ -17,3 +17,13 @@ nodes.modal.showModal=function(){this.open=true};nodes.modal.close=function(){th
 assert.equal(nodes.modaltitle.textContent,'Velocidade do tempo');assert.match(nodes.modalbody.innerHTML,/data-time="1800"/);assert.match(nodes.modalbody.innerHTML,/10 MN a 16 nós/);
 vm.runInContext('setTime(120)',c);assert.match(nodes.timeTop.textContent,/×5\*/);assert.match(nodes.clockMobile.textContent,/×5/);
 console.log('PASS — câmera fixa, direção do jato, seletor de tempo e relógio móvel');
+const deckTest=vm.runInContext(`(()=>{
+ let q=Offshore.fresh(),A=deckCamera(q,.3,-.2),B=deckCamera(q,.3+Math.PI*2,-.2),C=deckCamera(q,.3+Math.PI,-.2);
+ let a={i:0,load:true,unit:'port',start:0},pos=[[-4,-17],[4,-17],[-4,-7],[4,-7],[0,-24]],local=(x,y,z)=>[q.x+x,y,q.z+z];
+ let early=liftPose(q,a,1,local,pos),engage=liftPose(q,a,5,local,pos),hoist=liftPose(q,a,10,local,pos),final=liftPose(q,a,21,local,pos);
+ let mesh=lifting(q,a,6,local,pos).geo;
+ return {A,B,C,early,engage,hoist,final,meshOk:mesh.d.length>0&&mesh.d.every(Number.isFinite),keys:Object.keys(craneBases)}
+})()`,c);
+for(let i=0;i<3;i++)assert.ok(Math.abs(deckTest.A.look[i]-deckTest.B.look[i])<1e-7);
+assert.ok(Math.hypot(deckTest.A.look[0]-deckTest.C.look[0],deckTest.A.look[2]-deckTest.C.look[2])>80);
+assert.deepEqual(deckTest.early.pos,deckTest.engage.pos);assert.ok(deckTest.hoist.pos[1]>deckTest.engage.pos[1]);assert.ok(deckTest.final.pos[1]<deckTest.hoist.pos[1]);assert.ok(deckTest.meshOk);assert.ok(deckTest.keys.includes('b-leste-ré')&&deckTest.keys.includes('a-oeste-vante'));console.log('PASS — panorama 360°, gato, fases, geometria de marinheiros e quatro guindastes por unidade');
