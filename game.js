@@ -1,6 +1,6 @@
 'use strict';
 const S=Offshore,$=id=>document.getElementById(id),key='offshore-alpha-save';
-let s=S.fresh(),r;try{let saved=JSON.parse(localStorage.getItem(key));if(saved?.v===1&&saved.cargo?.length===5)s={...s,...saved,guide:false,pump:false,throttle:0}}catch{}try{r=new Render($('scene'))}catch(e){console.error(e);$('error').hidden=false;throw e}
+let s=S.fresh(),r;try{let saved=JSON.parse(localStorage.getItem(key));if(saved?.v===1&&saved.cargo?.length===5)s={...s,...saved,guide:false,pump:false,throttle:0}}catch{}try{r=new Render($('scene'))}catch(e){console.info('WebGL não disponível; renderização 3D por software ativada.');let old=$('scene'),fresh=old.cloneNode();old.replaceWith(fresh);try{r=new SoftRender(fresh)}catch(err){console.error(err);$('error').hidden=false;throw err}}
 let cam=0,orbit=-.64,pitch=.43,zoom=91,held={},last=performance.now(),ui=0,stored=0,anim=null,toastTimer,modalMode='',pointer=null;
 const names=['Externa','Passadiço','Convés','Aérea','Manifold'];
 function txt(id,t){if($(id).textContent!==String(t))$(id).textContent=t}function active(id,v){$(id).classList.toggle('active',!!v)}function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
