@@ -1,6 +1,7 @@
 /* Original game state; all navigation and operating limits are fictional game parameters. */
 'use strict';
 const Offshore=(()=>{
+const anp=typeof AnpUnits!=='undefined'?AnpUnits:require('./anp-units.js');
 const geo=typeof AcuMap!=='undefined'?AcuMap:require('./acu-map.js');
 const NM=1852,rad=d=>d*Math.PI/180,port={x:-70,z:100,name:'Porto do Açu · T2'};
 const dockHeading=geo.dockHeading,dockDegrees=(Math.round(dockHeading*180/Math.PI)+360)%360;
@@ -10,11 +11,33 @@ const toGeo=(x,z)=>({lon:geo.origin[0]+x/geo.metresPerDegree[0],lat:geo.origin[1
 const portEntry={...toLocal(-40.975,-21.837),h:rad(250)};
 const localMap=(x,z)=>x>=geo.bounds[0][0]&&x<=geo.bounds[1][0]&&z>=geo.bounds[0][1]&&z<=geo.bounds[1][1];
 const point=(p,nm,deg,name)=>({x:p.x+Math.sin(rad(deg))*nm*NM,z:p.z+Math.cos(rad(deg))*nm*NM,name});
-const a=point(port,670,120,'Unidade Atlântico'),b=point(a,5,65,'FPSO Mar Azul'),c=point(a,2,350,'Unidade Coral'),d=point(a,10,190,'Unidade Horizonte');
-const ports={port,a,b,c,d},shortPorts={port:{x:-70,z:100},a:{x:160,z:430},b:{x:395,z:690}};
-const unitCenter=id=>id==='port'?ports.port:{x:ports[id].x+(id==='b'?53:52),z:ports[id].z};
+// Official public ANP coordinates, frozen for offline gameplay. Work positions are fictional.
+const oldA=point(port,670,120,'Unidade Atlântico'),oldB=point(oldA,5,65,'FPSO Mar Azul'),oldC=point(oldA,2,350,'Unidade Coral'),oldD=point(oldA,10,190,'Unidade Horizonte'),oldPorts={a:oldA,b:oldB,c:oldC,d:oldD};
+const missionIds={a:'P-25',b:'P-31',c:'FORTE',d:'P-54'};
+const allUnits=anp.map(u=>({...u,...toLocal(u.lon,u.lat)}));
+const missionUnit=id=>allUnits.find(u=>u.id===missionIds[id]);
+const unitCenter=id=>id==='port'?port:missionUnit(id)||allUnits.find(u=>u.id===id);
+const portFor=id=>{let u=missionUnit(id);return {x:u.x-52,z:u.z,name:u.name,id:u.id}};
+const a=portFor('a'),b=portFor('b'),c=portFor('c'),d=portFor('d'),ports={port,a,b,c,d},shortPorts={port:{x:-70,z:100},a:{x:160,z:430},b:{x:395,z:690}};
+const isFPSO=id=>unitCenter(id)?.type==='fpso';
 const worldOffset=id=>({x:ports[id].x-(shortPorts[id]?.x||0)+(id==='a'?10:id==='b'?14:0),z:ports[id].z-(shortPorts[id]?.z||0)});
-const bounds={minX:-25000,maxX:a.x+65000,minZ:a.z-65000,maxZ:25000};
+const bounds={minX:Math.min(-25000,...allUnits.map(u=>u.x))-65000,maxX:Math.max(25000,...allUnits.map(u=>u.x))+65000,minZ:Math.min(-25000,...allUnits.map(u=>u.z))-65000,maxZ:Math.max(25000,...allUnits.map(u=>u.z))+65000};
+// Geographic plotting never changes the helm or pilot. Points of offshore arrival are virtual.
+function navDestination(s,id){if(id==='port')return {...port,id:'port'};let alias=Object.keys(missionIds).find(k=>missionIds[k]===id)||id,u=unitCenter(alias);if(!u)return null;let plan=s.approachPlans?.[alias];if(plan&&s.clearance[alias])return {x:plan.x,z:plan.z,name:u.name,id:u.id,work:true};let dx=s.x-u.x,dz=s.z-u.z,d=Math.hypot(dx,dz);if(d<1){dx=-1;dz=0;d=1}return {x:u.x+dx/d*650,z:u.z+dz/d*650,name:u.name+' · espera',id:u.id,wait:true}}
+// Virtual waypoints tested against the game's frozen OSM collision polygons.
+const portPassage=[{...dockLocal(65,0),name:'Área de manobra'},{x:-150,z:650,name:'Canal interno'},{x:3450,z:3100,name:'Saída dos molhes'},{x:portEntry.x,z:portEntry.z,name:'Águas abertas'}];
+function plotPassage(s,id,destination){
+ if(!destination)return [];let out=[];
+ if(id!=='port'&&localMap(s.x,s.z)&&dist(s,port)<4500){
+  let nearest=portPassage.reduce((n,p,i)=>dist(s,p)<dist(s,portPassage[n])?i:n,0);
+  if(dist(s,port)<100)nearest=0;else if(dist(s,portPassage[nearest])<100)nearest++;
+  for(let p of portPassage.slice(nearest))out.push({...p});
+ }else if(id==='port'&&dist(s,port)>800){
+  let rev=portPassage.slice().reverse(),i=localMap(s.x,s.z)?rev.reduce((n,p,j)=>dist(s,p)<dist(s,rev[n])?j:n,0):0;
+  if(dist(s,rev[i])<100)i++;for(let p of rev.slice(i))out.push({...p});
+ }
+ out.push({...destination});return out;
+}
 const lanes=[];
 function lane(id,x,z,h,length,speed,phase=0){lanes.push({id,x,z,h:rad(h),length:length*NM,speed,phase})}
 lane('PSV Guará',5600,3300,70,1.4,4.3,.11);lane('Carga Litoral',9000,500,0,5,5,.52);lane('Rebocador Sul',4550,1750,90,1.3,3,.27);
@@ -32,15 +55,15 @@ const stages=[
 ['Receber cargas','Confira o manifesto e engate o gato de cada carga.','Engatar e carregar','load','port'],
 ['Desatracação','Libere o berço e siga para a primeira unidade.','Desamarrar','depart','a'],
 ['Aproximação offshore','Solicite VHF, meça a deriva e confirme bordo e guindaste. Navegue até a posição designada e estabilize em DP.','Confirmar posição','dp','a'],
-['Descarga na Unidade Atlântico','Içar os três volumes destinados à unidade.','Engatar e descarregar','unload','a'],
+['Descarga na P-25','Içar os três volumes destinados à unidade.','Engatar e descarregar','unload','a'],
 ['Próxima unidade','Libere a posição e dirija-se ao FPSO.','Liberar DP','depart','b'],
-['Posicionamento no FPSO','Faça o teste de deriva, confirme a ordem do FPSO e estabilize na posição designada.','Confirmar posição','dp','b'],
+['Posicionamento no FPSO P-31','Faça o teste de deriva, confirme a ordem do FPSO e estabilize na posição designada.','Confirmar posição','dp','b'],
 ['Entregar equipamentos','Içar a árvore de Natal e o último contêiner.','Engatar e descarregar','unload','b'],
 ['Receber mangote','Confirme a conexão simulada no manifold.','Conectar mangote','hose','b'],
 ['Transferência de diesel','Transfira 600 m³ e acompanhe volume e tempo.','Iniciar transferência','transfer','b'],
 ['Finalização','Registre o término, desconecte e libere a posição.','Encerrar operação','finish','b'],
 ['Viagem concluída','Manifesto finalizado. Navegue livre ou inicie nova viagem.','Nova viagem','complete','b']];
-const fresh=()=>({v:3,geoVersion:1,x:portEntry.x,z:portEntry.z,h:0,u:0,w:0,yaw:0,throttle:0,rudder:0,azMode:false,azimuth:[0,0],power:[0,0],thrusters:[0,0],thrusterAvailable:[true,true],thrusterActual:[0,0],dp:false,dpX:0,dpZ:0,dpH:0,guide:false,autoMode:'manual',setHeading:0,anchor:'peado',moored:false,mooringLines:[false,false,false,false],mooringOp:null,engines:[true,true],stage:0,cargo:cargo.map(()=>0),hose:false,pump:false,volume:0,rate:100,seconds:0,navSeconds:0,sea:0,factor:1,role:11,xp:0,task:null,tasks:0,incidents:0,plan:'free',rough:false,voyages:0,clearance:{a:false,b:false,c:false,d:false},zoneBreach:{},approachPlans:{},driftReports:{},driftTest:null,liftActive:false,trafficContact:null,trafficDelay:{},wakeTrail:[],collisionCount:0,damage:0,groundVX:0,groundVZ:0,runMetres:0});
+const fresh=()=>({v:3,geoVersion:1,worldVersion:2,x:portEntry.x,z:portEntry.z,h:0,u:0,w:0,yaw:0,throttle:0,rudder:0,azMode:false,azimuth:[0,0],power:[0,0],thrusters:[0,0],thrusterAvailable:[true,true],thrusterActual:[0,0],dp:false,dpX:0,dpZ:0,dpH:0,guide:false,autoMode:'manual',setHeading:0,anchor:'peado',moored:false,mooringLines:[false,false,false,false],mooringOp:null,engines:[true,true],stage:0,cargo:cargo.map(()=>0),hose:false,pump:false,volume:0,rate:100,seconds:0,navSeconds:0,sea:0,factor:1,role:11,xp:0,task:null,tasks:0,incidents:0,plan:'free',rough:false,voyages:0,clearance:{a:false,b:false,c:false,d:false},zoneBreach:{},approachPlans:{},driftReports:{},driftTest:null,liftActive:false,trafficContact:null,trafficDelay:{},wakeTrail:[],collisionCount:0,damage:0,groundVX:0,groundVZ:0,runMetres:0});
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),angle=x=>Math.atan2(Math.sin(x),Math.cos(x)),current=s=>stages[s.stage],target=s=>workPoint(s,current(s)[4]),dist=(s,t)=>Math.hypot(s.x-t.x,s.z-t.z),speed=s=>Math.hypot(s.u,s.w),stable=s=>s.dp&&s.engines.every(Boolean)&&s.thrusterAvailable.every(Boolean)&&speed(s)<.8&&Math.hypot(s.x-s.dpX,s.z-s.dpZ)<5;
 function approachDistance(s,id=current(s)[4]){return id==='port'?dist(s,ports.port):dist(s,unitCenter(id))}
 // Fictional game logic: measure actual free drift, report, then acknowledge
@@ -61,7 +84,7 @@ function tickDrift(s,sim,hold){let t=s.driftTest;if(t?.status!=='running')return
  if(t.elapsed>=driftDuration){let x=(s.x-t.x)/t.elapsed,z=(s.z-t.z)/t.elapsed;let speed=Math.hypot(x,z)*1.94384,heading=(Math.atan2(x,z)*180/Math.PI+360)%360;s.driftReports[t.id]={x,z,speed,heading,elapsed:driftDuration};t.status='ready';}
 }
 function reportDrift(s,id){let d=s.driftReports[id];if(!d||approachDistance(s,id)>850)return false;
- let sign=d.x>=0?1:-1,crane=d.z>=0?'vante':'ré',center=unitCenter(id),offset=id==='b'?40:12;
+ let sign=d.x>=0?1:-1,crane=d.z>=0?'vante':'ré',center=unitCenter(id),offset=isFPSO(id)?40:12;
  s.approachPlans[id]={side:sign>0?'BB':'BE',unitSide:sign>0?'leste':'oeste',crane,h:0,x:center.x+sign*52,z:center.z+(crane==='vante'?offset:-offset),legacy:false};return true
 }
 function authorize(s,id=current(s)[4]){if(id==='port'||!ports[id]||!s.approachPlans[id]||approachDistance(s,id)>850)return false;s.clearance[id]=true;return true}
@@ -72,7 +95,15 @@ function migrate(saved){let s={...fresh(),...saved,guide:false,autoMode:'manual'
   if(saved.moored||saved.stage===3||saved.stage===4){s.x=port.x;s.z=port.z;s.h=dockHeading;s.moored=!!saved.moored;}
   else if(Math.hypot(saved.x-port.x,saved.z-port.z)<500){let p=dockLocal(65,80);s.x=p.x;s.z=p.z;s.h=dockHeading;}
   s.dp=false;s.contact=false;s.trafficContact=null;
- }s.geoVersion=1;
+ }if(!saved.worldVersion&&saved.v!==1&&saved.stage>=5){
+  let nearest=Object.keys(oldPorts).sort((i,j)=>dist(saved,oldPorts[i])-dist(saved,oldPorts[j]))[0];
+  let old=oldPorts[nearest],dest=ports[nearest],dx=0,dz=0;
+  if(dist(saved,old)<30000){dx=dest.x-old.x;dz=dest.z-old.z;}
+  else if(dist(saved,port)>30000){let ox=oldA.x-port.x,oz=oldA.z-port.z,f=clamp(((saved.x-port.x)*ox+(saved.z-port.z)*oz)/(ox*ox+oz*oz),0,1);dx=port.x+(a.x-port.x)*f-saved.x;dz=port.z+(a.z-port.z)*f-saved.z;s.dp=false;}
+  s.x+=dx;s.z+=dz;s.dpX+=dx;s.dpZ+=dz;s.contact=false;s.trafficContact=null;s.trafficDelay={};
+  for(let id of Object.keys(oldPorts)){let p=s.approachPlans[id];if(p){p.x+=ports[id].x-oldPorts[id].x;p.z+=ports[id].z-oldPorts[id].z}}
+ }if(!saved.worldVersion)s.plot=null;s.worldVersion=2;
+ s.geoVersion=1;
  s.mooringOp=null;s.mooringLines=Array(4).fill(!!s.moored);
  if(!s.thrusterAvailable.every(Boolean))s.dp=false;repairLegacyTraffic(s);return s}
 function advance(s){s.stage=Math.min(13,s.stage+1);s.xp+=15;return {ok:true,msg:'Etapa concluída · +15 XP'}}
@@ -140,7 +171,7 @@ function terrainDepth(x,z,h=0){
 function obstacleDepth(x,z,h=0){
  let depth=terrainDepth(x,z,h);
  let bx=9*Math.abs(Math.cos(h))+31*Math.abs(Math.sin(h)),bz=31*Math.abs(Math.cos(h))+9*Math.abs(Math.sin(h));
- for(let id of ['a','b','c','d']){let t=unitCenter(id),px=22+bx-Math.abs(x-t.x),pz=(id==='b'?87:30)+bz-Math.abs(z-t.z);depth=Math.max(depth,Math.min(px,pz));}
+ for(let t of allUnits){if(Math.abs(x-t.x)>130||Math.abs(z-t.z)>155)continue;let px=22+bx-Math.abs(x-t.x),pz=(t.type==='fpso'?87:30)+bz-Math.abs(z-t.z);depth=Math.max(depth,Math.min(px,pz));}
  return Math.max(0,depth)
 }
 function obstacle(x,z,h=0){return obstacleDepth(x,z,h)>0}
@@ -151,7 +182,7 @@ const playerHull=[[-8,-29],[8,-29],[9,-18],[9,15],[7,25],[3,32],[0,34],[-3,32],[
 const trafficHull=[[-9,-35],[9,-35],[10,-20],[10,25],[5,37],[0,41],[-5,37],[-10,25],[-10,-20]];
 function footprint(poly,x,z,h){let c=Math.cos(h),b=Math.sin(h);return poly.map(([u,v])=>[x+u*c+v*b,z-u*b+v*c])}
 function hullDepth(s,t,margin=0){
- if(Math.abs(t.x-s.x)>85||Math.abs(t.z-s.z)>85)return 0;
+ if(Math.abs(t.x-s.x)>85+margin||Math.abs(t.z-s.z)>85+margin)return 0;
  // Use relative coordinates to keep projections numerically stable far offshore.
  let A=footprint(playerHull,0,0,s.h),B=footprint(trafficHull,t.x-s.x,t.z-s.z,t.h),depth=Infinity;
  for(let P of [A,B])for(let i=0;i<P.length;i++){let a=P[i],b=P[(i+1)%P.length],nx=b[1]-a[1],nz=a[0]-b[0],n=Math.hypot(nx,nz);let amin=Infinity,amax=-Infinity,bmin=Infinity,bmax=-Infinity;
@@ -172,13 +203,13 @@ function timeFactor(s,hold={}){let f=timeScales.includes(s.factor)?s.factor:1;
  if(s.trafficContact||s.contact)return 1;
  if(hold.left||hold.right||hold.bb||hold.be||s.thrusters.some(Boolean)||Math.abs(hold.jx||0)>.025)f=Math.min(f,5);
  if(f<=5)return f;if(localMap(s.x,s.z))f=Math.min(f,20);
- let nearest=Math.min(...Object.keys(ports).map(id=>approachDistance(s,id)),...nearbyTraffic(s,NM*1.5).map(t=>dist(s,t)));
+ let nearest=Math.min(dist(s,port),...allUnits.map(t=>dist(s,t)),...nearbyTraffic(s,NM*1.5).map(t=>dist(s,t)));
  return Math.min(f,nearest<750?5:nearest<NM*1.5?60:1800)
 }
 function serviceFactor(s,hold={}){return !s.mooringOp&&!s.liftActive&&(s.moored||s.dp||s.anchor==='fundeado')&&!s.contact&&!s.trafficContact&&timeScales.includes(s.factor)?s.factor:timeFactor(s,hold)}
 function step(s,dt,hold={}){let remain=Math.max(0,Math.min(.6,dt));while(remain>1e-7){let f=timeFactor(s,hold),p=Math.min(.5,remain*f),service=serviceFactor(s,hold)*p/f;simulate(s,p,hold,service);remain-=p/f;}}
 function simulate(s,sim,hold={},service=sim){let startX=s.x,startZ=s.z,p=sim,drift=currentVector(s),eng=s.engines.filter(Boolean).length/2;
-const delays=s.trafficDelay||(s.trafficDelay={}),closeTraffic=nearbyTraffic(s,110);let trafficHit=null;
+const delays=s.trafficDelay||(s.trafficDelay={}),closeTraffic=nearbyTraffic(s,170);let trafficHit=null;
 s.navSeconds+=sim;s.seconds+=service;s.sea+=service;
 // Compare each attempted pose with the previous accepted one, so even an
 // overlapping old save can escape, but neither hull can deepen contact.
@@ -226,7 +257,7 @@ for(let t of closeTraffic){let l=lanes.find(l=>l.id===t.id),next=lanePose(l,s.na
  // Hold the other vessel after impact until there is a gap; otherwise
  // an approaching NPC could keep chasing a reversing player or trigger
  // repeated damage for the same continuous contact.
- let holding=s.trafficContact===t.id&&hullDepth(s,t,6)>0;
+ let holding=s.trafficContact===t.id&&hullDepth(s,t,48)>0;
  if(holding||after>before+1e-7){delays[t.id]=(delays[t.id]||0)+sim;trafficHit=t.id;}
  else if(after>1e-7)trafficHit=t.id;
  if(before>1e-7&&!trafficHit)trafficHit=t.id;
@@ -238,5 +269,5 @@ if(s.pump){if(!stable(s)||dist(s,workPoint(s,'b'))>13||!s.hose)s.pump=false;else
 if(s.task&&!s.task.ready){s.task.progress=Math.min(1,s.task.progress+service/90);s.task.ready=s.task.progress>=1}}
 function task(s,i){if(s.task||!roles[s.role][i+2])return false;s.task={name:roles[s.role][i+2],progress:0,ready:false};return true}
 function finishTask(s){if(!s.task?.ready)return false;s.xp+=25;s.tasks++;s.task=null;return true}
-return{lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
+return{allUnits,missionIds,navDestination,plotPassage,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
 

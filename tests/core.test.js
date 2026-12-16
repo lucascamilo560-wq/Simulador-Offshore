@@ -18,10 +18,10 @@ s=water();S.bothAz(s,0,45);S.headingHold(s,90);assert.equal(s.throttle,45);asser
 for(const [a,field,sign] of [[0,'u',1],[180,'u',-1],[90,'w',1],[270,'w',-1]]){s=water();s.x=12000;s.z=-12000;assert.ok(S.bothAz(s,a,70));for(let i=0;i<320;i++)S.step(s,.025);assert.ok(s[field]*sign>1.3,field);assert.ok(S.groundSpeed(s)>1);assert.ok(Math.abs(s.h)<.05);}
 s=water();s.moored=true;assert.equal(S.bothAz(s,0),false);assert.match(S.propulsionBlock(s),/AMARRADO/);s.moored=false;s.anchor='fundeado';assert.match(S.propulsionBlock(s),/FUNDEADO/);s.anchor='peado';assert.ok(S.bothAz(s,0));console.log('PASS — quatro direções azimutais, bloqueios, piloto sem destino e COG sujeito à corrente');
 
-assert.ok(Math.abs(S.dist(S.ports.port,S.ports.a)/S.NM-670)<.001);assert.ok(Math.abs(S.dist(S.ports.a,S.ports.b)/S.NM-5)<.001);assert.ok(Math.abs(S.dist(S.ports.a,S.ports.c)/S.NM-2)<.001);assert.ok(Math.abs(S.dist(S.ports.a,S.ports.d)/S.NM-10)<.001);
+assert.ok(S.dist(S.ports.port,S.ports.a)/S.NM>62&&S.dist(S.ports.port,S.ports.a)/S.NM<64);assert.ok(S.dist(S.ports.a,S.ports.b)/S.NM>3&&S.dist(S.ports.a,S.ports.b)/S.NM<3.2);assert.equal(S.allUnits.length,75);assert.equal(S.unitCenter('a').id,'P-25');assert.equal(S.unitCenter('b').id,'P-31');
 s=water();s.stage=5;assert.equal(S.authorize(s),false);positioningFixture(S.ports.a);assert.equal(S.reason(s),'');s.clearance.a=false;assert.match(S.reason(s),/VHF/);S.step(s,.1);assert.ok(s.zoneBreach.a);assert.ok(s.incidents>0);
 s=water();let t=S.trafficAt(s.seconds)[0];s.x=t.x;s.z=t.z;S.setThrottle(s,50);S.step(s,.05);assert.equal(s.collisionCount,1);assert.equal(s.damage,25);assert.equal(s.throttle,0);assert.ok(s.trafficContact);
-s=water();s.x=400000;s.z=-170000;s.factor=1800;S.setThrottle(s,65);let z=s.z;S.step(s,.1);assert.ok(s.z-z>500);assert.ok(s.seconds>=170);console.log('PASS — distâncias em MN, controle de acesso, colisão com tráfego, tempo e deslocamento coerentes');
+s=water();s.x=180000;s.z=-170000;s.factor=1800;S.setThrottle(s,65);let z=s.z;S.step(s,.1);assert.ok(s.z-z>500);assert.ok(s.seconds>=170);console.log('PASS — distâncias em MN, controle de acesso, colisão com tráfego, tempo e deslocamento coerentes');
 
 // Regression: the joystick cannot accidentally override the separate throttle.
 s=water();s.x=12000;s.z=-12000;let fromX=s.x,fromZ=s.z;S.setThrottle(s,100);for(let i=0;i<240;i++)S.step(s,.025,{jx:.2,jy:-.9});assert.equal(s.throttle,100);assert.ok(s.u>6);assert.ok(Math.hypot(s.x-fromX,s.z-fromZ)>20);assert.ok(s.h>.1);assert.ok(s.runMetres>20);assert.ok(S.bodyMotion(s).long>0);
@@ -50,7 +50,7 @@ assert.equal(s.collisionCount,1);assert.equal(s.trafficContact,npc.id);assert.eq
 s=S.fresh();s.x=npc.x;s.z=npc.z;s.h=npc.h;assert.ok(S.hullDepth(s,npc)>0);s=S.migrate(s);noOverlap();
 assert.ok(s.trafficDelay[npc.id]>0);
 // Time selection is physically coherent and leaves throttle untouched; slow near traffic or while steering.
-s=S.fresh();s.x=400000;s.z=-170000;s.factor=120;S.setThrottle(s,100);let sec=s.seconds;
+s=S.fresh();s.x=180000;s.z=-170000;s.factor=120;S.setThrottle(s,100);let sec=s.seconds;
 S.step(s,.5);assert.ok(s.seconds-sec>59);assert.equal(s.throttle,100);assert.equal(S.timeFactor(s),120);assert.equal(S.timeFactor(s,{jx:-1}),5);
 s=S.fresh();ahead(npc,400,0);s.factor=1800;assert.equal(S.timeFactor(s),5);
 assert.deepEqual(S.timeScales,[1,5,20,60,120,600,1800]);console.log('PASS — dois cascos sólidos, NPC retido, avaria única, recuperação e aceleração progressiva');
@@ -74,7 +74,7 @@ S.step(resumed,.5);assert.ok(Math.abs(resumed.seconds-clock-900)<.01);assert.ok(
 console.log('PASS — deriva medida, autorização, bordo/guindaste, carga transacional, save legado e relógios separados');
 
 // Tunneled bow and stern thrusters independently change lateral force and yaw.
-function seaFixture(){let q=S.fresh();q.x=330000;q.z=-150000;return q}
+function seaFixture(){let q=S.fresh();q.x=180000;q.z=-150000;return q}
 function run(q,seconds=6,hold={}){for(let i=0;i<seconds*40;i++)S.step(q,.025,hold);return q}
 for(const direction of [-1,1]){
  let q=seaFixture(),x=q.x;assert.ok(S.setThruster(q,0,100*direction));assert.ok(S.setThruster(q,1,100*direction));run(q);
@@ -115,3 +115,11 @@ for(let j=0;j<4;j++){assert.ok(S.mooringCommand(m).ok);for(let i=0;i<36;i++)S.st
 assert.equal(m.stage,5);assert.equal(m.moored,false);assert.ok(S.setThrottle(m,30));
 m=S.fresh();Object.assign(m,S.ports.port,{stage:2,anchor:'pronto',h:S.dockHeading,role:11});assert.ok(S.setThruster(m,0,-75));assert.ok(S.setThruster(m,1,-75));assert.ok(S.action(m).ok);assert.equal(m.mooringOp.manual,false);let initialX=m.x;for(let i=0;i<100;i++)S.step(m,.1);assert.ok(m.x<initialX);assert.equal(S.terrainDepth(m.x,m.z,m.h),0);for(let i=0;i<60;i++)S.step(m,.1);assert.deepEqual(m.thrusters,[0,0]);assert.ok(m.moored);assert.ok(m.mooringLines.every(Boolean));
 console.log('PASS — quatro cabos persistentes, marinheiro ativo, comandante/NPC, deslocamento lateral e liberação sem teleporte');
+// Official coordinates are fixed globally; route selection does not engage automation.
+const listed=require('../anp-units.js');assert.equal(listed.length,75);
+for(let p of S.allUnits){let geo=S.toGeo(p.x,p.z);assert.ok(Math.abs(geo.lon-p.lon)<1e-8);assert.ok(Math.abs(geo.lat-p.lat)<1e-8);assert.ok(p.x>=S.bounds.minX&&p.x<=S.bounds.maxX&&p.z>=S.bounds.minZ&&p.z<=S.bounds.maxZ);}
+let v=S.fresh();Object.assign(v,S.ports.port,{stage:5,h:S.dockHeading});let wait=S.navDestination(v,'P-25');assert.ok(Math.abs(S.dist(wait,S.unitCenter('a'))-650)<1e-6);assert.equal(v.guide,false);assert.equal(v.throttle,0);let legs=S.plotPassage(v,'P-25',wait);assert.equal(legs.length,5);assert.equal(legs[0].name,'Área de manobra');assert.equal(legs.at(-1).id,'P-25');
+for(let i=1;i<legs.length-1;i++){let a=legs[i-1],b=legs[i],h=Math.atan2(b.x-a.x,b.z-a.z);for(let j=0;j<=100;j++){let f=j/100;assert.equal(S.terrainDepth(a.x+(b.x-a.x)*f,a.z+(b.z-a.z)*f,h),0)}}
+let oldA={x:S.ports.port.x+Math.sin(120*Math.PI/180)*670*S.NM,z:S.ports.port.z+Math.cos(120*Math.PI/180)*670*S.NM};let previous={...S.fresh(),stage:6,x:oldA.x,z:oldA.z,h:0,xp:222,dp:true,dpX:oldA.x,dpZ:oldA.z,approachPlans:{a:{x:oldA.x,z:oldA.z}},plot:{points:[oldA]}};delete previous.worldVersion;
+let moved=S.migrate(previous);assert.ok(S.dist(moved,S.ports.a)<.001);assert.equal(moved.stage,6);assert.equal(moved.xp,222);assert.equal(moved.plot,null);assert.ok(S.dist(moved.approachPlans.a,S.ports.a)<.001);
+console.log('PASS — catálogo ANP, coordenadas, espera virtual, canal de jogo e migração geográfica');
