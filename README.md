@@ -1,2 +1,15 @@
-# Simulador-Offshore
-Um simulador de manobras de embarcações offshore
+# Simulador Offshore
+Simulador original, 3D, offline-first, para navegador desktop e Android. Alpha experimental, sem homologação ou finalidade de navegação real.
+
+## Executar
+Baixe o repositório completo, abra index.html em um navegador com WebGL. Para instalação PWA e cache offline, sirva a pasta por HTTPS ou localhost (por exemplo, `python3 -m http.server 8000`). Salve o progresso localmente; não há pagamentos reais, servidor ou conta.
+
+## Visão de produto
+- Operação contínua PSV: chamada da base, manifesto, entrada no canal, atracação, cargas, destinos offshore, DP, transferência e retorno.
+- Carreira independente de convés, máquinas e passadiço, com experiência e tarefas simuladas.
+- Futuro: interiores 3D caminháveis, manutenção interativa, controles azimutais independentes, radar/AIS/ECDIS, comunicação VHF, multiplayer opcional, portos modelados individualmente, sistemas de segurança, relatórios e ligação opcional ao BordoAi (sem misturar tempo de embarque virtual e real).
+- A referência MK Naval Maritime inspirou a ideia geral de exercícios especializados, não foi copiado código, arte ou interface.
+- Cenários compactos, nomes reais somente como referências; limites e física são abstrações de jogo, não orientação operacional.
+
+### Alpha 0.1
+Abra `offshore-offline.html` localmente para teste sem instalação. O arquivo único inclui todo o motor e modelos 3D. A versão modular é `index.html`. Use o botão GUIAR para assistência de aproximação, DP para fixar posição, ferro para preparar/fundear, manifesto para verificar volumes e carreira para ordens por posto. O teste automatizado da campanha usa `node tests/core.test.js`. O cenário não reproduz as dimensões reais do Açu, nem hidrodinâmica validada. Sem APK, interiores caminháveis, multiplayer ou pagamentos reais nesta versão.
