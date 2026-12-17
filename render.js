@@ -126,7 +126,139 @@ function cargoLashings(s,skip=-1){
  }}
  return g;
 }
+function stowageGeo(s){let g=new Geo();for(let c of s.stowage){let p;if(c.type==='container'||c.type==='reefer')p=cargoContainer(c.type==='reefer'?'#c2c0ac':['#b84a32','#526d71','#587849'][Number(c.id.slice(1))%3],c.type==='reefer');else if(c.type==='pipes')p=pipes();else if(c.type==='tree')p=tree();else{p=new Geo();p.box(0,.15,0,c.w-.18,.3,c.l-.18,'#566568');for(let x of [-1,1])for(let z of [-1,1])p.beam([x*(c.w/2-.15),.28,z*(c.l/2-.15)],[x*(c.w/2-.15),1.45,z*(c.l/2-.15)],.065,C.yellow);for(let y of [.48,1.4]){for(let x of [-1,1])p.beam([x*(c.w/2-.15),y,-c.l/2+.15],[x*(c.w/2-.15),y,c.l/2-.15],.055,C.yellow);for(let z of [-1,1])p.beam([-c.w/2+.15,y,z*(c.l/2-.15)],[c.w/2-.15,y,z*(c.l/2-.15)],.055,C.yellow)}p.box(0,.68,0,c.w*.68,.72,c.l*.7,c.type==='basket'?'#986449':'#536c70')}
+ g.append(p,c.x,3.30,c.z);let side=Math.sign(c.x);for(let end of [-1,1])g.beam([c.x+side*c.w*.35,4.25,c.z+end*c.l*.35],[c.x+side*c.w*.49,3.33,c.z+end*c.l*.48],.027,'#b9a371',5)}
+ return g}
+function stowKey(s){return s.stowage?'S:'+s.stowage.map(c=>[c.id,c.type,c.x,c.z].join(',')).join(';'):s.cargo.join('')}
 function offshoreCargo(){return [cargoContainer('#b84a32'),cargoContainer('#526d71'),pipes(),tree(),cargoContainer('#c2c0ac',true)]}
+// One original, connected deck layout. The same geometry defines where the player can stand.
+// Levels are approximate: main, 01, 02 (forecastIe), 03, 04 (bridge).
+const walkLevels=[3.30,5.73,8.16,10.59,13.02];
+const walkNames=['Convés principal','Deck 01','Deck 02','Deck 03','Deck 04 · Passadiço'];
+const walkSurfaces=[],walkBlocks=[],walkRooms=[];
+const BOX=(x0,x1,z0,z1)=>({x0,x1,z0,z1});
+const within=(r,x,z,m=0)=>x>=r.x0+m&&x<=r.x1-m&&z>=r.z0+m&&z<=r.z1-m;
+function area(level,x0,x1,z0,z1,name){walkSurfaces.push({...BOX(x0,x1,z0,z1),level,y:walkLevels[level],name});}
+function obstacleWalk(level,x0,x1,z0,z1){walkBlocks.push({...BOX(x0,x1,z0,z1),level});}
+const passages=[{name:'Refeitório',side:-1,z0:7.52,z1:14.1,door:10.1,kind:'mess'},{name:'Cozinha',side:1,z0:7.52,z1:14.1,door:10.1,kind:'galley'},{name:'Sala de convivência',side:-1,z0:14.1,z1:21.48,door:17.0,kind:'lounge'},{name:'Paiol de serviço',side:1,z0:14.1,z1:21.48,door:17.0,kind:'store'}];
+function roomsFor(level){if(level===0)return passages;return [-1,1].flatMap(side=>[0,1,2].map((n,i)=>({side,z0:7.52+i*4.653,z1:7.52+(i+1)*4.653,door:9.6+i*4.653,name:level===1?(side<0?'Camarote':'Alojamento')+' '+(i+1):level===2?(i===0&&side>0?'Lavanderia':i===1&&side>0?'Escritório de bordo':'Camarote '+(i+1)):('Camarote de oficiais '+(side<0?'BB':'BE')+' '+(i+1)),kind:level===2&&side>0&&i===0?'laundry':level===2&&side>0&&i===1?'office':'cabin'})));}
+function walkStair(i){let from=i%2===0?-3.25:3.25,to=-from;return {...BOX(-3.25,3.25,i%2?3.01:4.28,i%2?4.02:5.29),level:i,name:'Escada '+String(i).padStart(2,'0')+' → '+String(i+1).padStart(2,'0'),from,to,stair:true};}
+for(let i=0;i<walkLevels.length;i++){
+ let y=walkLevels[i];
+ if(i===0){area(i,-7.6,7.6,-28.2,2.83,'Convés de cargas');area(i,-7.6,-3.25,2.83,5.60,'Patamar BB');area(i,3.25,7.6,2.83,5.60,'Patamar BE');}
+ area(i,i===2?-9.13:i===4?-8.82:-7.28,i===2?9.13:i===4?8.82:7.28,5.55,i===4?9.20:7.52,'Patamar de ré');
+ for(let sign of [-1,1])area(i,sign<0?-4.66:3.25,sign<0?-3.25:4.66,2.84,5.62,'Patamar da escada');
+ if(i<4)area(i,-7.25,7.25,7.52,21.48,'Corredor interno');
+ if(i<4){let door=1.0;for(let sign of [-1,1]){
+   // Exterior and corridor walls; aft central doorway stays open.
+   obstacleWalk(i,sign<0?-7.50:door,sign<0?-door:7.50,7.46,7.58);
+   obstacleWalk(i,sign<0?-7.50:7.38,sign<0?-7.38:7.50,7.52,21.48);
+   if(i!==2)obstacleWalk(i,sign<0?-7.5:0,sign<0?0:7.5,21.42,21.54);
+   else obstacleWalk(i,sign<0?-7.5:door,sign<0?-door:7.5,21.42,21.54);
+ }}
+ if(i===2){for(let sign of [-1,1]){area(i,sign<0?-9.21:7.50,sign<0?-7.50:9.21,7.52,21.76,'Corredor '+(sign<0?'BB':'BE'));obstacleWalk(i,sign<0?-9.2:8.88,sign<0?-8.88:9.2,12.3,14.4);}
+ area(i,-8.5,8.5,21.48,22.3,'Acesso à proa');area(i,-6.4,6.4,22.3,26.0,'Proa · Deck 02');area(i,-3.45,3.45,26.0,30.0,'Proa · Deck 02');
+ }
+ if(i===4){
+  area(i,-7.23,7.23,9.20,21.56,'Passadiço');area(i,7.23,8.82,9.20,13.05,'Acesso ao passadiço');
+  obstacleWalk(i,-7.48,7.48,9.19,9.40);obstacleWalk(i,-7.48,7.48,21.6,21.86);
+  obstacleWalk(i,-7.48,-7.26,9.2,21.6);obstacleWalk(i,7.23,7.58,9.2,11.37);obstacleWalk(i,7.23,7.58,13.02,21.6);
+  obstacleWalk(i,-6.99,6.99,9.44,11.84);obstacleWalk(i,-7.2,7.2,18.2,21.5);obstacleWalk(i,-7.2,-6.3,13.25,17.35);obstacleWalk(i,6.3,7.2,13.25,17.35);
+  obstacleWalk(i,-.78,.78,17.95,19.30);obstacleWalk(i,2.6,3.6,11.65,12.75);obstacleWalk(i,-3.6,-2.6,11.65,12.75);
+ }
+ if(i<4)walkSurfaces.push(walkStair(i));
+}
+function walkDeckAt(x,z,oldY){const possible=walkSurfaces.filter(r=>within(r,x,z)).map(r=>({...r,y:r.stair?walkLevels[r.level]+(walkLevels[r.level+1]-walkLevels[r.level])*Math.max(0,Math.min(1,(x-r.from)/(r.to-r.from))):r.y})).filter(r=>Math.abs(r.y-oldY)<.32);possible.sort((a,b)=>Math.abs(a.y-oldY)-Math.abs(b.y-oldY));return possible[0]||null;}
+function walkCollision(surface,x,z,s){
+ if(!surface)return true;
+ if(walkBlocks.some(r=>r.level===surface.level&&within(r,x,z,-.19)))return true;
+ if(surface.level===0&&surface.y<walkLevels[0]+.5){
+  if(s.stowage){if(s.stowage.some(c=>Math.abs(x-c.x)<c.w/2+.22&&Math.abs(z-c.z)<c.l/2+.22))return true;}
+  else if(s.cargo.some((v,i)=>v===1&&Math.abs(x-cargoPositions[i][0])<(i===3?1.9:i===2?1.65:1.38)+.23&&Math.abs(z-cargoPositions[i][1])<(i===3?2.2:i===2?3.75:3.10)+.23))return true;
+  if(Math.abs(x)>5.35&&z>.45&&z<5.2)return true; // loading/manifold fittings
+ }
+ return false;
+}
+function newWalker(level=0){level=Math.max(0,Math.min(4,level|0));return{x:0,z:level===4?15.2:level===2?8.35:level===0?2.65:8.85,y:walkLevels[level],yaw:level===0?Math.PI:0,pitch:-.04,level,place:walkNames[level]};}
+function walkStep(p,forward,side,dt,s){
+ let f=Math.hypot(forward,side);if(!f)return p;let dx=(Math.sin(p.yaw)*forward+Math.cos(p.yaw)*side)/Math.max(1,f),dz=(Math.cos(p.yaw)*forward-Math.sin(p.yaw)*side)/Math.max(1,f),total=Math.min(.15,dt)*2.05,n=Math.ceil(total/.065);
+ for(let i=0;i<n;i++){let vx=dx*total/n,vz=dz*total/n;for(let [a,b] of [[vx,vz],[vx,0],[0,vz]]){
+ if(!a&&!b)continue;let X=p.x+a,Z=p.z+b,q=walkDeckAt(X,Z,p.y);if(!walkCollision(q,X,Z,s)){p.x=X;p.z=Z;p.y=q.y;p.level=q.stair&&q.y>walkLevels[q.level+1]-.18?q.level+1:q.level;p.place=q.stair?q.name:walkRooms.find(r=>r.level===q.level&&within(r,X,Z))?.name||q.name;break}
+ }}return p;
+}
+function walkCamera(s,p,time=0){let a=s.h,heave=Math.sin(time*1.3)*(s.rough?.29:.13),local=(x,y,z)=>[s.x+Math.cos(a)*x+Math.sin(a)*z,y+heave,s.z-Math.sin(a)*x+Math.cos(a)*z],y=p.y+1.63;return{eye:local(p.x,y,p.z),look:local(p.x+Math.sin(p.yaw)*Math.cos(p.pitch)*25,y+Math.sin(p.pitch)*25,p.z+Math.cos(p.yaw)*Math.cos(p.pitch)*25)}}
+function walkBox(g,level,x0,x1,z0,z1,h,k,base=0,collide=true){let y=walkLevels[level]+base;g.box((x0+x1)/2,y+h/2,(z0+z1)/2,x1-x0,h,z1-z0,k);if(collide)obstacleWalk(level,x0,x1,z0,z1);}
+function walkPartition(g,level,x,z0,z1,door){
+ let y=walkLevels[level],h=2.30,c='#e0ddd1';
+ for(let [a,b] of [[z0,door-.62],[door+.62,z1]])if(b>a)walkBox(g,level,x-.065,x+.065,a,b,h,c);
+ g.box(x,y+2.21,door,.16,.18,1.24,'#8c9b95');for(let z of [door-.64,door+.64])g.box(x,y+1.07,z,.19,2.14,.075,'#73867d');
+ // An open door leaf rests against the wall, never obstructing the portal.
+ g.box(x+(x>0?.15:-.15),y+1.02,door+.68,.10,2.04,1.02,'#b6c1b7');
+}
+function cabinFurniture(g,level,r){
+ let y=walkLevels[level],sg=r.side,xx=v=>sg*v,box=(a,b,c,d,h,k,base=0,collide=true)=>walkBox(g,level,Math.min(xx(a),xx(b)),Math.max(xx(a),xx(b)),c,d,h,k,base,collide),m=(r.z0+r.z1)/2,z=r.z0+.25,Z=r.z1-.25;
+ if(r.kind==='mess'){
+  for(let t of [z+1.5,Z-1.5]){box(2.7,4.7,t-.8,t+.8,.08,'#b1aa95',.78);for(let u of [2.85,4.55])for(let v of [t-.65,t+.65])box(u-.08,u+.08,v-.08,v+.08,.78,'#586c6c',0,false);for(let u of [2.35,5.05])for(let v of [t-.5,t+.5]){box(u-.21,u+.21,v-.23,v+.23,.46,'#54777b');box(u-.20,u+.20,v-.27,v-.17,.42,'#54777b',.46,false)}}
+ }else if(r.kind==='galley'){
+  box(5.8,7.06,z,Z,.88,'#919f9f');box(5.8,7.06,z,Z,.065,'#c2c9c3',.88,false);for(let j=0;j<4;j++)g.cyl(xx(6.55),y+.96,z+.65+j*.38,.14,.027,'#293c41',12);
+  box(2.15,3.55,Z-1.0,Z,.90,'#c4c9bc');g.box(xx(2.85),y+.96,Z-.48,1,.045,.57,'#73858b');box(5.85,7.05,Z-1.0,Z,1.05,'#b5c3bf',.9);
+ }else if(r.kind==='lounge'){box(5.65,7.03,z+.5,Z-.5,.48,'#5e807c');box(6.78,7.05,z+.5,Z-.5,.70,'#496965',.48,false);box(3.15,4.6,m-.65,m+.65,.49,'#987e58');box(2.1,2.6,Z-.2,Z,.70,'#4f6265');g.box(xx(2.35),y+1.19,Z-.16,.42,.60,.07,'#172d35');}
+ else if(r.kind==='store'){for(let z0 of [z+.3,Z-.55]){box(4.9,7.04,z0,z0+.44,1.94,'#84928d');for(let h of [.45,.95,1.42])box(4.85,7.06,z0,z0+.44,.065,'#a6ada2',h,false);}}
+ else if(r.kind==='laundry'){for(let j=0;j<3;j++){let a=z+j*.82;box(6.21,7.02,a,a+.72,.93,'#b9c3c0');g.beam([xx(6.16),y+.51,a+.36],[xx(6.23),y+.51,a+.36],.255,'#40565b',16)}box(2.3,3.65,Z-.61,Z,.82,'#adbeb7');}
+ else if(r.kind==='office'){box(4.6,7.05,z,z+.70,.78,'#a29a82');g.box(xx(5.65),y+1.04,z+.32,.78,.47,.11,'#243d44');box(5.4,6.07,z+.86,z+1.48,.50,'#546974');box(6.5,7.05,Z-.80,Z,1.6,'#bcc3b6');}
+ else{box(5.75,7.03,z+.12,z+2.20,.35,'#b4bdac');box(5.79,6.99,z+.15,z+2.17,.19,'#d5ddcf',.35,false);box(5.82,6.96,z+.18,z+.57,.12,'#f0efdf',.54,false);box(2.2,2.95,Z-.80,Z,1.75,'#a6b4aa');box(5.64,7.03,Z-.60,Z,.73,'#b4a487');box(5.35,5.95,Z-1.28,Z-.70,.46,'#5f7a7d');}
+}
+let builtWalkPlan=false;
+function accommodation(g){
+ // Rebuild collision data only once (render geometry can be recreated after a GPU loss).
+ const oldBlocks=walkBlocks.length,oldRooms=walkRooms.length,wall='#deded0',trim='#75887c',green='#347b60';
+ for(let level=0;level<5;level++){
+  let y=walkLevels[level],w=level===2?9.4:level===4?8.92:7.52,end=level===4?9.20:7.52;
+  if(level>0){g.box(0,y-.115,(5.43+end)/2,w*2,.23,end-5.43,green);g.box(0,y-.20,(5.43+end)/2,w*2,.12,end-5.43,C.orange);}
+  for(let sg of [-1,1]){let x=sg*3.955;g.box(x,y-.09,4.23,1.41,.18,2.78,green);if(level>0){rail(g,x,y+.55,2.84,1.41,'x',C.yellow);rail(g,sg*4.67,y+.55,4.23,2.78,'z',C.yellow);}}
+  if(level>0){for(let sg of [-1,1])rail(g,sg*(w-.08),y+.55,(5.5+end)/2,end-5.5,'z',C.yellow);for(let sg of [-1,1])rail(g,sg*((w+4.66)/2),y+.55,5.45,w-4.66,'x',C.yellow);}
+  // Landings, treads and stringers share the exact walkStair coordinates.
+  if(level<4){let q=walkStair(level),dy=walkLevels[level+1]-y,n=13,dx=(q.to-q.from)/n,zz=(q.z0+q.z1)/2;
+   for(let i=0;i<n;i++){let x=q.from+(i+.5)*dx,h=y+(i+1)*dy/n;g.box(x,h-.07,zz,Math.abs(dx)+.01,.14,1.01,'#637c72');g.box(x+Math.sign(dx)*.19,h+.008,zz,.06,.016,1.01,C.yellow);}
+   for(let z of [q.z0-.09,q.z1+.09]){g.beam([q.from,y-.10,z],[q.to,y+dy-.10,z],.073,C.steel,5);g.beam([q.from,y+1.03,z],[q.to,y+dy+1.03,z],.049,C.yellow,6);for(let i=0;i<=4;i++){let x=q.from+(q.to-q.from)*i/4,h=y+dy*i/4;g.beam([x,h,z],[x,h+1.03,z],.043,C.yellow,5)}}
+  }
+  if(level===4){
+   g.box(8.05,y-.12,11.12,1.6,.24,4.1,green);rail(g,8.87,y+.55,11.12,4.1,'z',C.yellow);rail(g,8.05,y+.55,13.12,1.6,'x',C.yellow);
+   let bridge=bridgeCabin();g.append(bridge);continue;
+  }
+  // Real walls rather than opaque solid blocks; both camera and player can enter.
+  g.box(0,y-.10,14.50,15,.20,14.0,level===0?'#738781':'#82958b');
+  g.box(0,y+2.38,14.5,15,.17,14,wall);
+  for(let sg of [-1,1]){
+   let x=sg*7.44;g.box(x,y+1.18,14.50,.13,2.36,14,wall);
+   g.box(sg*4.25,y+1.19,7.51,6.50,2.38,.13,wall);
+   if(level===2)g.box(sg*4.25,y+1.19,21.49,6.50,2.38,.13,wall);else g.box(sg*3.75,y+1.19,21.49,7.50,2.38,.13,wall);
+   for(let z of [7.53,21.48])if(z<8||level===2){g.box(0,y+2.27,z,2.0,.23,.17,wall);for(let a of [-1,1])g.box(a*1.0,y+1.13,z,.11,2.26,.23,trim);}
+   // Interior divisions and open room doorways.
+   for(let room of roomsFor(level).filter(r=>r.side===sg)){let X=sg*1.20;walkPartition(g,level,X,room.z0,room.z1,room.door);if(room.z0>7.53)walkBox(g,level,Math.min(X,sg*7.38),Math.max(X,sg*7.38),room.z0-.06,room.z0+.06,2.30,wall);
+    cabinFurniture(g,level,room);walkRooms.push({...BOX(Math.min(X,sg*7.38),Math.max(X,sg*7.38),room.z0,room.z1),level,name:room.name});
+    g.box(sg*1.115,y+1.66,room.door+.83,.034,.21,.68,'#527367');
+    // Graphic room-identification strip, no proprietary plan textures.
+    for(let j=0;j<Math.min(room.name.length,12);j++)g.box(sg*1.09,y+1.66,room.door+.56+j*.047,.025,.045+(j%3)*.014,.028,'#d8e3d2');
+   }
+  }
+  for(let z=8.35;z<21.1;z+=2.1){g.box(0,y+2.255,z,.58,.07,.30,'#fff2ce');g.box(0,y+2.31,z,.75,.06,.38,'#a1ada2');flatRect(g,0,y+.008,z,.07,1.3,'#bacbb4');}
+  for(let sg of [-1,1])for(let z=9.8;z<20.8;z+=4.65)g.box(sg*4.3,y+2.255,z,1.05,.045,.24,'#fff2ce');
+  // Painted deck number on aft facade beside the doorway.
+  let digits=[['111','101','101','101','111'],['010','110','010','010','111'],['111','001','111','100','111'],['111','001','111','001','111'],['101','101','111','001','001']];
+  g.box(1.77,y+1.64,7.42,.74,.57,.05,'#304e50');for(let i=0;i<2;i++)for(let row=0;row<5;row++)for(let c=0;c<3;c++)if(digits[i?level:0][row][c]==='1')g.box(1.54+i*.26+c*.067,y+1.80-row*.067,7.388,.052,.052,.025,'#edf2d8');
+ }
+ // Deck 02 aft and forecastle, with continuous deck edge and bow bulwark.
+ let Y=walkLevels[2],p=[[-8.7,21.45],[8.7,21.45],[6.9,25],[3.45,31],[0,33.4],[-3.45,31],[-6.9,25]];
+ g.poly(p,Y,'#337c60');for(let i=0;i<p.length-1;i++){let a=p[i],b=p[i+1];if(i===0)continue;g.quad([a[0],3.0,a[1]],[b[0],3.0,b[1]],[b[0],Y,b[1]],[a[0],Y,a[1]],C.white);g.quad([a[0],Y,a[1]],[b[0],Y,b[1]],[b[0],Y+1.05,b[1]],[a[0],Y+1.05,a[1]],C.orange);g.beam([a[0],Y+1.06,a[1]],[b[0],Y+1.06,b[1]],.055,C.yellow,6)}
+ // Forward windlass / bollards remain on the raised deck, away from central walkway.
+ for(let sg of [-1,1]){let x=sg*2.55;g.box(x,Y+.18,26.2,2.4,.36,1.75,C.steel);g.beam([x-.86,Y+.61,26.2],[x+.86,Y+.61,26.2],.39,'#2c494d',12);g.cyl(x,Y+.78,28.6,.23,.7,C.dark);if(!builtWalkPlan)obstacleWalk(2,x-1.22,x+1.22,25.30,27.12);}
+ let side=new Geo();sidePassages(side);g.append(side,0,Y-5.32,0);g.cyl(9.12,Y+.64,9.35,.23,1.28,C.yellow);g.beam([9.12,Y+1.15,9.35],[9.12,Y+3.25,9.35],.17,C.yellow,8);g.beam([9.12,Y+3.25,9.35],[11.1,Y+3.65,7.95],.17,C.yellow,8);g.beam([11.1,Y+3.63,7.95],[11.1,Y+1.9,7.95],.025,C.dark);g.ring(11.1,Y+1.85,7.95,.14,.045,C.yellow);if(!builtWalkPlan)obstacleWalk(2,8.88,9.37,9.08,9.62);
+ for(let sg of [-1,1]){g.box(sg*8.41,Y-.10,21.34,1.94,.20,.93,green);rail(g,sg*9.34,Y+.55,21.34,.97,'z',C.yellow);}
+ // Reuse geometry without accumulating duplicate collision entries on renderer reset.
+ if(builtWalkPlan){walkBlocks.splice(oldBlocks);walkRooms.splice(oldRooms)}else builtWalkPlan=true;
+}
+
 // Deck 2: original accommodation walkways, based on maritime reference photos.
 // Positive local X is boreste. All fittings are visual, independent of the collision hull.
 function sidePassages(g){
@@ -156,7 +288,7 @@ function sidePassages(g){
    for(let z=8;z<11;z+=.25)beam([9.33,Y+.18,z],[9.33,Y+.65,z+.25],.012,'#647f88',4);
   }
   // End barriers and handrail on the bulkhead.
-  for(let z of [7.35,20.85]){beam([7.52,Y+1.05,z],[9.34,Y+1.05,z],.047,cream);beam([7.52,Y+.48,z],[9.34,Y+.48,z],.041,cream)}
+  
   beam([7.58,6.10,7.6],[7.58,6.10,20.5],.036,cream);
   for(let z of [8.3,11.4,14.4,17.4,20.1])beam([7.50,6.10,z],[7.61,6.10,z],.039,'#a59e82');
   // Painted safe passage and direction arrows, flush with the deck.
@@ -210,12 +342,7 @@ function sidePassages(g){
     box(9.03,Y+.12,z+q*.47,.63,.15,.17,'#485953');
     g.beam([x,Y+.45,z+q*.43],[x,Y+.45,z+q*.51],.337,'#9caa9f',14);
    }
-   // Stair with open treads and diagonal rail, climbs toward the accommodation roof.
-   for(let j=0;j<11;j++){
-    let z=9.25-j*.28,y=Y+.19+j*.235;
-    box(7.93,y,z,.72,.075,.29,'#708078');box(7.93,y+.045,z+.12,.72,.018,.05,safety);
-   }
-   for(let x0 of [7.53,8.34]){beam([x0,Y+.08,9.55],[x0,7.95,6.25],.065,cream);beam([x0,Y+1.05,9.55],[x0,8.94,6.25],.045,cream);for(let j of [0,4,8,11])beam([x0,Y+.19+j*.235,9.25-j*.28],[x0,Y+1.05+j*.235,9.25-j*.28],.038,cream)}
+
   }
  }
  // Small deck-service davit, winch, hydraulic piston, wire and covered rescue craft.
@@ -232,26 +359,13 @@ function sidePassages(g){
  for(let z of [cz-.86,cz+.86]){let peak=[cx,6.25,z];g.beam([cx-W,5.55,z],peak,.025,'#737761',5);g.beam(peak,[cx+W,5.55,z],.025,'#737761',5);g.beam(peak,[f[0],f[1]-.23,f[2]],.026,'#7f8270',5)}
  return g;
 }
-function ship(){let g=new Geo();hull(g,Offshore.playerHull,3,C.orange);cargoDeck(g);for(let s of [-1,1]){for(let z=-26;z<9.5;z+=2.5)g.box(s*8.4,3.65,z,.72,1.2,2.5,C.orange);rail(g,s*8.55,4.6,-7,35,'z',C.orange);rail(g,s*6.8,3.75,21,15);for(let z of [-25,-17,-9,-1,9,20]){g.cyl(s*7.25,3.5,z,.34,.55,C.dark);g.box(s*7.25,3.85,z,.85,.17,.55,C.dark)}}bowDetails(g);g.box(0,5.55,14.5,15,4.5,14,C.white);g.box(0,8.2,15,14.4,1,13.3,C.white);g.box(0,9.75,15.7,15.2,2.3,11.8,C.white);g.box(0,11.15,15.7,15.9,.45,12.5,C.orange);for(let x=-6.5;x<=6.6;x+=1.56){g.box(x,9.99,21.65,1.28,1.35,.12,'#16384c');g.box(x,9.99,9.72,1.28,1.35,.12,'#203e50')}for(let s of [-1,1]){for(let z=11;z<21;z+=1.55)g.box(s*7.65,10,z,.13,1.34,1.28,'#173b50');g.box(s*5.6,13,15.3,2.5,3.3,3.4,C.orange);g.box(s*5.6,14.85,15.3,2.6,.6,3.5,C.dark);rail(g,s*7.4,11.9,15,11)}g.cyl(0,14,15,.16,6,C.white);g.beam([-3,15.5,15],[3,15.5,15],.1,C.white);g.box(0,17.1,15,4.2,.2,.35,C.white);rail(g,0,11.9,9.7,14,'x');rail(g,0,11.9,21.6,14,'x');g.box(0,3.5,-28.8,15,.75,.55,C.orange);for(let side of [-1,1])for(let i=0;i<4;i++){let z=1+i*1.18;g.beam([side*5.4,3.7,z],[side*7.2,3.7,z],.3,['#c87932','#4c8ab0','#b75435','#878e80'][i],12);g.beam([side*6.15,3.7,z],[side*6.15,4.25,z],.1,C.steel);g.ring(side*6.15,4.33,z,.26,.06,C.rust)}for(let i=0;i<9;i++)g.ring(-6.2,3.42+i*.12,-4,1.05,.085,'#254f79');for(let i=0;i<11;i++)g.box(-6.6,3.8+i*.33,7.5+i*.25,1.15,.11,.4,C.steel);for(let z of [-25,-13,8,27]){let x=z===27?-5.2:-6.6;g.box(x,3.38,z,1.8,.25,1.35,C.steel);g.cyl(x,3.82,z,.48,.72,C.dark,10);g.cyl(x,4.18,z,.72,.15,C.yellow,10);for(let r of [.58,.77,.96])g.ring(x,3.33,z+1.45,r,.065,'#a39374');}
- for(let side of [-1,1]){for(let z of [13,18]){g.box(side*7.6,8.1,z,.19,.45,1.7,'#536d70');for(let i=0;i<5;i++)g.box(side*7.72,7.94+i*.067,z,.06,.028,1.56,'#202e36');}for(let z=-25;z<6;z+=3)g.box(side*8.09,3.99,z,.19,.33,.46,'#e7a24f');}
- for(let x=-6.3;x<=6.3;x+=1.55){g.box(x,10.75,21.72,1.28,.06,.045,'#d5dcd2');g.box(x,10.75,9.65,1.28,.06,.045,'#cdd5cf');}
- for(let x of [-4.5,4.5]){g.cyl(x,11.7,17.5,.62,.75,'#e0e1d7',12);g.cyl(x,12.10,17.5,.80,.10,C.steel,12);} 
- // Painted deck scuffs, lashings, drains, equipment hatches and surface details.
- 
- for(let side of [-1,1]){for(let z of [-23,-17,-11,-5,1,7]){g.box(side*7.45,3.29,z,.72,.05,.52,'#454b45');for(let j=0;j<4;j++)g.box(side*7.45,3.325,z-.15+j*.10,.64,.012,.037,'#969482')}
-  g.box(side*7.38,4.1,10,.75,1.15,2.20,'#324854');g.box(side*7.38,4.73,10,.83,.12,2.27,'#e0e1d8');
-  
-  g.box(side*7.70,10.1,19.6,.26,.24,.4,side<0?'#df4e40':'#4bd888');
-  for(let k=0;k<3;k++){g.beam([side*6.6,12.1,10+k*.66],[side*6.6,14.1,10+k*.66],.13,'#bfc9c4',8)}
-  oval(g,side*5.7,12.05,19.35,.61,.38,.61,'#dbe2d8',12,5);
-  
-  g.beam([side*7.9,5.0,7.5],[side*7.9,8.2,7.5],.08,'#d7ad3d',6);
- }
- // bridge radar, antennas and liferafts
- g.beam([0,14,18],[0,16.8,18],.14,'#e0e3d5',8).box(0,16.9,18,3.1,.17,.26,'#e6e7dc');
- for(let z of [13.2,14.1])g.beam([-2.0,11.72,z],[-2.0,17,z],.035,'#d5dbd5',5);
- for(let side of [-1,1]){g.beam([side*6.5,8.5,11],[side*6.5,8.5,13.2],.36,'#e4dcd2',12);g.box(side*6.5,8.12,12.1,.95,.16,2.45,C.steel)}
- sidePassages(g);return g}
+function ship(){let g=new Geo();hull(g,Offshore.playerHull,3,C.orange);cargoDeck(g);for(let s of [-1,1]){for(let z=-26;z<9.5;z+=2.5)g.box(s*8.4,3.65,z,.72,1.2,2.5,C.orange);rail(g,s*8.55,4.6,-7,35,'z',C.orange);rail(g,s*6.8,3.75,21,15);for(let z of [-25,-17,-9,-1,9,20]){g.cyl(s*7.25,3.5,z,.34,.55,C.dark);g.box(s*7.25,3.85,z,.85,.17,.55,C.dark)}}g.box(0,3.5,-28.8,15,.75,.55,C.orange);for(let side of [-1,1])for(let i=0;i<4;i++){let z=1+i*1.18;g.beam([side*5.4,3.7,z],[side*7.2,3.7,z],.3,['#c87932','#4c8ab0','#b75435','#878e80'][i],12);g.beam([side*6.15,3.7,z],[side*6.15,4.25,z],.1,C.steel);g.ring(side*6.15,4.33,z,.26,.06,C.rust)}for(let i=0;i<9;i++)g.ring(-6.2,3.42+i*.12,-4,1.05,.085,'#254f79');for(let z of [-25,-13,8,27]){let x=z===27?-5.2:-6.6;g.box(x,3.38,z,1.8,.25,1.35,C.steel);g.cyl(x,3.82,z,.48,.72,C.dark,10);g.cyl(x,4.18,z,.72,.15,C.yellow,10);for(let r of [.58,.77,.96])g.ring(x,3.33,z+1.45,r,.065,'#a39374');}
+ accommodation(g);
+ // Mast and exhaust structures atop the deck 04 roof.
+ const top=walkLevels[4]+3.05;
+ for(let sg of [-1,1]){g.box(sg*5.6,top+1.12,15.3,2.1,2.24,2.6,C.orange);g.box(sg*5.6,top+2.27,15.3,2.18,.22,2.7,C.dark);rail(g,sg*7.3,top+.55,15.6,11.5);}
+ g.cyl(0,top+2.0,15,.15,4,C.white);g.beam([-2.8,top+3.6,15],[2.8,top+3.6,15],.10,C.white);g.box(0,top+4.1,15,3.2,.20,.35,C.white);rail(g,0,top+.55,21.6,14,'x');
+ return g}
 function container(k){let g=new Geo();g.box(0,1.3,0,2.5,2.6,6.1,k);for(let s of [-1,1]){for(let z=-2.8;z<3;z+=.35)g.box(s*1.27,1.3,z,.12,2.35,.09,'#756157');for(let x=-1.1;x<=1.1;x+=.28)g.box(x,1.3,s*3.06,.07,2.4,.1,'#716354');for(let z of [-3,3])g.box(s*1.28,1.3,z,.15,2.65,.16,C.steel)}g.box(0,2.65,0,2.65,.13,6.25,k);for(let x of [-.58,.58])g.box(x,1.3,-3.15,.06,2.25,.07,C.steel);return g}
 function pipes(){let g=new Geo();g.box(0,.25,0,3.2,.5,7.4,C.steel);for(let s of [-1,1]){for(let z=-3.6;z<3.7;z+=1.2)g.beam([s*1.55,.4,z],[s*1.55,1.6,z],.08,C.yellow);g.beam([s*1.55,1.6,-3.6],[s*1.55,1.6,3.6],.065,C.yellow)}for(let x of [-.9,0,.9])for(let y of [.7,1.15])g.beam([x,y,-3.15],[x,y,3.15],.31,C.steel,12);return g}
 function tree(){let g=new Geo();g.box(0,.22,0,3.7,.44,4.2,C.steel);g.cyl(0,1.65,0,.55,2.8,C.yellow);for(let y of [.65,1.2,2.2,2.9]){g.cyl(0,y,0,1,.36,C.dark);g.beam([-1.4,y,0],[1.4,y,0],.25,C.steel,12);for(let s of [-1,1])g.cyl(s*1.3,y+.33,0,.33,.6,C.rust)}for(let x of [-1.55,1.55])for(let z of [-1.75,1.75])g.beam([x,.3,z],[x,3.7,z],.11,C.yellow);return g}
@@ -274,11 +388,11 @@ const liftPhase=p=>p<.16?'Descendo o gato':p<.32?'Marinheiro engatando as lingad
 function smooth(v){v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)}
 function interpolate(a,b,k){return a.map((v,i)=>v+(b[i]-v)*k)}
 function sideCamera(s,side,yaw=Math.PI,pitch=-.10){
- let x=side*8.42,y=7.03,z=19.85,local=(a,b,c)=>[s.x+Math.cos(s.h)*a+Math.sin(s.h)*c,b,s.z-Math.sin(s.h)*a+Math.cos(s.h)*c];
+ let x=side*8.42,y=walkLevels[2]+1.70,z=19.85,local=(a,b,c)=>[s.x+Math.cos(s.h)*a+Math.sin(s.h)*c,b,s.z-Math.sin(s.h)*a+Math.cos(s.h)*c];
  return {eye:local(x,y,z),look:local(x+Math.sin(yaw)*Math.cos(pitch)*20,y+Math.sin(pitch)*20,z+Math.cos(yaw)*Math.cos(pitch)*20)};
 }
 function davitCamera(s,yaw=Math.PI,pitch=-.22){
- let x=-8.78,y=7.37,z=10.72,local=(a,b,c)=>[s.x+Math.cos(s.h)*a+Math.sin(s.h)*c,b,s.z-Math.sin(s.h)*a+Math.cos(s.h)*c];
+ let x=-8.78,y=walkLevels[2]+2.05,z=10.72,local=(a,b,c)=>[s.x+Math.cos(s.h)*a+Math.sin(s.h)*c,b,s.z-Math.sin(s.h)*a+Math.cos(s.h)*c];
  return {eye:local(x,y,z),look:local(x+Math.sin(yaw)*Math.cos(pitch)*20,y+Math.sin(pitch)*20,z+Math.cos(yaw)*Math.cos(pitch)*20)};
 }
 function drawHook(g,hook,scale=1){
@@ -546,7 +660,7 @@ function semiPlatform(){
 }
 function worldObjects(){let models={fpso:fpso(),fixed:platform(),semi:semiPlatform(),tlp:platform()};return [...acuObjects(),...Offshore.allUnits.map(u=>({geo:models[u.type]||models.fixed,x:u.x,z:u.z,range:12000}))]}
 function bridgeCamera(s,aft,yaw,pitch){
- let local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z],z=aft?13.5:16.25,y=10.65,dy=Math.sin(pitch)*45,f=Math.cos(pitch)*45;
+ let local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z],z=aft?13.5:16.25,y=walkLevels[4]+1.65,dy=Math.sin(pitch)*45,f=Math.cos(pitch)*45;
  let a=yaw+(aft?Math.PI:0);return {eye:local(0,y,z),look:local(Math.sin(a)*f,y+dy,z+Math.cos(a)*f)}
 }
 // A screen-space neon marker is projected from the actual structure's world position.
@@ -568,15 +682,10 @@ function projectTarget(mark,eye,look,width,height){
 }
 
 /* Interior independently modeled for a forward-facing PSV bridge. */
-function bridgeInterior(){
+function bridgeY(y){return walkLevels[4]+(y-8.82)*.72}
+function shiftBridge(g){for(let i=0;i<g.d.length;i+=9){g.d[i+1]=bridgeY(g.d[i+1]);let n=V.norm([g.d[i+3],g.d[i+4]/.72,g.d[i+5]]);g.d[i+3]=n[0];g.d[i+4]=n[1];g.d[i+5]=n[2]}return g;}
+function bridgeCabin(){
  let g=new Geo(),wall='#5e737b',trim='#20333d',deck='#4c6068',console='#253f4c',screen='#102c35',glass='#a4c1c4',light='#d4e2e0';
- // Reproduce only lower hull and bow, not the opaque exterior superstructure.
- hull(g,Offshore.playerHull,3,C.orange);
- bowDetails(g);
- // Aft working deck visible from the rear station, including cargo lanes and bulwarks.
- cargoDeck(g);
- for(let side of [-1,1]){for(let z=-26;z<9.5;z+=2.5)g.box(side*8.4,3.65,z,.72,1.2,2.5,C.orange);rail(g,side*8.55,4.6,-7,35,'z',C.orange);for(let z of [-25,-17,-9,-1])g.cyl(side*7.25,3.6,z,.35,.7,C.dark);}
- g.box(0,3.5,-28.8,15,.75,.55,C.orange);
  // Tiled floor/ceiling prevent broad surfaces from sorting over the instrument panels in CPU mode.
  for(let x=-7.5;x<7.5;x+=1.5)for(let z=9.15;z<22;z+=1.3){
   g.quad([x,8.82,z],[x,8.82,z+1.3],[x+1.5,8.82,z+1.3],[x+1.5,8.82,z],deck);
@@ -584,7 +693,7 @@ function bridgeInterior(){
  }
  g.box(0,9.02,21.8,15.2,.42,.26,wall);g.box(0,12.87,21.8,15.2,.30,.28,wall);g.box(0,9.25,9.2,15.2,1.1,.3,wall);
  for(let x of [-7.45,-5.0,-2.5,0,2.5,5.0,7.45])g.beam([x,9.22,21.72],[x*.97,12.72,21.18],.085,trim,4);
- for(let side of [-1,1]){g.box(side*7.45,9.05,15.65,.27,.65,12.4,wall);g.box(side*7.45,12.86,15.65,.27,.3,12.4,wall);for(let z of [9.5,12.2,15,17.8,20.6])g.box(side*7.45,11.05,z,.19,3.55,.17,trim);}
+ for(let side of [-1,1]){if(side<0)g.box(side*7.45,9.05,15.65,.27,.65,12.4,wall);else{g.box(7.45,9.05,10.28,.27,.65,2.17,wall);g.box(7.45,9.05,17.40,.27,.65,8.74,wall);g.box(7.45,12.12,12.18,.27,.34,1.65,wall)}g.box(side*7.45,12.86,15.65,.27,.3,12.4,wall);for(let z of (side>0?[9.5,11.37,13.03,15,17.8,20.6]:[9.5,12.2,15,17.8,20.6]))g.box(side*7.45,11.05,z,.19,3.55,.17,trim);}
  // Bridge ergonomics: dark consoles with sloped faces and functional-looking screens.
  g.box(0,9.0,20.1,14.3,.58,1.4,console);
  for(let x of [-4.75,-1.65,1.65,4.75]){g.box(x,9.05,19.18,2.65,.65,1.9,console);g.box(x,9.53,19.75,2.45,.35,1.45,trim);g.box(x,9.95,20.22,1.67,.9,.24,trim);g.box(x,9.95,20.08,1.45,.67,.025,screen);
@@ -625,8 +734,10 @@ function bridgeInterior(){
  for(let q of [-1,1]){g.beam([x+q*.31,torso+.18,z],[x+q*.48,torso-.13,z+.28],.13,orange,8);g.beam([x+q*.48,torso-.13,z+.28],[x+q*.42,torso-.16,z+.57],.11,orange,8);ellipsoid(x+q*.42,torso-.16,z+.61,.105,.09,.13,skin)}
  g.cyl(x,head-.27,z,.11,.19,skin);ellipsoid(x,head,z,.19,.24,.20,skin);ellipsoid(x,head+.10,z-.04,.20,.14,.21,'#405763');g.box(x,head+.08,z+.15,.36,.04,.19,'#405763');
  }
- crew(-2.95,18.0,false);crew(3.20,18.65,true);seat(-3.1,12.15);seat(3.1,12.15);deckWorker(g,[5.2,8.85,13.4],Math.PI,.15,0);return g
+ crew(-2.95,18.0,false);crew(3.20,18.65,true);seat(-3.1,12.15);seat(3.1,12.15);deckWorker(g,[5.2,8.85,13.4],Math.PI,.15,0);return shiftBridge(g)
 }
+
+function bridgeInterior(){return ship()}
 
 // A continuous day/night cycle follows the same simulated clock as the HUD.
 function lighting(s){
@@ -654,16 +765,17 @@ function bridgeInstruments(s,t,aft=false){
  // Original overhead gauges (numerical indicators and illuminated ticks).
  let zz=aft?9.49:20.10;
  for(let i=0;i<5;i++){let xx=(i-2)*.86,val=[hd/360,Offshore.groundSpeed(s)/8,Math.abs(s.throttle)/100,Math.abs(s.rudder)/35,s.dp?1:0][i];let P=(a,r)=>[xx+Math.sin(a)*r,12.48+Math.cos(a)*r,zz];for(let j=0;j<11;j++){let a=-2.2+j*.44;g.beam(P(a,.17),P(a,.21),.012,'#5cdfbf',4)}let a=-2.2+4.4*Math.min(1,val);g.beam(P(0,0),P(a,.17),.018,i===2?orange:ink,5)}
- return g;
+ return shiftBridge(g);
 }
 const graphicsLevels={economy:{pixel:.82,ocean:210,fps:20,detail:0},balanced:{pixel:1.18,ocean:360,fps:24,detail:1},high:{pixel:1.75,ocean:480,fps:30,detail:2}};
 function graphicsConfig(mode,width){return graphicsLevels[mode]||graphicsLevels[width<750?'balanced':'high']}
 function deckIllumination(s,x,y,z,day){
  let co=Math.cos(s.h),si=Math.sin(s.h),X=(x-s.x)*co-(z-s.z)*si,Z=(x-s.x)*si+(z-s.z)*co;
- if(X< -7.55&&X> -10&&Z>5.0&&Z<8.0&&y>5.1&&y<10.2)return (1-day)*.65/(1+(Z-7.65)**2*.12+(y-7.6)**2*.1);
- if(Z>=7.3&&Z<=21.0&&Math.abs(X)>=7.35&&Math.abs(X)<=9.65&&y>=5.10&&y<=8.4){
+ if(Math.abs(X)<7.5&&Z>7.5&&Z<21.5&&y>3.28&&y<16.2)return (1-day)*.76;
+ if(X< -7.55&&X> -10&&Z>5.0&&Z<8.0&&y>7.94&&y<13.04)return (1-day)*.65/(1+(Z-7.65)**2*.12+(y-10.44)**2*.1);
+ if(Z>=7.3&&Z<=21.0&&Math.abs(X)>=7.35&&Math.abs(X)<=9.65&&y>=7.94&&y<=11.24){
   let zDist=Math.min(...[9.7,13.1,17.5,20.1].map(v=>Math.abs(v-Z)));
-  return (1-day)*.88/(1+zDist*zDist*.16+(7.6-y)**2*.085);
+  return (1-day)*.88/(1+zDist*zDist*.16+(10.44-y)**2*.085);
  }
  if(Z>8.0||Z< -35||Math.abs(X)>13||y>9.0||y<1)return 0;
  let aft=Math.max(0,7.4-Z),a=1/(1+((X+5.7)*.13)**2+(aft*.045)**2),b=1/(1+((X-5.7)*.13)**2+(aft*.045)**2);
@@ -707,14 +819,15 @@ void main(){if(vP.y<0.)discard;vec3 n=normalize(vN),sun=uSun,view=normalize(uEye
  vec3 lampDir=normalize(vec3((X>0.?5.7:-5.7)-X,7.65-vP.y,7.4-Z));
  float diffuse=.52+.48*abs(dot(n,vec3(lampDir.x*uShip.x+lampDir.z*uShip.y,lampDir.y,-lampDir.x*uShip.y+lampDir.z*uShip.x)));
  c+=base*flood*diffuse*vec3(1.28,1.11,.85);
- float sideMask=step(7.35,abs(X))*step(abs(X),9.65)*step(7.3,Z)*step(Z,21.)*step(5.1,vP.y)*step(vP.y,8.4);
+ float sideMask=step(7.35,abs(X))*step(abs(X),9.65)*step(7.3,Z)*step(Z,21.)*step(7.94,vP.y)*step(vP.y,11.24);
  float zDist=min(min(abs(Z-9.7),abs(Z-13.1)),min(abs(Z-17.5),abs(Z-20.1)));
- float sideLight=(1.-uDay)*.88*sideMask/(1.+zDist*zDist*.16+(7.6-vP.y)*(7.6-vP.y)*.085);
- float rescueMask=step(-10.,X)*step(X,-7.55)*step(5.,Z)*step(Z,8.)*step(5.1,vP.y)*step(vP.y,10.2);
- float rescueLight=(1.-uDay)*.65*rescueMask/(1.+(Z-7.65)*(Z-7.65)*.12+(vP.y-7.6)*(vP.y-7.6)*.1);
+ float sideLight=(1.-uDay)*.88*sideMask/(1.+zDist*zDist*.16+(10.44-vP.y)*(10.44-vP.y)*.085);
+ float rescueMask=step(-10.,X)*step(X,-7.55)*step(5.,Z)*step(Z,8.)*step(7.94,vP.y)*step(vP.y,13.04);
+ float rescueLight=(1.-uDay)*.65*rescueMask/(1.+(Z-7.65)*(Z-7.65)*.12+(vP.y-10.44)*(vP.y-10.44)*.1);
  c+=base*max(sideLight,rescueLight)*vec3(1.19,1.10,.86)*(.64+.36*up);
+ float cabinMask=step(abs(X),7.5)*step(7.5,Z)*step(Z,21.5)*step(3.28,vP.y)*step(vP.y,16.2);c+=base*(1.-uDay)*.69*cabinMask*vec3(1.,.96,.85);
  float painted=green*sideMask;
- vec3 wallLamp=normalize(vec3((X>0.?7.85:-7.85)-X,7.65-vP.y,(floor((Z-9.7)/3.5+.5)*3.5+9.7)-Z));
+ vec3 wallLamp=normalize(vec3((X>0.?7.85:-7.85)-X,10.49-vP.y,(floor((Z-9.7)/3.5+.5)*3.5+9.7)-Z));
  vec3 lampWorld=vec3(wallLamp.x*uShip.x+wallLamp.z*uShip.y,wallLamp.y,-wallLamp.x*uShip.y+wallLamp.z*uShip.x);
  c+=vec3(1.,.89,.66)*painted*sideLight*wet*.46*pow(max(dot(reflect(-lampWorld,n),view),0.),18.);
 
@@ -781,9 +894,9 @@ void main(){
  color=mix(color,vec3(.82,.91,.89)*(.29+.71*uDay),foam*.68+flecks*.30);
  float fog=1.-exp(-dist*.00031);gl_FragColor=vec4(mix(color,mix(vec3(.06,.11,.19),vec3(.62,.75,.82),uDay),fog),1.);
 }`);
-this.wbuf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,this.wbuf);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,0,1,-1,0,-1,1,0,-1,1,0,1,-1,0,1,1,0]),g.STATIC_DRAW);g.enable(g.DEPTH_TEST);g.clearColor(.53,.69,.79,1);let shared=new Map();this.objects=worldObjects().map(o=>{if(!shared.has(o.geo))shared.set(o.geo,this.mesh(o.geo));return {x:o.x,z:o.z,range:o.range,mesh:shared.get(o.geo),low:o.low?this.mesh(o.low):null}});this.fleet=Object.fromEntries(["support","merchant","tug"].map(k=>[k,this.mesh(fleetShip(k))]));this.farFleet=this.mesh(fleetFar());this.cranes=Object.fromEntries(Object.keys(craneBases).map(id=>[id,this.mesh(idleCrane(id))]));this.ship=this.mesh(ship());this.bridge=this.mesh(bridgeInterior());this.crew=crewMeshes().map(b=>this.mesh(b));this.cargo=offshoreCargo().map(b=>this.mesh(b));this.marker=this.mesh(new Geo().ring(0,.3,0,11,.32,'#51ffac'));this.pos=cargoPositions;this.hook=this.mesh(new Geo().cyl(0,0,0,.22,.55,C.dark).ring(0,-.4,0,.23,.1,C.yellow))}
+this.wbuf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,this.wbuf);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,0,1,-1,0,-1,1,0,-1,1,0,1,-1,0,1,1,0]),g.STATIC_DRAW);g.enable(g.DEPTH_TEST);g.clearColor(.53,.69,.79,1);let shared=new Map();this.objects=worldObjects().map(o=>{if(!shared.has(o.geo))shared.set(o.geo,this.mesh(o.geo));return {x:o.x,z:o.z,range:o.range,mesh:shared.get(o.geo),low:o.low?this.mesh(o.low):null}});this.fleet=Object.fromEntries(["support","merchant","tug"].map(k=>[k,this.mesh(fleetShip(k))]));this.farFleet=this.mesh(fleetFar());this.cranes=Object.fromEntries(Object.keys(craneBases).map(id=>[id,this.mesh(idleCrane(id))]));this.ship=this.mesh(ship());this.bridge=this.ship;this.crew=crewMeshes().map(b=>this.mesh(b));this.cargo=offshoreCargo().map(b=>this.mesh(b));this.marker=this.mesh(new Geo().ring(0,.3,0,11,.32,'#51ffac'));this.pos=cargoPositions;this.hook=this.mesh(new Geo().cyl(0,0,0,.22,.55,C.dark).ring(0,-.4,0,.23,.1,C.yellow))}
 program(v,f){let g=this.g,shader=(s,k)=>{let h=g.createShader(k);g.shaderSource(h,s);g.compileShader(h);if(!g.getShaderParameter(h,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(h));return h},p=g.createProgram();g.attachShader(p,shader(v,g.VERTEX_SHADER));g.attachShader(p,shader(f,g.FRAGMENT_SHADER));g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));return p}mesh(b){let g=this.g,buf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,buf);g.bufferData(g.ARRAY_BUFFER,new Float32Array(b.d),g.STATIC_DRAW);return{buf,count:b.d.length/9}}att(p,n,stride,off){let g=this.g,l=g.getAttribLocation(p,n);if(l>=0){g.enableVertexAttribArray(l);g.vertexAttribPointer(l,3,g.FLOAT,false,stride,off)}}uni(p,k,v){let g=this.g,l=g.getUniformLocation(p,k);if(v.length===16)g.uniformMatrix4fv(l,false,v);else g.uniform3fv(l,v)}draw(o,m=M.pose()){let g=this.g;g.bindBuffer(g.ARRAY_BUFFER,o.buf);this.att(this.p,'aP',36,0);this.att(this.p,'aN',36,12);this.att(this.p,'aC',36,24);m[12]-=this.ox||0;m[14]-=this.oz||0;this.uni(this.p,'uM',m);g.drawArrays(g.TRIANGLES,0,o.count)}
-frame(s,eye,look,t,anim,cam=0,nav=null){let g=this.g,c=this.c,quality=graphicsConfig(this.quality,c.clientWidth),d=Math.min(devicePixelRatio||1,quality.pixel),w=Math.floor(c.clientWidth*d),h=Math.floor(c.clientHeight*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}g.viewport(0,0,w,h);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);this.ox=s.x;this.oz=s.z;let realEye=eye;eye=[eye[0]-s.x,eye[1],eye[2]-s.z];look=[look[0]-s.x,look[1],look[2]-s.z];let vp=M.mul(M.persp(w/Math.max(1,h)),M.look(eye,look));let forward=V.norm(V.sub(look,eye)),right=V.norm(V.cross([0,1,0],forward)),up=V.cross(forward,right);g.disable(g.DEPTH_TEST);g.depthMask(false);let lightingNow=lighting(s),uniformLight=p=>{this.uni(p,'uSun',lightingNow.sun);g.uniform1f(g.getUniformLocation(p,'uDay'),lightingNow.day);g.uniform1f(g.getUniformLocation(p,'uDusk'),lightingNow.dusk);g.uniform1f(g.getUniformLocation(p,'uQuality'),quality.detail)};g.useProgram(this.w);uniformLight(this.w);this.uni(this.w,'uPort',[Offshore.ports.port.x-s.x,0,Offshore.ports.port.z-s.z]);g.bindBuffer(g.ARRAY_BUFFER,this.wbuf);this.att(this.w,'aP',0,0);this.uni(this.w,'uEye',eye);this.uni(this.w,'uForward',forward);this.uni(this.w,'uRight',right);this.uni(this.w,'uUp',up);this.uni(this.w,'uOffset',[s.x%4096,0,s.z%4096]);g.uniform1f(g.getUniformLocation(this.w,'uTime'),t%10000);g.uniform1f(g.getUniformLocation(this.w,'uAspect'),w/Math.max(1,h));g.uniform1f(g.getUniformLocation(this.w,'uCoast'),Offshore.localMap(s.x,s.z)?1:0);g.uniform1f(g.getUniformLocation(this.w,'uRough'),s.rough?1:0);g.drawArrays(g.TRIANGLES,0,6);g.depthMask(true);g.enable(g.DEPTH_TEST);g.useProgram(this.p);uniformLight(this.p);this.uni(this.p,'uVP',vp);this.uni(this.p,'uEye',eye);this.uni(this.p,'uShip',[Math.cos(s.h),Math.sin(s.h),0]);let aboard=s.cargo.map((v,i)=>v===1&&anim?.i!==i?1:0);this.uni(this.p,'uCargoA',aboard.slice(0,3));this.uni(this.p,'uCargoB',[aboard[3],aboard[4],0]);const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range||12000))this.draw(o.low&&eye[1]>110?o.low:o.mesh,M.pose(o.x,0,o.z));for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))this.draw(this.cranes[id],M.pose(b[0],0,b[2]));for(let t of Offshore.nearbyTraffic(s,12000))this.draw(near(t.x,t.z,1200)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,M.pose(t.x,0,t.z,t.h));let target=Offshore.target(s),heave=Math.sin(t*1.3)*(s.rough?.29:.13),local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y+heave,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z];let mark=Offshore.workMarker(s);if(mark&&Offshore.dist(s,mark)<2600)this.draw(this.marker,M.pose(mark.x,0,mark.z));let wake=wakeGeo(s,t);if(wake){let obj=this.mesh(wake);this.draw(obj,M.pose(s.x,.12,s.z));g.deleteBuffer(obj.buf)}this.draw((cam===1||cam===6)?this.bridge:this.ship,M.pose(s.x,heave,s.z,s.h));let lashKey=s.cargo.join('')+':'+(anim?.i??-1);if(this.lashKey!==lashKey){if(this.lashMesh)g.deleteBuffer(this.lashMesh.buf);this.lashMesh=this.mesh(cargoLashings(s,anim?.i));this.lashKey=lashKey}this.draw(this.lashMesh,M.pose(s.x,heave,s.z,s.h));if(cam===1||cam===6){let instruments=this.mesh(bridgeInstruments(s,t,cam===6));this.draw(instruments,M.pose(s.x,0,s.z,s.h));g.deleteBuffer(instruments.buf)}if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(t))this.draw(this.crew[walkFrame(ph)],M.pose(...local(x,3.32,z),s.h+a));let life=this.mesh(wildlifeGeo(s,t));this.draw(life,M.pose(s.x,0,s.z));g.deleteBuffer(life.buf);for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)this.draw(this.cargo[i],M.pose(...local(x,3.28,z),s.h));else {let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))this.draw(this.cargo[i],M.pose(...p))}}if(anim){let lift=lifting(s,anim,t,local,this.pos);this.draw(this.cargo[anim.i],M.pose(...lift.pos,lift.heading));let obj=this.mesh(shiftGeo(lift.geo,s.x,s.z));this.draw(obj,M.pose(s.x,0,s.z));g.deleteBuffer(obj.buf)}let ropes=mooringGeo(s,t,local);if(ropes){let obj=this.mesh(shiftGeo(ropes,s.x,s.z));this.draw(obj,M.pose(s.x,0,s.z));g.deleteBuffer(obj.buf)}if(s.hose){let [from,end]=hosePoints(s,local),geo=new Geo(),prev=from;for(let i=1;i<=10;i++){let p=i/10,pt=from.map((v,j)=>v+(end[j]-v)*p);pt[1]-=Math.sin(p*Math.PI)*2;geo.beam(prev,pt,.18,C.black,5);prev=pt}let obj=this.mesh(shiftGeo(geo,s.x,s.z));this.draw(obj,M.pose(s.x,0,s.z));g.deleteBuffer(obj.buf)}}
+frame(s,eye,look,t,anim,cam=0,nav=null){let g=this.g,c=this.c,quality=graphicsConfig(this.quality,c.clientWidth),d=Math.min(devicePixelRatio||1,quality.pixel),w=Math.floor(c.clientWidth*d),h=Math.floor(c.clientHeight*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}g.viewport(0,0,w,h);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);this.ox=s.x;this.oz=s.z;let realEye=eye;eye=[eye[0]-s.x,eye[1],eye[2]-s.z];look=[look[0]-s.x,look[1],look[2]-s.z];let vp=M.mul(M.persp(w/Math.max(1,h)),M.look(eye,look));let forward=V.norm(V.sub(look,eye)),right=V.norm(V.cross([0,1,0],forward)),up=V.cross(forward,right);g.disable(g.DEPTH_TEST);g.depthMask(false);let lightingNow=lighting(s),uniformLight=p=>{this.uni(p,'uSun',lightingNow.sun);g.uniform1f(g.getUniformLocation(p,'uDay'),lightingNow.day);g.uniform1f(g.getUniformLocation(p,'uDusk'),lightingNow.dusk);g.uniform1f(g.getUniformLocation(p,'uQuality'),quality.detail)};g.useProgram(this.w);uniformLight(this.w);this.uni(this.w,'uPort',[Offshore.ports.port.x-s.x,0,Offshore.ports.port.z-s.z]);g.bindBuffer(g.ARRAY_BUFFER,this.wbuf);this.att(this.w,'aP',0,0);this.uni(this.w,'uEye',eye);this.uni(this.w,'uForward',forward);this.uni(this.w,'uRight',right);this.uni(this.w,'uUp',up);this.uni(this.w,'uOffset',[s.x%4096,0,s.z%4096]);g.uniform1f(g.getUniformLocation(this.w,'uTime'),t%10000);g.uniform1f(g.getUniformLocation(this.w,'uAspect'),w/Math.max(1,h));g.uniform1f(g.getUniformLocation(this.w,'uCoast'),Offshore.localMap(s.x,s.z)?1:0);g.uniform1f(g.getUniformLocation(this.w,'uRough'),s.rough?1:0);g.drawArrays(g.TRIANGLES,0,6);g.depthMask(true);g.enable(g.DEPTH_TEST);g.useProgram(this.p);uniformLight(this.p);this.uni(this.p,'uVP',vp);this.uni(this.p,'uEye',eye);this.uni(this.p,'uShip',[Math.cos(s.h),Math.sin(s.h),0]);let aboard=s.cargo.map((v,i)=>v===1&&anim?.i!==i?1:0);this.uni(this.p,'uCargoA',aboard.slice(0,3));this.uni(this.p,'uCargoB',[aboard[3],aboard[4],0]);const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range||12000))this.draw(o.low&&eye[1]>110?o.low:o.mesh,M.pose(o.x,0,o.z));for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))this.draw(this.cranes[id],M.pose(b[0],0,b[2]));for(let t of Offshore.nearbyTraffic(s,12000))this.draw(near(t.x,t.z,1200)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,M.pose(t.x,0,t.z,t.h));let target=Offshore.target(s),heave=Math.sin(t*1.3)*(s.rough?.29:.13),local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y+heave,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z];let mark=Offshore.workMarker(s);if(mark&&Offshore.dist(s,mark)<2600)this.draw(this.marker,M.pose(mark.x,0,mark.z));let wake=wakeGeo(s,t);if(wake){let obj=this.mesh(wake);this.draw(obj,M.pose(s.x,.12,s.z));g.deleteBuffer(obj.buf)}this.draw((cam===1||cam===6)?this.bridge:this.ship,M.pose(s.x,heave,s.z,s.h));let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){if(this.lashMesh)g.deleteBuffer(this.lashMesh.buf);this.lashMesh=this.mesh(s.stowage?stowageGeo(s):cargoLashings(s,anim?.i));this.lashKey=lashKey}this.draw(this.lashMesh,M.pose(s.x,heave,s.z,s.h));if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[4]){let instruments=this.mesh(bridgeInstruments(s,t,cam===6));this.draw(instruments,M.pose(s.x,0,s.z,s.h));g.deleteBuffer(instruments.buf)}if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(t))this.draw(this.crew[walkFrame(ph)],M.pose(...local(x,3.32,z),s.h+a));let life=this.mesh(wildlifeGeo(s,t));this.draw(life,M.pose(s.x,0,s.z));g.deleteBuffer(life.buf);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)this.draw(this.cargo[i],M.pose(...local(x,3.28,z),s.h));else {let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))this.draw(this.cargo[i],M.pose(...p))}}if(anim){let lift=lifting(s,anim,t,local,this.pos);this.draw(this.cargo[anim.i],M.pose(...lift.pos,lift.heading));let obj=this.mesh(shiftGeo(lift.geo,s.x,s.z));this.draw(obj,M.pose(s.x,0,s.z));g.deleteBuffer(obj.buf)}let ropes=mooringGeo(s,t,local);if(ropes){let obj=this.mesh(shiftGeo(ropes,s.x,s.z));this.draw(obj,M.pose(s.x,0,s.z));g.deleteBuffer(obj.buf)}if(s.hose){let [from,end]=hosePoints(s,local),geo=new Geo(),prev=from;for(let i=1;i<=10;i++){let p=i/10,pt=from.map((v,j)=>v+(end[j]-v)*p);pt[1]-=Math.sin(p*Math.PI)*2;geo.beam(prev,pt,.18,C.black,5);prev=pt}let obj=this.mesh(shiftGeo(geo,s.x,s.z));this.draw(obj,M.pose(s.x,0,s.z));g.deleteBuffer(obj.buf)}}
 }
 
 // Software 3D rasterization fallback: perspective projection, view frustum clipping,
@@ -833,7 +946,7 @@ function rasterFaces(renderer,ctx,W,H,faces){
  }catch(e){return false}
 }
 class SoftRender{
-constructor(c){this.c=c;this.ctx=c.getContext('2d');if(!this.ctx)throw Error('Canvas indisponível');this.objects=worldObjects();this.fleet=Object.fromEntries(["support","merchant","tug"].map(k=>[k,fleetShip(k)]));this.farFleet=fleetFar();this.cranes=Object.fromEntries(Object.keys(craneBases).map(id=>[id,idleCrane(id)]));this.ship=ship();this.bridge=bridgeInterior();this.crew=crewMeshes();this.cargo=offshoreCargo();this.pos=cargoPositions;this.marker=new Geo().ring(0,.25,0,11,.32,'#51ffac');this.hook=new Geo().cyl(0,0,0,.25,.6,C.dark);this.last=0;this.wave=[];for(let i=0;i<520;i++)this.wave.push([Math.sin(i*12.31)*.5+.5,Math.cos(i*3.71)*.5+.5,3+(i%9)]);}
+constructor(c){this.c=c;this.ctx=c.getContext('2d');if(!this.ctx)throw Error('Canvas indisponível');this.objects=worldObjects();this.fleet=Object.fromEntries(["support","merchant","tug"].map(k=>[k,fleetShip(k)]));this.farFleet=fleetFar();this.cranes=Object.fromEntries(Object.keys(craneBases).map(id=>[id,idleCrane(id)]));this.ship=ship();this.bridge=this.ship;this.crew=crewMeshes();this.cargo=offshoreCargo();this.pos=cargoPositions;this.marker=new Geo().ring(0,.25,0,11,.32,'#51ffac');this.hook=new Geo().cyl(0,0,0,.25,.6,C.dark);this.last=0;this.wave=[];for(let i=0;i<520;i++)this.wave.push([Math.sin(i*12.31)*.5+.5,Math.cos(i*3.71)*.5+.5,3+(i%9)]);}
 frame(s,eye,look,time,anim,cam=0,nav=null){if(time-this.last<1/graphicsConfig(this.quality,this.c.clientWidth).fps)return;this.last=time;let c=this.c,g=this.ctx,W=Math.round(c.clientWidth),H=Math.round(c.clientHeight);if(!W||!H)return;if(c.width!==W||c.height!==H){c.width=W;c.height=H}let forward=V.norm(V.sub(look,eye)),right=V.norm(V.cross([0,1,0],forward)),up=V.cross(forward,right),f=H/(2*Math.tan(Math.PI/6)),horizon=H*.5+f*forward[1]/Math.max(.1,Math.sqrt(1-forward[1]*forward[1]));let sky=g.createLinearGradient(0,0,0,Math.max(1,H*.75));sky.addColorStop(0,'#4a8dc0');sky.addColorStop(.8,'#bfd8df');sky.addColorStop(1,'#d6e3e3');g.fillStyle=sky;g.fillRect(0,0,W,H);let hy=Math.max(0,Math.min(H,horizon)),sea=g.createLinearGradient(0,hy,0,Math.max(hy+1,H));sea.addColorStop(0,'#7b9fae');sea.addColorStop(.3,'#275d71');sea.addColorStop(1,'#10394d');g.fillStyle=sea;g.fillRect(0,hy,W,H-hy);softOcean(this,g,W,H,eye,forward,right,up,time,s);
 function view(x,y,z){let a=x-eye[0],b=y-eye[1],d=z-eye[2];return[a*right[0]+b*right[1]+d*right[2],a*up[0]+b*up[1]+d*up[2],a*forward[0]+b*forward[1]+d*forward[2]]}
 function screen(p){return[W/2+p[0]*f/p[2],H/2-p[1]*f/p[2]]}
@@ -841,7 +954,7 @@ g.lineWidth=.45;for(let i=0;i<(Offshore.localMap(s.x,s.z)?0:this.wave.length);i+
 let faces=[],illum=lighting(s),deckBase=(cam===1||cam===6)?this.bridge:this.ship;function mesh(geo,x=0,y=0,z=0,ang=0){let co=Math.cos(ang),si=Math.sin(ang),d=geo.d;for(let i=0;i<d.length;i+=27){if(d[i+1]+y<0&&d[i+10]+y<0&&d[i+19]+y<0)continue;let p=[],distance=0,cx=0,cy=0,cz=0;for(let j=0;j<3;j++){let k=i+j*9,xx=d[k]*co+d[k+2]*si+x,zz=-d[k]*si+d[k+2]*co+z,yy=d[k+1]+y;p.push(view(xx,yy,zz));distance+=p[j][2]/3;cx+=xx/3;cy+=yy/3;cz+=zz/3}if(distance<.2||p.every(q=>q[2]<.4))continue;
 let nx=d[i+3]*co+d[i+5]*si,nz=-d[i+3]*si+d[i+5]*co,ny=d[i+4];let light=.60+Math.max(0,nx*illum.sun[0]+ny*illum.sun[1]+nz*illum.sun[2])*.57;
 let clip=[];for(let j=0;j<p.length;j++){let a=p[j],b=p[(j+1)%p.length],A=a[2]>=.4,B=b[2]>=.4;if(A)clip.push(a);if(A!==B){let t=(.4-a[2])/(b[2]-a[2]);clip.push(a.map((v,k)=>v+(b[k]-v)*t))}}if(clip.length<3)continue;let points=clip.map(screen);if(points.every(q=>q[0]<-10)||points.every(q=>q[0]>W+10)||points.every(q=>q[1]<-10)||points.every(q=>q[1]>H+10))continue;let ar=0;for(let j=0;j<points.length;j++){let a=points[j],b=points[(j+1)%points.length];ar+=a[0]*b[1]-b[0]*a[1]}if(Math.abs(ar)<.12)continue;let fog=1-Math.exp(-Math.max(0,distance)*.00028),emissive=(d[i+7]>.85&&d[i+6]<.48&&d[i+8]>.45)||(d[i+6]>.97&&d[i+7]>.85&&d[i+8]>.70),flood=illum.day<.98?deckIllumination(s,cx,cy,cz,illum.day):0,color=[0,1,2].map(k=>Math.round(Math.min(1,(emissive?Math.max(.72,light)*d[i+6+k]:d[i+6+k]*(light*illum.ambient[k]+flood*[1.03,.92,.74][k]))*(1-fog)+[.57,.68,.74][k]*illum.ambient[k]*fog)*255));let sortDepth=distance;if(geo===deckBase&&Math.abs(ny)>.9&&Math.abs(d[i])<8.0&&d[i+2]<8.8&&d[i+2]>-29){if(Math.abs(d[i+1]-3)<.015)sortDepth+=4;else if(d[i+1]>3.27&&d[i+1]<3.32)sortDepth-=.40}faces.push({points,depths:clip.map(q=>1/q[2]),color,distance:sortDepth,fill:'rgb('+color.join(',')+')'})}}
-let h=Math.sin(time*1.3)*(s.rough?.29:.13),local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y+h,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z];const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range===2800?1600:o.range||12000))mesh(o.low&&eye[1]>110?o.low:o.geo,o.x,0,o.z);for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))mesh(this.cranes[id],b[0],0,b[2]);for(let t of Offshore.nearbyTraffic(s,12000))mesh(near(t.x,t.z,550)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,t.x,0,t.z,t.h);let t=Offshore.target(s);let mark=Offshore.workMarker(s);if(mark&&Offshore.dist(s,mark)<2600)mesh(this.marker,mark.x,0,mark.z);let wake=wakeGeo(s,time);if(wake)mesh(wake,s.x,.12,s.z);mesh((cam===1||cam===6)?this.bridge:this.ship,s.x,h,s.z,s.h);let lashKey=s.cargo.join('')+':'+(anim?.i??-1);if(this.lashKey!==lashKey){this.lashGeo=cargoLashings(s,anim?.i);this.lashKey=lashKey}mesh(this.lashGeo,s.x,h,s.z,s.h);if(cam===1||cam===6)mesh(bridgeInstruments(s,time,cam===6),s.x,0,s.z,s.h);if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(time))mesh(this.crew[walkFrame(ph)],...local(x,3.32,z),s.h+a);mesh(wildlifeGeo(s,time),s.x,0,s.z);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)mesh(this.cargo[i],...local(x,3.28,z),s.h);else{let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))mesh(this.cargo[i],...p)}}if(anim){let lift=lifting(s,anim,time,local,this.pos);mesh(this.cargo[anim.i],...lift.pos,lift.heading);mesh(lift.geo,0,0,0)}if(!rasterFaces(this,g,W,H,faces)){faces.sort((a,b)=>b.distance-a.distance);for(let a of faces){g.fillStyle=a.fill;g.strokeStyle=a.fill;g.beginPath();g.moveTo(...a.points[0]);for(let j=1;j<a.points.length;j++)g.lineTo(...a.points[j]);g.closePath();g.fill()}}
+let h=Math.sin(time*1.3)*(s.rough?.29:.13),local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y+h,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z];const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range===2800?1600:o.range||12000))mesh(o.low&&eye[1]>110?o.low:o.geo,o.x,0,o.z);for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))mesh(this.cranes[id],b[0],0,b[2]);for(let t of Offshore.nearbyTraffic(s,12000))mesh(near(t.x,t.z,550)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,t.x,0,t.z,t.h);let t=Offshore.target(s);let mark=Offshore.workMarker(s);if(mark&&Offshore.dist(s,mark)<2600)mesh(this.marker,mark.x,0,mark.z);let wake=wakeGeo(s,time);if(wake)mesh(wake,s.x,.12,s.z);mesh((cam===1||cam===6)?this.bridge:this.ship,s.x,h,s.z,s.h);let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){this.lashGeo=s.stowage?stowageGeo(s):cargoLashings(s,anim?.i);this.lashKey=lashKey}mesh(this.lashGeo,s.x,h,s.z,s.h);if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[4])mesh(bridgeInstruments(s,time,cam===6),s.x,0,s.z,s.h);if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(time))mesh(this.crew[walkFrame(ph)],...local(x,3.32,z),s.h+a);mesh(wildlifeGeo(s,time),s.x,0,s.z);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)mesh(this.cargo[i],...local(x,3.28,z),s.h);else{let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))mesh(this.cargo[i],...p)}}if(anim){let lift=lifting(s,anim,time,local,this.pos);mesh(this.cargo[anim.i],...lift.pos,lift.heading);mesh(lift.geo,0,0,0)}if(!rasterFaces(this,g,W,H,faces)){faces.sort((a,b)=>b.distance-a.distance);for(let a of faces){g.fillStyle=a.fill;g.strokeStyle=a.fill;g.beginPath();g.moveTo(...a.points[0]);for(let j=1;j<a.points.length;j++)g.lineTo(...a.points[j]);g.closePath();g.fill()}}
 if(s.hose){let [a,b]=hosePoints(s,local),p=view(...a),q=view(...b);if(p[2]>.4&&q[2]>.4){let A=screen(p),B=screen(q);g.strokeStyle='#23323b';g.lineWidth=3;g.beginPath();g.moveTo(...A);g.quadraticCurveTo((A[0]+B[0])/2,(A[1]+B[1])/2+8,...B);g.stroke()}}}
 }
 

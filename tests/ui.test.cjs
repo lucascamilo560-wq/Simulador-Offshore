@@ -121,7 +121,7 @@ const zTest=vm.runInContext(`(()=>{
 const g086=vm.runInContext(`(()=>{
  let s=Offshore.fresh(),side=new Geo(),hook=new Geo();sidePassages(side);drawHook(hook,[0,0,0]);s.x=1000;s.z=2000;s.h=Math.PI/2;
  let bb=sideCamera(s,-1),be=sideCamera(s,1),d=davitCamera(s),turned=sideCamera(s,1,Math.PI+2*Math.PI,-.10);
- let lit=deckIllumination(s,1017.5,6.2,1991.6,0),day=deckIllumination(s,1017.5,6.2,1991.6,1);
+ let lit=deckIllumination(s,1017.5,9.04,1991.6,0),day=deckIllumination(s,1017.5,9.04,1991.6,1);
  return {ok:[side,hook,ship()].every(g=>g.d.length>0&&g.d.every(Number.isFinite)),bb,be,d,turned,lit,day}
 })()`,c);
 assert.ok(g086.ok&&g086.lit>.3&&g086.day===0);
@@ -134,3 +134,20 @@ vm.runInContext("switchCamera(9)",c);
 assert.equal(nodes.camera.textContent,'◉ Salvatagem');
 assert.equal(vm.runInContext("lighting(s).day",c),0);
 console.log('PASS — Deck 2, moitão 3D, câmeras laterais rotativas, luz localizada e campanha preservada');
+
+// Walk from the main deck through every landing, a cabin and the wheelhouse.
+const walk87=vm.runInContext(`(()=>{
+ let p=newWalker(0),q=Offshore.fresh();q.cargo=q.cargo.map(()=>1);let seen=[];
+ function go(x,z){let d=Math.hypot(x-p.x,z-p.z);for(let i=0;i<Math.ceil(d/(.15*2.05))+2;i++){let n=Math.hypot(x-p.x,z-p.z);if(n<.025)break;p.yaw=Math.atan2(x-p.x,z-p.z);walkStep(p,1,0,Math.min(.15,n/2.05),q)}if(Math.hypot(x-p.x,z-p.z)>.12)throw Error('Walk blocked '+x+','+z+' at '+p.x+','+p.z);seen.push(p.level)}
+ [[-3.95,2.65],[-3.95,3.7],[-3.95,4.76],[3.95,4.76],[3.95,5.85],[0,5.85],[0,9.1],[0,9.6],[-2.5,9.6],[0,9.6],[0,5.85],[3.95,5.85],[3.95,3.51],[-3.95,3.51],[-3.95,5.85],[-3.95,4.76],[3.95,4.76],[3.95,5.85],[3.95,3.51],[-3.95,3.51],[-3.95,6.6],[8,6.6],[8,12.18],[5.7,12.18]].forEach(v=>go(...v));return {seen,p}
+})()`,c);assert.equal(walk87.p.level,4);assert.ok([0,1,2,3,4].every(n=>walk87.seen.includes(n)));console.log('PASS — circulação caminhável: quatro lances, camarote e passadiço');
+const stow87=vm.runInContext(`(()=>{
+ let largest=0,smallest=99,valid=true,geometry=true;for(let i=0;i<25;i++){let a=Offshore.generateService('full'),b=Offshore.generateService('emergency'),p=a.stowage;largest=Math.max(largest,p.length);smallest=Math.min(smallest,p.length);valid&&=b.stowage.length>=1&&b.stowage.length<=2&&p.every((x,j)=>Math.abs(x.x)-x.w/2>=1.65-1e-6&&Math.abs(x.x)+x.w/2<=7.15+1e-6&&p.every((y,k)=>j===k||Math.abs(x.x-y.x)>=(x.w+y.w)/2+.24-1e-6||Math.abs(x.z-y.z)>=(x.l+y.l)/2+.24-1e-6));if(i===0)geometry=stowageGeo({stowage:p}).d.every(Number.isFinite)}return {largest,smallest,valid,geometry}
+})()`,c);assert.ok(stow87.smallest>5&&stow87.valid&&stow87.geometry);
+vm.runInContext("campaign=null;s=Offshore.fresh();s.xp=123;startService('emergency',true);serviceManifest()",c);assert.match(nodes.modaltitle.textContent,/ordem variável/);assert.match(nodes.modalbody.innerHTML,/Baia/);assert.equal(vm.runInContext('campaign.xp',c),123);
+vm.runInContext(`(()=>{let u=s.serviceOrder.units[0];s.driftReports[u]={x:.15,z:.12,speed:.37,heading:51,elapsed:60};Offshore.reportDrift(s,u);Offshore.authorize(s,u);let p=Offshore.workPoint(s,u);s.x=p.x;s.z=p.z;s.h=s.approachPlans[u].h;Offshore.dp(s);s.dpError=0;for(let i=0;i<100;i++)Offshore.step(s,.1);update()})()`,c); 
+vm.runInContext("serviceAction();for(let i=0;i<5&&s.serviceOrder.phase==='work';i++)serviceAction()",c);
+assert.equal(vm.runInContext('s.serviceOrder.phase',c),'return');
+vm.runInContext("s.x=Offshore.ports.port.x;s.z=Offshore.ports.port.z;s.h=Offshore.dockHeading;s.u=s.w=0;s.contact=false;s.trafficContact=null;s.anchor='pronto';s.moored=true;serviceAction()",c);assert.match(nodes.title.textContent,/Ordem concluída/);
+vm.runInContext("startService('wait',true);s.anchor='fundeado';serviceTick(s.seconds);s.seconds+=1800;serviceTick(s.seconds);serviceAction()",c);assert.equal(vm.runInContext('s.serviceOrder.phase',c),'complete');
+console.log('PASS — estiva variável sem sobreposição, manifesto, entrega urgente, retorno e espera fundeado');

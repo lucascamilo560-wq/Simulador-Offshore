@@ -132,3 +132,12 @@ A derrota sugerida verifica segmentos contra o casco e os polígonos costeiros d
 - Novo modelo de moitão/gato também usado nos içamentos de carga, com polia, eixo, destorcedor e trava; mantém a conexão previamente usada na animação.
 - Projetores localizados no Deck 2 e reflexo no aço pintado no WebGL; luz local também na renderização por software.
 - Câmeras novas `Corredor BB`, `Corredor BE` e `Salvatagem`, todas com visão 360° arrastável. Treino visual sem afetar a viagem: `?lateral=1&noite=1`, `?lateral=2&noite=1`, `?lateral=3&noite=1`. Retire `noite=1` para a luz do dia. Equipamentos são cenográficos, não um procedimento de salvatagem homologado.
+
+
+### Alpha 0.8.7 — Todos os decks conectados e ordens variáveis
+
+- Câmeras → A pé: WASD no computador, setas no celular e arrastar para olhar. Quatro escadas conectam convés principal, Deck 01, Deck 02 (corredores e proa elevada, salvatagem e guindaste de serviço BE), Deck 03 e Deck 04 (passadiço). Geometria e colisões compartilham o mesmo layout. Camarotes, áreas comuns, corredores e portas de passagem são aproximações originais; o Deck 03 é provisoriamente destinado aos oficiais.
+- A bordo → Ordens de serviço variadas: carga cheia, parcial, urgente, backload, cimento e fundeio. Manifesto por baia e bordo, dimensões e pesos fictícios; ocupação geométrica sem sobreposição e corredor central livre. O jogador recebe a embarcação já carregada no início de cada cenário. Confirma a posição pela lógica existente de deriva, VHF e DP; entrega/recebe volumes individuais, retorna e descarrega ou aguarda fundeado. Cimento tem quantidade em toneladas e relógio acelerável, com interrupção por perda de posição. As ações de carga variáveis atualizam o modelo 3D, ainda sem animação de içamento individual; o tutorial mantém sua animação original.
+- As ordens são cenários independentes, encadeados por uma nova chamada; a campanha principal não é sobrescrita. Nesta alpha, o progresso das ordens só permanece durante a sessão. Não é um plano de estiva, cálculo de estabilidade, procedimento de transferência ou reprodução dimensional certificada da embarcação.
+- Atalhos para teste: `?andar=1&deck=0` (convés principal), `?andar=1&deck=2&noite=1` (Deck 02 à noite), `?andar=1&deck=4` (passadiço), `?servico=full` (convés cheio), `?servico=backload&perto=1` (coleta em treino próximo da unidade). 
+- Testes automatizados incluem subida dos quatro lances, acesso a camarote/passadiço, estiva aleatória sem interseção, entrega, retorno e espera fundeado.
