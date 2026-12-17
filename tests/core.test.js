@@ -163,3 +163,9 @@ case082.x=ref.x-499;assert.equal(S.authorize(case082,'a'),false);case082.x=ref.x
 assert.ok(S.authorize(case082,'a'));assert.ok(S.workMarker(case082));assert.equal(case082.plot.points[0].work,true);assert.equal(case082.plot.points[0].wait,undefined);assert.equal(case082.plot.points[0].x,case082.approachPlans.a.x);
 assert.equal(case082.guide,false);assert.equal(case082.throttle,0);
 console.log('PASS — deriva fora dos 500 m sem teto de distância, zona não autorizada, referência comum e alvo DP após autorização');
+
+// Every complete NPC path clears every modeled offshore unit, not just its destination.
+let corridors=S.transitCorridors();assert.equal(corridors.length,28);assert.ok(corridors.every(l=>l.minClearance>=S.trafficReserve));assert.ok(S.trafficReserve>=850);assert.equal(new Set(corridors.map(l=>l.kind)).size,3);
+for(let sec=0;sec<=86400;sec+=600){for(let t of S.trafficAt(sec)){assert.ok(S.allUnits.every(p=>S.dist(t,p)>=S.trafficReserve-1e-6));assert.ok(t.kind);}}
+for(let id of ['a','b','c','d']){let q=S.fresh(),u=S.unitCenter(id);q.x=u.x-750;q.z=u.z;q.driftReports[id]={x:.15,z:.12,speed:.37,heading:51,elapsed:60};assert.ok(S.reportDrift(q,id));assert.ok(S.authorize(q,id));Object.assign(q,S.workPoint(q,id));q.h=q.approachPlans[id].h;assert.ok(S.dp(q));q.factor=120;for(let j=0;j<1200;j++)S.step(q,.1);assert.equal(q.collisionCount,0);assert.ok(S.stable(q));}
+console.log('PASS — 28 corredores, zonas de proteção para 75 unidades, 24 horas de tráfego e DP nas quatro unidades');

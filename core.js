@@ -63,12 +63,24 @@ function plotPassage(s,id,destination){
  if(id!=='port'){let from=out.at(-1)||s,detour=offshoreDetour(from,destination);if(!detour)return [];out.push(...detour)}
  out.push({...destination,lateral:id==='port'});return out;
 }
-const lanes=[];
-function lane(id,x,z,h,length,speed,phase=0){lanes.push({id,x,z,h:rad(h),length:length*NM,speed,phase})}
+// NPC transit corridors are always outside the offshore operating zones.
+const lanes=[],trafficReserve=850;
+function laneDistance(l,u){let sx=Math.sin(l.h),sz=Math.cos(l.h),dx=u.x-l.x,dz=u.z-l.z,along=Math.max(-l.length/2,Math.min(l.length/2,dx*sx+dz*sz));return Math.hypot(dx-sx*along,dz-sz*along)}
+function lane(id,x,z,h,length,speed,phase=0){
+ h=rad(h);length*=NM;let candidate=null,kind=id.startsWith('Mercante')||id==='Carga Litoral'?'merchant':id==='Rebocador Sul'?'tug':'support';
+ // Find the nearest parallel sea corridor that clears ALL installations,
+ // including neighboring facilities, not just the lane's named platform.
+ for(let n=0;n<101;n++){let offset=n===0?0:Math.ceil(n/2)*300*(n%2?1:-1);
+  let l={id,x:x+Math.cos(h)*offset,z:z-Math.sin(h)*offset,h,length,speed,phase,kind};
+  if(allUnits.every(u=>laneDistance(l,u)>=trafficReserve)){candidate=l;break}
+ }
+ if(candidate)lanes.push(candidate); // never create an unsafe NPC passage
+}
+function transitCorridors(){return lanes.map(l=>({...l,minClearance:Math.min(...allUnits.map(u=>laneDistance(l,u)))}))}
 lane('PSV Guará',5600,3300,70,1.4,4.3,.11);lane('Carga Litoral',9000,500,0,5,5,.52);lane('Rebocador Sul',4550,1750,90,1.3,3,.27);
 for(let i=1;i<=17;i++){let f=i/18,x=port.x+(a.x-port.x)*f,z=port.z+(a.z-port.z)*f;lane('Mercante '+String(i).padStart(2,'0'),x,z,20+(i%4)*45,28,5+(i%4)*.5,(i*.37)%1)}
 for(let [i,u] of [a,b,c,d].entries()){lane('Apoio '+(i+1),u.x-800,u.z+1400,150+i*12,4,3.6,(i*.31+.1)%1);lane('Abastecedor '+(i+1),u.x+1700,u.z-850,260-i*7,6,5,(i*.23+.4)%1)}
-function lanePose(l,seconds,delays={}){let phase=(((seconds-(delays[l.id]||0))*l.speed/l.length+l.phase)%2+2)%2,forward=phase<1,along=(forward?phase:2-phase)-.5;return{id:l.id,x:l.x+Math.sin(l.h)*l.length*along,z:l.z+Math.cos(l.h)*l.length*along,h:l.h+(forward?0:Math.PI),speed:l.speed}}
+function lanePose(l,seconds,delays={}){let phase=(((seconds-(delays[l.id]||0))*l.speed/l.length+l.phase)%2+2)%2,forward=phase<1,along=(forward?phase:2-phase)-.5;return{id:l.id,x:l.x+Math.sin(l.h)*l.length*along,z:l.z+Math.cos(l.h)*l.length*along,h:l.h+(forward?0:Math.PI),speed:l.speed,kind:l.kind}}
 function trafficAt(seconds,delays={}){return lanes.map(l=>lanePose(l,seconds,delays))}
 function nearbyTraffic(s,range=12000){return trafficAt(s.navSeconds??s.seconds,s.trafficDelay).filter(t=>Math.hypot(t.x-s.x,t.z-s.z)<=range)}
 const cargo=[['Contêiner 20 pés','a',12],['Contêiner de ferramentas','a',8],['Cesta de tubos de perfuração','a',16],['Árvore de Natal','b',14],['Contêiner de suprimentos','b',10]];
@@ -291,6 +303,11 @@ for(let t of closeTraffic){let l=lanes.find(l=>l.id===t.id),next=lanePose(l,s.na
  // an approaching NPC could keep chasing a reversing player or trigger
  // repeated damage for the same continuous contact.
  let holding=s.trafficContact===t.id&&hullDepth(s,t,48)>0;
+ // Secondary reservation for an authorized operating PSV. An NPC waits
+ // before contact instead of triggering an artificial collision/penalty.
+ let reserved=Object.keys(s.clearance).some(id=>s.clearance[id]&&s.approachPlans[id]&&approachDistance(s,id)<approachRadius);
+ if(reserved&&hullDepth(s,next,100)>0&&dist(s,next)<=dist(s,t)+.01&&before<1e-7){delays[t.id]=(delays[t.id]||0)+sim;continue;}
+
  if(holding||after>before+1e-7){delays[t.id]=(delays[t.id]||0)+sim;trafficHit=t.id;}
  else if(after>1e-7)trafficHit=t.id;
  if(before>1e-7&&!trafficHit)trafficHit=t.id;
@@ -302,5 +319,5 @@ if(s.pump){if(!stable(s)||dist(s,workPoint(s,'b'))>13||!s.hose)s.pump=false;else
 if(s.task&&!s.task.ready){s.task.progress=Math.min(1,s.task.progress+service/90);s.task.ready=s.task.progress>=1}}
 function task(s,i){if(s.task||!roles[s.role][i+2])return false;s.task={name:roles[s.role][i+2],progress:0,ready:false};return true}
 function finishTask(s){if(!s.task?.ready)return false;s.xp+=25;s.tasks++;s.task=null;return true}
-return{allUnits,missionIds,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
+return{allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
 

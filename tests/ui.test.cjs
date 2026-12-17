@@ -83,3 +83,9 @@ assert.match(nodes.routeSummary.textContent,/Posição DP/);assert.equal(nodes.a
 assert.equal(vm.runInContext("targetMarker(s).x===Offshore.unitCenter('a').x&&Offshore.workMarker(s).x===s.approachPlans.a.x&&s.plot.points[0].work",c),true);
 assert.equal(vm.runInContext("projectTarget({x:0,y:0,z:-100},[0,0,0],[0,0,100],400,800)",c),null);
 console.log('PASS — distâncias explícitas, VHF da unidade correta, seta ancorada à plataforma e marca DP autorizada');
+const visualTest=vm.runInContext(`(()=>{
+ let q=Offshore.fresh();q.x=Offshore.unitCenter('a').x-750;q.z=Offshore.unitCenter('a').z;
+ let models=[ship(),bridgeInterior(),platform(),fpso(),fleetShip('support'),fleetShip('merchant'),fleetShip('tug'),fleetFar(),...crewMeshes(),wildlifeGeo(q,.5),wildlifeGeo(q,1.1)];
+ return {all:models.every(g=>g.d.length>0&&g.d.every(Number.isFinite)),different:models[4].d.length!==models[5].d.length,walk:walkFrame(0)!==walkFrame(Math.PI)}
+})()`,c);assert.ok(visualTest.all&&visualTest.different&&visualTest.walk);
+console.log('PASS — geometria detalhada finita, três tipos de tráfego, aves, peixes e quadros de caminhada');
