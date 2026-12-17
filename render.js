@@ -466,8 +466,9 @@ function sideCamera(s,side,yaw=Math.PI,pitch=-.10){
  let x=side*8.42,y=walkLevels[1]+1.70,z=19.85,local=(a,b,c)=>[s.x+Math.cos(s.h)*a+Math.sin(s.h)*c,b,s.z-Math.sin(s.h)*a+Math.cos(s.h)*c];
  return {eye:local(x,y,z),look:local(x+Math.sin(yaw)*Math.cos(pitch)*20,y+Math.sin(pitch)*20,z+Math.cos(yaw)*Math.cos(pitch)*20)};
 }
-function davitCamera(s,yaw=Math.PI,pitch=-.22){
- let x=-8.78,y=walkLevels[1]+2.05,z=10.72,local=(a,b,c)=>[s.x+Math.cos(s.h)*a+Math.sin(s.h)*c,b,s.z-Math.sin(s.h)*a+Math.cos(s.h)*c];
+function davitCamera(s,yaw=.67,pitch=-.08){
+ // Inspection viewpoint off the port quarter, clear of the stowed hook and boat.
+ let x=-14.3,y=walkLevels[1]+2.55,z=2.4,local=(a,b,c)=>[s.x+Math.cos(s.h)*a+Math.sin(s.h)*c,b,s.z-Math.sin(s.h)*a+Math.cos(s.h)*c];
  return {eye:local(x,y,z),look:local(x+Math.sin(yaw)*Math.cos(pitch)*20,y+Math.sin(pitch)*20,z+Math.cos(yaw)*Math.cos(pitch)*20)};
 }
 function drawHook(g,hook,scale=1){

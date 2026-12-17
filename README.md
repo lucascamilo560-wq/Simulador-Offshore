@@ -150,3 +150,5 @@ A derrota sugerida verifica segmentos contra o casco e os polígonos costeiros d
 - Proa com molinetes, tambores, correntes com elos 3D, cabeços, limitação de caminhada pelos equipamentos, comandos locais, piso e luz de trabalho diurna/noturna. O arranjo é interpretativo, não levantamento da embarcação real; os interiores continuam aproximados.
 - Teste direto: `?andar=1&deck=1&proa=1` e `?andar=1&deck=1&proa=1&noite=1`; camarotes `?andar=1&deck=1` e `?andar=1&deck=2`; passadiço `?andar=1&deck=3`. As numerações descritas nas versões anteriores foram superadas por esta correção.
 - Nenhuma mudança na física da navegação, na campanha, nos manifestos variáveis ou na lógica de DP nesta revisão.
+
+- 0.8.8a: câmera de inspeção da salvatagem afastada da lança, para enquadrar o bote e o turco sem cruzar a malha.
