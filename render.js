@@ -583,34 +583,32 @@ function drawHook(g,hook,scale=1){
 }
 // Articulated original low-poly rigger, with helmet, coveralls and reflective bands.
 function deckWorker(g,base,heading,reach=0,walk=0,grip=null){
- let co=Math.cos(heading),si=Math.sin(heading),P=(x,y,z)=>[base[0]+co*x+si*z,base[1]+y,base[2]-si*x+co*z],limb=(a,b,r,k)=>g.beam(P(...a),P(...b),r,k,12);
- let skin='#bc9274',orange='#e56529',dark='#9f3c19',boot='#26323b',reflect='#d4e5dd',crouch=.23*reach;
- let bob=Math.abs(Math.sin(walk))*.026;
- for(let side of [-1,1]){let w=Math.sin(walk)*.21*side;limb([side*.13,.84-crouch+bob,0],[side*.15,.45-crouch*.5,w],.119,orange);limb([side*.15,.45-crouch*.5,w],[side*.15,.13,w*1.5],.098,orange);limb([side*.15,.25,w*1.4],[side*.15,.18,w*1.45],.105,reflect);oval(g,side*.15,.095,w*1.5+.055,.119,.10,.19,boot,12,7,P)}
- oval(g,0,1.07-crouch+bob,.015,.244,.33,.164,orange,20,12,P);
- limb([-.18,1.00-crouch+bob,.153],[.18,1.00-crouch+bob,.153],.038,reflect);
- for(let side of [-1,1]){let p=P(side*.11,1.16-crouch+bob,.166);g.box(...p,.105,.11,.034,'#a74625');limb([side*.12,1.24-crouch+bob,.151],[side*.12,1.20-crouch+bob,.176],.024,'#d89453')}
- limb([0,.86-crouch+bob,.155],[0,1.30-crouch+bob,.155],.009,dark);
- for(let side of [-1,1]){limb([side*.15,1.26-crouch+bob,.134],[side*.135,1.04-crouch+bob,.158],.025,reflect);limb([side*.13,1.15-crouch+bob,.172],[side*.13,1.15-crouch+bob,.192],.033,dark);
- let armSwing=Math.sin(walk)*side*.18*(1-reach),e=[side*.295,1.04-crouch+.19*reach+bob,.05+.24*reach-armSwing],hand=[side*.24,.86-crouch+.55*reach+bob,.12+.47*reach-armSwing*1.4];if(grip){let dx=grip[0]-base[0],dz=grip[2]-base[2];hand=[co*dx-si*dz+side*.065,grip[1]-base[1],si*dx+co*dz];e=interpolate([side*.20,1.26-crouch+bob,0],hand,.52);e[1]-=.12;}limb([side*.20,1.26-crouch+bob,0],e,.098,orange);limb(e,hand,.076,orange);limb(interpolate(e,hand,.60),interpolate(e,hand,.75),.083,reflect);oval(g,...hand,.077,.10,.072,boot,8,4,P);}
- limb([0,1.28-crouch+bob,0],[0,1.39-crouch+bob,0],.09,skin);
- oval(g,0,1.49-crouch+bob,.027,.128,.164,.126,skin,24,14,P);oval(g,0,1.505-crouch+bob,.152,.035,.04,.035,skin,8,4,P);
- for(let side of [-1,1]){oval(g,side*.048,1.525-crouch+bob,.14,.019,.017,.015,'#293239',6,4,P);oval(g,side*.13,1.49-crouch+bob,.015,.025,.038,.03,skin,7,4,P)}
- // Face and PPE finishing, kept lightweight for mobile.
- for(let side of [-1,1]){limb([side*.025,1.548-crouch+bob,.147],[side*.071,1.55-crouch+bob,.139],.009,'#594337');limb([side*.10,.91-crouch+bob,.145],[side*.17,.86-crouch+bob,.13],.012,dark);}
- limb([-.032,1.455-crouch+bob,.145],[.032,1.455-crouch+bob,.145],.008,'#805b49');
- for(let side of [-1,1]){limb([side*.14,.10,.15],[side*.14,.10,.21],.078,'#20282d');}
- // Coverall seams, knee reinforcement, boot cuffs and radio.
- for(let side of [-1,1]){
- let w=Math.sin(walk)*.21*side;
- oval(g,side*.15,.45-crouch*.5,w+.083,.103,.115,.046,'#c85324',12,6,P);
- limb([side*.19,.76-crouch+bob,.074],[side*.19,.53-crouch*.5,w+.074],.009,dark);
- limb([side*.15,.15,w*1.5],[side*.15,.08,w*1.5],.105,boot);
- limb([side*.10,1.17-crouch+bob,.178],[side*.16,1.17-crouch+bob,.178],.009,'#ef9855');
+ const co=Math.cos(heading),si=Math.sin(heading),P=(x,y,z)=>[base[0]+co*x+si*z,base[1]+y,base[2]-si*x+co*z];
+ const orange='#d85b25',skin='#b88a6d',boot='#303337',band='#c5ccc4',bend=.13*reach,bob=Math.abs(Math.sin(walk))*.018;
+ // Continuous ring surfaces, with tapered anatomy and fabric folds.
+ function mesh(rings,color,n=16){for(let j=0;j<rings.length-1;j++){let A=rings[j],B=rings[j+1];const point=(r,i)=>{let t=i*2*Math.PI/n;return P(r[0]+r[3]*Math.cos(t),r[1],r[2]+r[4]*Math.sin(t))};for(let i=0;i<n;i++)g.quad(point(A,i),point(B,i),point(B,i+1),point(A,i+1),typeof color==='function'?color(j,i):color)}}
+ function tube(points,radii,color,n=14){let rings=points.map((p,j)=>{let d=V.norm(V.sub(points[Math.min(j+1,points.length-1)],points[Math.max(0,j-1)])),u=V.norm(V.cross(d,Math.abs(d[1])>.95?[0,0,1]:[0,1,0])),v=V.cross(d,u);return Array.from({length:n},(_,i)=>{let t=i*2*Math.PI/n;return P(...V.add(p,V.add(V.mul(u,Math.cos(t)*radii[j]),V.mul(v,Math.sin(t)*radii[j]))))}) ;for(let j=0;j<rings.length-1;j++)for(let i=0;i<n;i++)g.quad(rings[j][i],rings[j+1][i],rings[j+1][(i+1)%n],rings[j][(i+1)%n],typeof color==='function'?color(j,i):color)}
+ const fabric=(j,i)=>tint(orange,.94+.08*Math.sin(i*2.1+j*1.7));
+ mesh([[0,.76-bend+bob,0,.15,.10],[0,.82-bend+bob,0,.205,.125],[0,.91-bend+bob,0,.20,.125],[0,1.02-bend+bob,.005,.175,.115],[0,1.14-bend+bob,.012,.205,.13],[0,1.28-bend+bob,.005,.235,.12],[0,1.34-bend+bob,0,.17,.095],[0,1.37-bend+bob,0,.08,.075]],fabric,24);
+ for(let s of [-1,1]){
+ let w=Math.sin(walk)*s*.19,hip=[s*.105,.86-bend+bob,0],knee=[s*.12,.46-bend*.5,w],ankle=[s*.12,.13,w*1.45];
+ let leg=[hip,interpolate(hip,knee,.25),interpolate(hip,knee,.65),knee,interpolate(knee,ankle,.2),interpolate(knee,ankle,.55),interpolate(knee,ankle,.72),interpolate(knee,ankle,.86),ankle];
+ tube(leg,[.111,.108,.092,.083,.09,.078,.075,.073,.068],(j,i)=>j===6?band:fabric(j,i));
+ mesh([[s*.12,.025,ankle[2]+.055,.081,.15],[s*.12,.055,ankle[2]+.055,.085,.15],[s*.12,.105,ankle[2]+.045,.08,.135],[s*.12,.16,ankle[2],.071,.079],[s*.12,.21,ankle[2],.071,.075]],boot);
+ let shoulder=[s*.207,1.29-bend+bob,0],hand=[s*.24,.88-bend+.32*reach+bob,.10+.35*reach-w*.6];
+ if(grip){let dx=grip[0]-base[0],dz=grip[2]-base[2];let target=[co*dx-si*dz+s*.065,grip[1]-base[1],si*dx+co*dz];let delta=V.sub(target,shoulder),len=Math.hypot(...delta);hand=V.add(shoulder,V.mul(delta,Math.min(1,.61/Math.max(.001,len))))}
+ let elbow=interpolate(shoulder,hand,.5);elbow[0]+=s*.065;elbow[1]-=.08;
+ tube([shoulder,interpolate(shoulder,elbow,.3),elbow,interpolate(elbow,hand,.35),interpolate(elbow,hand,.55),interpolate(elbow,hand,.72),hand],[.087,.082,.065,.067,.061,.056,.048],(j,i)=>j===4?band:fabric(j,i));
+ oval(g,...hand,.047,.075,.038,boot,12,8,P);
  }
- oval(g,-.17,1.20-crouch+bob,.17,.046,.083,.035,boot,10,6,P);
- limb([-.17,1.25-crouch+bob,.18],[-.17,1.37-crouch+bob,.18],.009,boot);
- let hat=P(0,1.625-crouch+bob,.01);g.cyl(hat[0],hat[1]-.045,hat[2],.194,.035,'#d5d9d5',28);oval(g,0,1.64-crouch+bob,.012,.168,.12,.174,'#f4f4ed',28,14,P);for(let side of [-1,1])limb([side*.13,1.61-crouch+bob,.07],[side*.083,1.37-crouch+bob,.10],.008,'#2f3434');
+ let h=-bend+bob;
+ mesh([[0,1.34+h,0,.066,.066],[0,1.43+h,0,.066,.066],[0,1.445+h,.018,.072,.075],[0,1.48+h,.012,.092,.093],[0,1.54+h,0,.105,.10],[0,1.60+h,-.005,.103,.098],[0,1.65+h,-.006,.087,.085],[0,1.68+h,-.006,.03,.03]],skin,24);
+ for(let s of [-1,1]){oval(g,s*.102,1.54+h,0,.016,.029,.021,skin,12,8,P);oval(g,s*.038,1.565+h,.092,.017,.008,.007,'#d8c9b7',12,6,P);oval(g,s*.038,1.565+h,.099,.006,.006,.004,'#353331',10,6,P)}
+ oval(g,0,1.535+h,.102,.022,.032,.027,skin,14,8,P);
+ oval(g,0,1.49+h,.088,.032,.007,.009,'#805747',12,6,P);
+ mesh([[0,1.615+h,.008,.124,.137],[0,1.63+h,.008,.13,.145],[0,1.65+h,-.008,.12,.119],[0,1.70+h,-.008,.103,.105],[0,1.75+h,-.008,.06,.064],[0,1.77+h,-.008,.005,.005]],'#e9e9e3',28);
+ g.beam(P(0,.91+h,.128),P(0,1.32+h,.12),.007,'#8b3b23',8);
+ for(let s of [-1,1]){g.beam(P(s*.08,1.19+h,.127),P(s*.16,1.19+h,.12),.009,'#a94a26',8);}
 }
 function crewCycle(t,s){return [[s?.stowage?-.85:-6.18,-34+5*Math.sin(t*.27),Math.cos(t*.27)>0?0:Math.PI,t*5.6],[s?.stowage ? .85 : 6.15,-11+4*Math.sin(t*.21+2),Math.cos(t*.21+2)>0?0:Math.PI,t*5.6+1.6]]}
 function crewMeshes(){return Array.from({length:8},(_,i)=>{let g=new Geo();deckWorker(g,[0,0,0],0,0,i*Math.PI/4);return g})}
