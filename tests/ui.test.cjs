@@ -109,3 +109,11 @@ vm.runInContext("campaign=null;s=Offshore.fresh();s.xp=87;inspectDeck(true);setG
 assert.equal(nodes.camera.textContent,'◉ Convés');assert.equal(vm.runInContext("s.cargo.every(x=>x===1)",c),true);assert.equal(vm.runInContext("lighting(s).day",c),0);assert.equal(vm.runInContext("r.quality",c),'economy');assert.equal(vm.runInContext("campaign.xp",c),87);
 vm.runInContext("inspectDeck(false)",c);assert.equal(vm.runInContext("lighting(s).day",c),1);assert.equal(vm.runInContext("campaign.xp",c),87);
 console.log('PASS — convés numerado, modelos de carga, cintas condicionais, luz local, qualidade e inspeção isolada');
+// CPU rasterization must depth-test even when the far triangle is submitted last.
+const zTest=vm.runInContext(`(()=>{
+ let saved=document.createElement;let output;
+ document.createElement=()=>({width:0,height:0,getContext(){return {createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},putImageData(img){output=img.data}}}});
+ let verts=[[1,1],[14,1],[1,14]],f=[{points:verts,depths:[.5,.5,.5],color:[12,240,55]},{points:verts,depths:[.1,.1,.1],color:[240,0,0]}];
+ let ok=rasterFaces({quality:'economy'},{drawImage(){}},16,16,f),i=(3*16+3)*4;
+ document.createElement=saved;return ok&&output[i]===12&&output[i+1]===240&&output[i+3]===255
+})()`,c);assert.ok(zTest);console.log('PASS — profundidade por pixel: triângulo distante não encobre triângulo próximo');

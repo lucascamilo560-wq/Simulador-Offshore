@@ -123,3 +123,4 @@ A derrota sugerida verifica segmentos contra o casco e os polígonos costeiros d
 - Guarda-corpos, boias circulares, cabos, projetores e equipamentos no convés; modelo de tráfego tipo AHTS com guincho e rolete de popa. Marinheiros com detalhes de EPI.
 - Materiais procedurais WebGL com grão, desgaste e reflexo; superfície de mar visual com alturas de onda, cristas e espuma. Iluminação do convés à noite também no modo de software.
 - Qualidade automática, econômica, equilibrada ou alta; configuração local independente do progresso e da física. A cena de inspeção : `?conves=1` ou `?conves=1&noite=1`. É um modelo original estilizado, não uma réplica exata ou treinamento homologado.
+- Correção 0.8.5b: renderizador de software com buffer de profundidade por pixel, evitando que grandes triângulos do casco ou dos guarda-corpos cubram as cargas e o piso. Resolução interna limitada conforme qualidade escolhida.
