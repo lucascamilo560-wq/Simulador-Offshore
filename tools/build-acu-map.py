@@ -106,3 +106,7 @@ encoded=json.dumps(out,ensure_ascii=False,separators=(',',':'))
 Path('data/acu-geo.json').write_text(encoded+'\n')
 Path('acu-map.js').write_text('/* ODbL 1.0 geographic data: © OpenStreetMap contributors. See data/ACU-LICENSE.md. */\nconst AcuMap='+encoded+';\nif(typeof module!==\'undefined\')module.exports=AcuMap;\n')
 print('land pts',len(land['p']),'features',len(features),'roads',len(roads),'buildings',len(buildings),'marks',len(marks),'dock heading',math.degrees(heading)%360,'origin',origin,'bytes',len(encoded))
+
+# Apply the original schematic game slips after restoring the OSM baseline.
+import runpy
+runpy.run_path(str(Path(__file__).with_name('add-acu-slips.py')))

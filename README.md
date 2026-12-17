@@ -107,3 +107,11 @@ A derrota sugerida verifica segmentos contra o casco e os polígonos costeiros d
 - Corredores de tráfego planejados com reserva de 850 m ao centro das 75 unidades; proteção adicional da embarcação autorizada na área de trabalho. Colisões em trânsito permanecem possíveis.
 - `?visual=1` abre inspeção de treino em DP com ordem e carga pré-configuradas, sem alterar a campanha. `?porto=2` abre treino no cais.
 - As formas e os materiais são aproximações originais e não equivalem a um jogo AAA ou a treinamento certificado. Performance depende do dispositivo.
+
+### Alpha 0.8.4 — Porto do Açu, gavetas cobertas e passadiço
+- Nove slips esquemáticos e navegáveis na B-Port (cinco livres, quatro ocupados no cenário). Os recortes da linha de costa são usados pela carta, pelo modelo 3D e pela física; embarcações estacionárias também bloqueiam o casco. Não é cartografia oficial.
+- Galpões abertos de estrutura metálica, pontes rolantes, fenders/defensas, cabeços, escadas, iluminação, pátios, armazéns, tanques e margens. Geometria, numeração e dimensões ilustrativas inspiradas nas referências, não levantamento real.
+- O cais define o bordo de atracação no treino: bombordo por padrão e boreste no exercício do slip 8; a marca é lateral, perto da defensa. Os quatro cabos funcionam em ambos os bordos; comandante coordena, marinheiro executa. O treino de berço convencional por boreste usa proa oposta, quatro cabos e os mesmos controles. Campanha preservada.
+- Ciclo de dia/noite acompanha relógio simulado, água costeira mais abrigada e verde/azulada, sombra aproximada nas gavetas em WebGL; mostradores do passadiço respondem à proa, SOG, potência, thrusters e alvos do radar de jogo.
+- Vista aérea: `?porto=4`. Treino de ré no slip 6 por BB: `?slip=6`; no slip 8 por BE: `?slip=8`; inspeção dentro da gaveta: `?slip=6&dentro=1`; turno noturno no passadiço: `?slip=6&noite=1&vista=re`; berço convencional BE: `?porto=2&bordo=BE`.
+- Referências: B-Port, https://bport.com.br/servicos/; Porto do Açu, https://portodoacu.com.br/wp-content/uploads/2018/02/Porto_do_Acu_T-Mult.pdf. As ordens e números do jogo não são instruções operacionais reais. Render original procedural, sem modelos de GTA ou de outros simuladores.

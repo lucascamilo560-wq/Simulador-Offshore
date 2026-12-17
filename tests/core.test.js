@@ -169,3 +169,23 @@ let corridors=S.transitCorridors();assert.equal(corridors.length,28);assert.ok(c
 for(let sec=0;sec<=86400;sec+=600){for(let t of S.trafficAt(sec)){assert.ok(S.allUnits.every(p=>S.dist(t,p)>=S.trafficReserve-1e-6));assert.ok(t.kind);}}
 for(let id of ['a','b','c','d']){let q=S.fresh(),u=S.unitCenter(id);q.x=u.x-750;q.z=u.z;q.driftReports[id]={x:.15,z:.12,speed:.37,heading:51,elapsed:60};assert.ok(S.reportDrift(q,id));assert.ok(S.authorize(q,id));Object.assign(q,S.workPoint(q,id));q.h=q.approachPlans[id].h;assert.ok(S.dp(q));q.factor=120;for(let j=0;j<1200;j++)S.step(q,.1);assert.equal(q.collisionCount,0);assert.ok(S.stable(q));}
 console.log('PASS — 28 corredores, zonas de proteção para 75 unidades, 24 horas de tráfego e DP nas quatro unidades');
+// Schematic B-Port slips: actual terrain cutouts, occupied/available positions and hull constraints.
+assert.equal(S.slips.length,9);assert.equal(S.parkedVessels.length,4);
+for(const q of S.slips){let start=S.slipStart(q.id);if(q.occupied){assert.equal(start,null);continue}assert.ok(start);
+ for(let i=0;i<=100;i++){let p={x:start.x+(q.x-start.x)*i/100,z:start.z+(q.z-start.z)*i/100};assert.equal(S.terrainDepth(p.x,p.z,q.h),0,'slip '+q.id+' path '+i);}
+ let wall=S.dockLocal(q.edge-63,q.along+q.width/2);assert.ok(S.terrainDepth(wall.x,wall.z,q.h)>0);
+ let back=S.dockLocal(q.back-3,q.along);assert.ok(S.terrainDepth(back.x,back.z,q.h)>0);
+ let ss={...S.fresh(),...q,slipId:q.id,h:q.h};assert.equal(S.slipAssessment(ss),'');ss.h+=1;assert.notEqual(S.slipAssessment(ss),'');
+}
+let sl=S.slipById(6),ss={...S.fresh(),...S.slipStart(6),slipId:6,stage:13};assert.ok(S.setThrottle(ss,-45));for(let j=0;j<250;j++)S.step(ss,.05);assert.ok(S.dist(ss,sl)<S.dist(S.slipStart(6),sl));
+let parked=S.parkedVessels[0];ss={...S.fresh(),x:parked.x,z:parked.z,h:parked.h};S.step(ss,.05);assert.ok(ss.contact);
+console.log('PASS — nove gavetas recortadas, cinco caminhos livres, paredes sólidas, ré manual e PSV ocupado sólido');
+for(let id of [6,8]){
+ let q=S.slipById(id),ss={...S.fresh(),x:q.x,z:q.z,h:q.h,slipId:id,role:11,stage:13,anchor:'pronto'};
+ assert.equal(q.side,id===6?'BB':'BE');
+ assert.ok(S.mooringStations(ss).every(line=>Math.sign(line[0])===(q.side==='BB'?-1:1)));
+ assert.ok(S.startMooring(ss,'tie',true).ok);for(let i=0;i<160;i++)S.step(ss,.1);assert.ok(ss.moored);assert.ok(ss.mooringLines.every(Boolean));assert.equal(ss.stage,13);assert.equal(S.dist(ss,q),0);
+ assert.ok(S.startMooring(ss,'release',true).ok);for(let i=0;i<160;i++)S.step(ss,.1);assert.ok(!ss.moored);assert.ok(ss.mooringLines.every(v=>!v));
+}
+let be={...S.fresh(),...S.ports.port,stage:2,berthSide:'BE',anchor:'pronto',role:11};be.h=S.berthHeading(be);assert.equal(S.reason(be),'');assert.ok(S.mooringStations(be).every(l=>l[0]>0));assert.ok(S.startMooring(be,'tie',true).ok);for(let i=0;i<160;i++)S.step(be,.1);assert.ok(be.moored);
+console.log('PASS — ordem do cais BB/BE, quatro cabos no slip, desamarração e berço convencional BE');

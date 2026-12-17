@@ -89,3 +89,10 @@ const visualTest=vm.runInContext(`(()=>{
  return {all:models.every(g=>g.d.length>0&&g.d.every(Number.isFinite)),different:models[4].d.length!==models[5].d.length,walk:walkFrame(0)!==walkFrame(Math.PI)}
 })()`,c);assert.ok(visualTest.all&&visualTest.different&&visualTest.walk);
 console.log('PASS — geometria detalhada finita, três tipos de tráfego, aves, peixes e quadros de caminhada');
+const slipVisual=vm.runInContext(`(()=>{
+ let q=Offshore.slipById(6),state=Offshore.fresh();state.slipId=6;let a=lighting(state);state.seconds=13.5*3600;let b=lighting(state);
+ return {geo:slipStructure(q).d.every(Number.isFinite),roof:slipStructure(q,true).d.length>0,instruments:bridgeInstruments(state,1,true).d.every(Number.isFinite),light:a.day>b.day}
+})()`,c);assert.ok(slipVisual.geo&&slipVisual.roof&&slipVisual.instruments&&slipVisual.light);
+vm.runInContext('campaign=null;s=Offshore.fresh();startSlip(6)',c);assert.match(nodes.title.textContent,/Slip 6/);assert.equal(vm.runInContext('s.slipId',c),6);assert.equal(vm.runInContext('s.throttle',c),0);assert.equal(vm.runInContext('startSlip(1)',c),false);
+vm.runInContext('portOverview()',c);assert.match(nodes.title.textContent,/visão aérea/);
+console.log('PASS — modelos das gavetas, luz diurna/noturna, instrumentos e treino independente');
