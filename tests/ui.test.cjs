@@ -169,3 +169,6 @@ const model090=vm.runInContext(`(()=>{
 })()`,c);
 assert.ok(model090.aft< -45&&model090.edge&&model090.finite&&model090.light>.16&&model090.cargo);
 console.log('PASS — novo convés caminhável até a popa, luz de trabalho e modelos finitos');
+const glass090=vm.runInContext(`(()=>{let s={...Offshore.fresh(),x:0,z:0,h:0};return {geometry:bridgeGlazing().d.every(Number.isFinite),external:exteriorGlazing(s,[80,15,10],0),inside:exteriorGlazing(s,[0,12,15],1),walking:exteriorGlazing(s,[0,12,15],10)}})()`,c);
+assert.ok(glass090.geometry&&glass090.external&&!glass090.inside&&!glass090.walking);
+console.log('PASS — vidros externos sem bloquear navegação nem circulação no passadiço');
