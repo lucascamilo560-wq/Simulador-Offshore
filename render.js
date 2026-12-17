@@ -12,7 +12,7 @@ function oval(g,x,y,z,rx,ry,rz,k,steps=10,rows=6,transform=null){
 function tint(k,f){let c=col(k).map(x=>Math.round(Math.max(0,Math.min(1,x*f))*255).toString(16).padStart(2,'0'));return '#'+c.join('')}
 function seed(n){return ((Math.sin(n*127.1+78.233)*43758.5453)%1+1)%1}
 const C={orange:'#cf5029',rust:'#8d4330',white:'#e6e6dc',dark:'#22343c',yellow:'#ddbb43',steel:'#71868a',deck:'#89795f',green:'#34745e',black:'#192328'};
-function rail(g,x,y,z,l,axis='z',c=C.yellow){let a=axis==='z'?[x,y,z-l/2]:[x-l/2,y,z],b=axis==='z'?[x,y,z+l/2]:[x+l/2,y,z];let n=Math.ceil(l/2.7);for(let h of [0,.55])for(let j=0;j<n;j++)g.beam(V.add(interpolate(a,b,j/n),[0,h,0]),V.add(interpolate(a,b,(j+1)/n),[0,h,0]),.06,c,5);for(let i=0;i<=n;i++){let p=V.add(a,V.mul(V.sub(b,a),i/n));g.beam(V.add(p,[0,-.55,0]),V.add(p,[0,.55,0]),.06,c,5)}}
+function rail(g,x,y,z,l,axis='z',c=C.yellow,r=.06){let a=axis==='z'?[x,y,z-l/2]:[x-l/2,y,z],b=axis==='z'?[x,y,z+l/2]:[x+l/2,y,z];let n=Math.ceil(l/2.7);for(let h of [0,.55])for(let j=0;j<n;j++)g.beam(V.add(interpolate(a,b,j/n),[0,h,0]),V.add(interpolate(a,b,(j+1)/n),[0,h,0]),r,c,5);for(let i=0;i<=n;i++){let p=V.add(a,V.mul(V.sub(b,a),i/n));g.beam(V.add(p,[0,-.55,0]),V.add(p,[0,.55,0]),r,c,5)}}
 function hull(g,p,y,k){
  for(let i=0;i<p.length;i++){let a=p[i],b=p[(i+1)%p.length],u=[a[0],y,a[1]],v=[b[0],y,b[1]],w=[b[0]*.9,.2,b[1]*.95],q=[a[0]*.9,.2,a[1]*.95];
   const split=(t,delta=0)=>{let A=interpolate(q,u,t),B=interpolate(w,v,t),n=V.norm([A[0]+B[0],0,A[2]+B[2]]);return [V.add(A,V.mul(n,delta)),V.add(B,V.mul(n,delta))]};
@@ -156,12 +156,24 @@ function roomsFor(level){
  {side:1,z0:18.8,z1:21.48,door:20.1,name:'Paiol de materiais',kind:'store'}];
  return [-1,1].flatMap(side=>[0,1,2].map((n,i)=>({side,z0:7.52+i*4.653,z1:7.52+(i+1)*4.653,door:9.6+i*4.653,name:'Camarote da tripulação '+(side<0?'BB':'BE')+' '+(i+1),kind:'cabin'})));
 }
-function walkStair(i){let from=i%2===0?-3.25:3.25,to=-from;return {...BOX(-3.25,3.25,i%2?3.01:4.28,i%2?4.02:5.29),level:i,name:'Escada '+String(i).padStart(2,'0')+' → '+String(i+1).padStart(2,'0'),from,to,stair:true};}
+// Local Z increases towards the bow. The aft flights turn on the BE quarter.
+// These rectangles define both the physical steelwork and the walking surface.
+const bridgeOffset=-1.65;
+const aftFlights=[3.85,5.17,6.49];
+function walkStair(i){
+ const x=aftFlights[i],from=i===1?6:2.7,to=i===1?2.7:6;
+ return {...BOX(x-.55,x+.55,2.7,6),x,level:i,from,to,stair:true,
+  name:'Escada '+String(i).padStart(2,'0')+' → '+String(i+1).padStart(2,'0')};
+}
+const platforms=[
+ [[-3.25,3.25,2.7,7.52,'Entrada da casaria']],
+ [[-1.25,9.4,6,7.52,'Patamar da tripulação']],
+ [[-1.25,4.48,6.64,7.52,'Patamar dos oficiais'],[3.22,4.48,2.7,6.64,'Acesso aos oficiais'],[3.22,7.12,1.28,2.7,'Retorno da escada']],
+ [[5.86,9.1,6,7.5,'Chegada da escada BE'],[7.5,9.1,7.5,20.3,'Asa BE'],[-9.1,-7.5,7.5,20.3,'Asa BB'],[-9.1,9.1,20.3,21.94,'Passarela de vante']]
+];
 for(let i=0;i<walkLevels.length;i++){
- let y=walkLevels[i];
- if(i===0){area(i,-7.6,7.6,PSV.deckAft,2.83,'Convés de cargas');area(i,-7.6,-3.25,2.83,5.60,'Patamar BB');area(i,3.25,7.6,2.83,5.60,'Patamar BE');}
- area(i,i===1?-9.13:i===3?-8.82:-7.28,i===1?9.13:i===3?8.82:7.28,5.55,i===3?9.20:7.52,'Patamar de ré');
- for(let sign of [-1,1])area(i,sign<0?-4.66:3.25,sign<0?-3.25:4.66,2.84,5.62,'Patamar da escada');
+ if(i===0)area(i,-7.6,7.6,PSV.deckAft,2.7,'Convés de cargas');
+ for(const rect of platforms[i])area(i,...rect);
  if(i<3)area(i,-7.25,7.25,7.52,21.48,'Corredor interno');
  if(i<3){let door=1.0;for(let sign of [-1,1]){
    // Exterior and corridor walls; aft central doorway stays open.
@@ -174,15 +186,17 @@ for(let i=0;i<walkLevels.length;i++){
  area(i,-8.5,8.5,21.48,22.3,'Acesso à proa');area(i,-6.5,6.5,22.3,24.8,'Proa · Deck 01');area(i,-5.3,5.3,24.8,27.1,'Proa · Deck 01');area(i,-3.2,3.2,27.1,30.3,'Proa · Deck 01');area(i,-1.35,1.35,30.3,32.2,'Proa · Deck 01');
  }
  if(i===3){
-  area(i,-7.23,7.23,9.20,21.56,'Passadiço');area(i,7.23,8.82,9.20,13.05,'Acesso ao passadiço');
-  obstacleWalk(i,-7.48,7.48,9.19,9.40);obstacleWalk(i,-7.48,7.48,21.6,21.86);
-  obstacleWalk(i,-7.48,-7.26,9.2,21.6);obstacleWalk(i,7.23,7.58,9.2,11.37);obstacleWalk(i,7.23,7.58,13.02,21.6);
-  obstacleWalk(i,-6.99,6.99,9.44,11.84);obstacleWalk(i,-7.2,7.2,18.2,21.5);obstacleWalk(i,-7.2,-6.3,13.25,17.35);obstacleWalk(i,6.3,7.2,13.25,17.35);
-  obstacleWalk(i,-.78,.78,17.95,19.30);obstacleWalk(i,2.6,3.6,11.65,12.75);obstacleWalk(i,-3.6,-2.6,11.65,12.75);
+  area(i,-7.23,7.23,9.20+bridgeOffset,21.56+bridgeOffset,'Passadiço');
+  const block=(x0,x1,z0,z1)=>obstacleWalk(i,x0,x1,z0+bridgeOffset,z1+bridgeOffset);
+  block(-7.48,7.48,9.19,9.40);block(-7.48,7.48,21.6,21.86);
+  block(-7.48,-7.26,9.2,21.6);block(7.23,7.58,9.2,11.37);block(7.23,7.58,13.02,21.6);
+  area(i,7.22,7.51,11.37+bridgeOffset,13.02+bridgeOffset,'Porta BE');
+  block(-6.99,6.99,9.44,11.84);block(-7.2,7.2,18.2,21.5);block(-7.2,-6.3,13.25,17.35);block(6.3,7.2,13.25,17.35);
+  block(-.78,.78,17.95,19.30);block(2.6,3.6,11.65,12.75);block(-3.6,-2.6,11.65,12.75);
  }
  if(i<3)walkSurfaces.push(walkStair(i));
 }
-function walkDeckAt(x,z,oldY){const possible=walkSurfaces.filter(r=>within(r,x,z)).map(r=>({...r,y:r.stair?walkLevels[r.level]+(walkLevels[r.level+1]-walkLevels[r.level])*Math.max(0,Math.min(1,(x-r.from)/(r.to-r.from))):r.y})).filter(r=>Math.abs(r.y-oldY)<.32);possible.sort((a,b)=>Math.abs(a.y-oldY)-Math.abs(b.y-oldY));return possible[0]||null;}
+function walkDeckAt(x,z,oldY){const possible=walkSurfaces.filter(r=>within(r,x,z)).map(r=>({...r,y:r.stair?walkLevels[r.level]+(walkLevels[r.level+1]-walkLevels[r.level])*Math.max(0,Math.min(1,(z-r.from)/(r.to-r.from))):r.y})).filter(r=>Math.abs(r.y-oldY)<.32);possible.sort((a,b)=>Math.abs(a.y-oldY)-Math.abs(b.y-oldY));return possible[0]||null;}
 function walkCollision(surface,x,z,s){
  if(!surface)return true;
  if(walkBlocks.some(r=>r.level===surface.level&&within(r,x,z,-.19)))return true;
@@ -193,7 +207,7 @@ function walkCollision(surface,x,z,s){
  }
  return false;
 }
-function newWalker(level=0){level=Math.max(0,Math.min(3,level|0));return{x:0,z:level===3?15.2:level===1?8.35:level===0?2.65:8.85,y:walkLevels[level],yaw:level===0?Math.PI:0,pitch:-.04,level,place:walkNames[level]};}
+function newWalker(level=0){level=Math.max(0,Math.min(3,level|0));return{x:0,z:level===3?15.2+bridgeOffset:level===1?8.35:level===0?2.65:8.85,y:walkLevels[level],yaw:level===0?Math.PI:0,pitch:-.04,level,place:walkNames[level]};}
 function walkStep(p,forward,side,dt,s){
  let f=Math.hypot(forward,side);if(!f)return p;let dx=(Math.sin(p.yaw)*forward+Math.cos(p.yaw)*side)/Math.max(1,f),dz=(Math.cos(p.yaw)*forward-Math.sin(p.yaw)*side)/Math.max(1,f),total=Math.min(.15,dt)*2.05,n=Math.ceil(total/.065);
  for(let i=0;i<n;i++){let vx=dx*total/n,vz=dz*total/n;for(let [a,b] of [[vx,vz],[vx,0],[0,vz]]){
@@ -303,22 +317,53 @@ function accommodation(g){
  // Rebuild collision data only once (render geometry can be recreated after a GPU loss).
  const oldBlocks=walkBlocks.length,oldRooms=walkRooms.length,wall='#deded0',trim='#75887c',green='#347b60';
  for(let level=0;level<4;level++){
-  let y=walkLevels[level],w=level===1?9.4:level===3?8.92:7.52,end=level===3?9.20:7.52;
-  if(level>0){g.box(0,y-.115,(5.43+end)/2,w*2,.23,end-5.43,green);g.box(0,y-.20,(5.43+end)/2,w*2,.12,end-5.43,C.orange);}
-  for(let sg of [-1,1]){let x=sg*3.955;g.box(x,y-.09,4.23,1.41,.18,2.78,green);if(level>0){rail(g,x,y+.55,2.84,1.41,'x',C.yellow);rail(g,sg*4.67,y+.55,4.23,2.78,'z',C.yellow);}}
-  if(level>0){for(let sg of [-1,1])rail(g,sg*(w-.08),y+.55,(5.5+end)/2,end-5.5,'z',C.yellow);for(let sg of [-1,1])rail(g,sg*((w+4.66)/2),y+.55,5.45,w-4.66,'x',C.yellow);}
-  // Landings, treads and stringers share the exact walkStair coordinates.
-  if(level<3){let q=walkStair(level),dy=walkLevels[level+1]-y,n=13,dx=(q.to-q.from)/n,zz=(q.z0+q.z1)/2;
-   for(let i=0;i<n;i++){let x=q.from+(i+.5)*dx,h=y+(i+1)*dy/n;g.box(x,h-.055,zz,Math.abs(dx)+.01,.11,1.01,'#334d43');for(let j=0;j<8;j++)g.box(x,h+.009,zz-.445+j*.127,Math.abs(dx)-.018,.018,.052,'#6d8274');for(let j=0;j<7;j++)g.box(x+Math.sign(dx)*.19,h+.022,zz-.43+j*.14,.065,.021,.14,j%2?'#283833':C.yellow);}
-   for(let z of [q.z0-.09,q.z1+.09]){g.beam([q.from,y-.10,z],[q.to,y+dy-.10,z],.073,C.steel,5);g.beam([q.from,y+1.03,z],[q.to,y+dy+1.03,z],.049,'#e0d5b4',8);for(let i=0;i<=4;i++){let x=q.from+(q.to-q.from)*i/4,h=y+dy*i/4;g.beam([x,h,z],[x,h+1.03,z],.043,'#d5cbb1',7)}}
+  const y=walkLevels[level];
+  if(level>0)for(const [a,b,c,d] of platforms[level]){
+   g.box((a+b)/2,y-.10,(c+d)/2,b-a,.20,d-c,green);
+   g.box((a+b)/2,y-.21,(c+d)/2,b-a,.05,d-c,C.orange);
+  }
+  const across=(a,b,z)=>rail(g,(a+b)/2,y+.55,z,b-a,'x',C.yellow,.026);
+  const along=(x,a,b)=>rail(g,x,y+.55,(a+b)/2,b-a,'z',C.yellow,.026);
+  if(level===1){
+   across(-1.25,3.22,6);across(5.8,9.4,6);along(-1.25,6,7.52);along(9.4,6,7.52);
+   across(-9.36,-7.53,7.38);
+  }
+  if(level===2){
+   across(-1.25,3.22,6.64);along(-1.25,6.64,7.52);along(3.22,1.28,6.64);along(4.48,2.7,7.52);
+   across(3.22,7.12,1.28);along(7.12,1.28,2.7);
+   for(const x of [3.22,5.03]){
+    g.beam([x,3.26,1.32],[x,y-.19,1.32],.075,'#d6c99d',7);
+    if(!builtWalkPlan)obstacleWalk(0,x-.08,x+.08,1.24,1.4);
+   }
+  }
+  if(level<3){
+   const q=walkStair(level),dy=walkLevels[level+1]-y,n=13,dz=(q.to-q.from)/n;
+   for(let j=0;j<n;j++){
+    const z=q.from+(j+.5)*dz,h=y+(j+1)*dy/n;
+    g.box(q.x,h-.055,z,1.1,.11,Math.abs(dz)+.01,'#334d43');
+    for(let k=0;k<8;k++)g.box(q.x-.46+k*.131,h+.009,z,.057,.018,Math.abs(dz)-.018,'#6d8274');
+    for(let k=0;k<7;k++)g.box(q.x-.465+k*.155,h+.022,z-Math.sign(dz)*.094,.155,.021,.065,k%2?'#283833':C.yellow);
+   }
+   for(const x of [q.x0-.07,q.x1+.07]){
+    for(const [height,r,c] of [[-.06,.082,C.steel],[.55,.026,'#ccc29e'],[1.03,.043,'#f0cd5c']])
+     g.beam([x,y+height,q.from],[x,y+dy+height,q.to],r,c,7);
+    for(let j=0;j<=4;j++){const z=q.from+(q.to-q.from)*j/4,h=y+dy*j/4;g.beam([x,h-.06,z],[x,h+1.03,z],.035,'#d5cbb1',7)}
+   }
   }
   if(level===3){
-   g.box(8.05,y-.12,11.12,1.6,.24,4.1,green);rail(g,8.87,y+.55,11.12,4.1,'z',C.yellow);rail(g,8.05,y+.55,13.12,1.6,'x',C.yellow);
-   let bridge=bridgeCabin();g.append(bridge);continue;
+   // Only a stair landing abaft the starboard wing. No transverse aft gallery.
+   across(7.12,9.1,6);along(5.86,6,7.5);along(9.1,6,21.94);
+   across(-9.1,-7.5,7.5);along(-9.1,7.5,21.94);across(-9.1,9.1,21.94);
+   for(const side of [-1,1]){
+    flatRect(g,side*8.86,y+.008,14.73,.06,13.92,C.yellow);
+    for(let z=8;z<21;z+=2.6)g.beam([side*7.47,y-.89,z],[side*9,y-.2,z],.069,'#927e60',6);
+   }
+   flatRect(g,0,y+.008,21.72,17.76,.06,C.yellow);
+   g.append(bridgeCabin());continue;
   }
   // Real walls rather than opaque solid blocks; both camera and player can enter.
   g.box(0,y-.10,14.50,15,.20,14.0,level===0?'#738781':'#82958b');
-  g.box(0,y+2.38,14.5,15,.17,14,wall);
+  g.box(0,y+(level===2?2.33:2.38),14.5,15,level===2?.14:.17,14,wall);
   for(let sg of [-1,1]){
    let x=sg*7.44;g.box(x,y+1.18,14.50,.13,2.36,14,wall);
    const cream='#d6c99d';g.box(sg*7.52,y+1.18,14.50,.045,2.33,14,cream);g.box(sg*7.56,y+2.31,14.50,.12,.13,14.1,'#aa9b7b');
@@ -522,7 +567,7 @@ function ship(){let g=new Geo();hull(g,Offshore.playerHull,3.24,'#bd492a');cargo
  // Mast and exhaust structures atop the deck 03 roof.
  const top=walkLevels[3]+3.05;
  outfitting(g,top);
- for(let sg of [-1,1]){g.box(sg*5.6,top+1.12,15.3,2.1,2.24,2.6,C.orange);g.box(sg*5.6,top+2.27,15.3,2.18,.22,2.7,C.dark);rail(g,sg*7.3,top+.55,15.6,11.5);}
+ for(let sg of [-1,1]){g.box(sg*5.6,top+1.12,15.3,2.1,2.24,2.6,C.orange);g.box(sg*5.6,top+2.27,15.3,2.18,.22,2.7,C.dark);rail(g,sg*7.3,top+.55,15.6+bridgeOffset,11.5);}
  // Tapered communications mast with braced platforms and radar arrays.
  g.box(0,top+.16,15.4,2.2,.30,2.4,'#cbbf98');for(let side of [-1,1]){
   for(let z of [-.65,.65])g.beam([side*.78,top+.25,15.4+z],[side*.27,top+5.5,15.4+z*.4],.12,'#59646a',8);
@@ -839,9 +884,10 @@ function semiPlatform(){
  g.box(0,9,0,34,2.2,8,'#ab4c35');return g;
 }
 function worldObjects(){let models={fpso:fpso(),fixed:platform(),semi:semiPlatform(),tlp:platform()};return [...acuObjects(),...Offshore.allUnits.map(u=>({geo:models[u.type]||models.fixed,x:u.x,z:u.z,range:12000}))]}
-function bridgeCamera(s,aft,yaw,pitch){
- let local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z],z=aft?10.2:20.4,y=walkLevels[3]+1.72,dy=Math.sin(pitch)*45,f=Math.cos(pitch)*45;
- let a=yaw+(aft?Math.PI:0);return {eye:local(0,y,z),look:local(Math.sin(a)*f,y+dy,z+Math.cos(a)*f)}
+const bridgePosts=[-7.45,-5,-2.35,2.35,5,7.45];
+function bridgeCamera(s,aft,yaw,pitch,wing=0){
+ let local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z],x=wing*8.91,z=(wing?15.2:aft?9.57:21.01)+bridgeOffset,y=walkLevels[3]+1.72,dy=Math.sin(pitch)*45,f=Math.cos(pitch)*45;
+ let a=yaw+(wing?wing*Math.PI/2:aft?Math.PI:0);return {eye:local(x,y,z),look:local(x+Math.sin(a)*f,y+dy,z+Math.cos(a)*f)}
 }
 // A screen-space neon marker is projected from the actual structure's world position.
 // No arrow is attached to a temporary waypoint, which is shown only on the chart.
@@ -863,11 +909,11 @@ function projectTarget(mark,eye,look,width,height){
 
 /* Interior independently modeled for a forward-facing PSV bridge. */
 function bridgeY(y){return walkLevels[3]+(y-8.82)*.72}
-function shiftBridge(g){for(let i=0;i<g.d.length;i+=9){g.d[i+1]=bridgeY(g.d[i+1]);let n=V.norm([g.d[i+3],g.d[i+4]/.72,g.d[i+5]]);g.d[i+3]=n[0];g.d[i+4]=n[1];g.d[i+5]=n[2]}return g;}
+function shiftBridge(g){for(let i=0;i<g.d.length;i+=9){g.d[i+1]=bridgeY(g.d[i+1]);g.d[i+2]+=bridgeOffset;let n=V.norm([g.d[i+3],g.d[i+4]/.72,g.d[i+5]]);g.d[i+3]=n[0];g.d[i+4]=n[1];g.d[i+5]=n[2]}return g;}
 function bridgeCabin(){
  let g=new Geo(),wall='#5e737b',trim='#20333d',deck='#4c6068',console='#253f4c',screen='#102c35',glass='#a4c1c4',light='#d4e2e0';
  // Tiled floor/ceiling prevent broad surfaces from sorting over the instrument panels in CPU mode.
- for(let x=-7.5;x<7.5;x+=1.5)for(let z=9.15;z<22;z+=1.3){
+ for(let x=-7.5;x<7.5;x+=1.5)for(let z=9.15;z<21.9;z+=1.3){
   g.quad([x,8.82,z],[x,8.82,z+1.3],[x+1.5,8.82,z+1.3],[x+1.5,8.82,z],deck);
   g.quad([x,13.05,z],[x+1.5,13.05,z],[x+1.5,13.05,z+1.3],[x,13.05,z+1.3],'#b5c2c4');
  }
@@ -875,7 +921,7 @@ function bridgeCabin(){
  g.box(0,13.10,15.5,15.65,.26,13.4,'#d4c9a5');
  g.box(0,12.89,22.03,15.45,.24,.52,'#c5b88e');g.box(0,12.89,9.0,15.45,.24,.52,'#c5b88e');
  for(let side of [-1,1]){g.box(side*7.68,12.85,15.5,.32,.26,13.0,'#d5c9a3');g.box(side*7.60,9.40,15.5,.15,.15,12.6,'#ac9c7e');}g.box(0,12.87,21.8,15.2,.30,.28,wall);g.box(0,9.25,9.2,15.2,1.1,.3,wall);
- for(let x of [-7.45,-5.0,-2.5,0,2.5,5.0,7.45])g.beam([x,9.22,21.72],[x*.97,12.72,21.18],.085,trim,4);
+ for(let x of bridgePosts)g.beam([x,9.22,21.72],[x*.97,12.72,21.18],.085,trim,4);
  for(let side of [-1,1]){if(side<0)g.box(side*7.45,9.05,15.65,.27,.65,12.4,wall);else{g.box(7.45,9.05,10.28,.27,.65,2.17,wall);g.box(7.45,9.05,17.40,.27,.65,8.74,wall);g.box(7.45,12.12,12.18,.27,.34,1.65,wall)}g.box(side*7.45,12.86,15.65,.27,.3,12.4,wall);for(let z of (side>0?[9.5,11.37,13.03,15,17.8,20.6]:[9.5,12.2,15,17.8,20.6]))g.box(side*7.45,11.05,z,.19,3.55,.17,trim);}
  // Bridge ergonomics: dark consoles with sloped faces and functional-looking screens.
  g.box(0,9.0,20.1,14.3,.58,1.4,console);
@@ -890,7 +936,7 @@ function bridgeCabin(){
  }
  // Original aft station: window posts, two DP/ship-handling consoles and dedicated controls.
  g.box(0,12.87,9.35,15.2,.30,.28,wall);
- for(let x of [-7.45,-5,-2.5,0,2.5,5,7.45])g.beam([x,9.75,9.32],[x*.97,12.72,9.60],.075,trim,4);
+ for(let x of bridgePosts)g.beam([x,9.75,9.32],[x*.97,12.72,9.60],.075,trim,4);
  g.box(0,9.05,10.20,13.8,.62,1.55,console);
  for(let x of [-4.8,-1.65,1.65,4.8]){
   g.box(x,9.46,10.62,2.62,.34,1.44,trim);g.box(x,9.98,10.09,1.82,.92,.23,trim);g.box(x,9.98,10.225,1.62,.73,.025,screen);
@@ -930,7 +976,7 @@ function bridgeGlazing(){
    let u=interpolate(a,d,.76),v=interpolate(b,c,.76),U=interpolate(a,d,.81),Vv=interpolate(b,c,.81);
    let n=V.norm(V.cross(V.sub(b,a),V.sub(d,a)));let q=[(a[0]+b[0]+c[0]+d[0])/4,0,(a[2]+b[2]+c[2]+d[2])/4-15.5];if(V.dot(q,n)<0)n=V.mul(n,-1);let f=p=>V.add(p,V.mul(n,.012));g.quad(f(u),f(v),f(Vv),f(U),'#6b8790');
  };
- let posts=[-7.45,-5,-2.5,0,2.5,5,7.45];
+ let posts=bridgePosts;
  for(let j=1;j<posts.length;j++){let a=posts[j-1]+.11,b=posts[j]-.11;
    window([a,9.30,21.74],[b,9.30,21.74],[b*.97,12.67,21.20],[a*.97,12.67,21.20],j);
    window([b,9.79,9.29],[a,9.79,9.29],[a*.97,12.67,9.57],[b*.97,12.67,9.57],j+1);
@@ -946,7 +992,7 @@ function exteriorGlazing(s,eye,cam){
  if(cam===1||cam===6)return false;
  if(cam!==10)return true;
  let dx=eye[0]-s.x,dz=eye[2]-s.z,x=dx*Math.cos(s.h)-dz*Math.sin(s.h),z=dx*Math.sin(s.h)+dz*Math.cos(s.h);
- return !(Math.abs(x)<7.48&&z>9.25&&z<21.85&&eye[1]>walkLevels[3]&&eye[1]<walkLevels[3]+3.5);
+ return !(Math.abs(x)<7.48&&z>9.25+bridgeOffset&&z<21.85+bridgeOffset&&eye[1]>walkLevels[3]&&eye[1]<walkLevels[3]+3.5);
 }
 function bridgeInterior(){return ship()}
 

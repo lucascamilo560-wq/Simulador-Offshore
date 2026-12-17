@@ -139,7 +139,15 @@ console.log('PASS — Deck 1, moitão 3D, câmeras laterais rotativas, luz local
 const walk87=vm.runInContext(`(()=>{
  let p=newWalker(0),q=Offshore.fresh();q.cargo=q.cargo.map(()=>1);let seen=[];
  function go(x,z){let d=Math.hypot(x-p.x,z-p.z);for(let i=0;i<Math.ceil(d/(.15*2.05))+2;i++){let n=Math.hypot(x-p.x,z-p.z);if(n<.025)break;p.yaw=Math.atan2(x-p.x,z-p.z);walkStep(p,1,0,Math.min(.15,n/2.05),q)}if(Math.hypot(x-p.x,z-p.z)>.12)throw Error('Walk blocked '+x+','+z+' at '+p.x+','+p.z);seen.push(p.level)}
- [[-3.95,2.65],[-3.95,3.7],[-3.95,4.76],[3.95,4.76],[3.95,5.85],[0,5.85],[0,9.1],[0,9.6],[-2.5,9.6],[0,9.6],[0,5.85],[3.95,5.85],[3.95,3.51],[-3.95,3.51],[-3.95,5.85],[-3.95,4.76],[3.95,4.76],[3.95,5.85],[3.95,6.6],[8,6.6],[8,12.18],[5.7,12.18]].forEach(v=>go(...v));return {seen,p}
+ const stairs=[[3.85,2.65],[3.85,6.7],[0,6.7],[0,9.6],[-2.5,9.6],[0,9.6],[0,6.7],[5.17,6.7],[5.17,2],
+  [3.85,2],[3.85,7.04],[0,7.04],[0,9],[0,7.04],[3.85,7.04],[3.85,2],[6.49,2],[6.49,6.7],[8.3,6.7],[8.3,10.6],[5.7,10.6]];
+ stairs.forEach(v=>go(...v));
+ const bridge={...p};
+ [[8.3,10.6],[8.3,21.1],[-8.3,21.1],[-8.3,8.4],[-8.3,21.1],[8.3,21.1],[8.3,10.6]].forEach(v=>go(...v));
+ stairs.reverse().forEach(v=>go(...v));go(0,2.65);
+ if(p.level!==0||Math.abs(p.y-walkLevels[0])>.01)throw Error('Descida incompleta');
+ for(let z=1;z<7.5;z+=.1)if(walkDeckAt(0,z,walkLevels[3]))throw Error('Passarela indevida a ré');
+ return {seen,p:bridge}
 })()`,c);assert.equal(walk87.p.level,3);assert.ok([0,1,2,3].every(n=>walk87.seen.includes(n)));console.log('PASS — circulação caminhável: três lances, camarote e passadiço');
 // New Deck 01 links the crew accommodation, open crane area and raised bow.
 const bow88=vm.runInContext(`(()=>{
@@ -198,3 +206,35 @@ const marine091=vm.runInContext(`(()=>{
 assert.ok(marine091.shadow>120&&marine091.empty===0&&marine091.loaded>120&&marine091.removed===0,JSON.stringify(marine091));
 assert.ok(marine091.demo&&marine091.fit&&marine091.restore&&marine091.dynamic&&marine091.cache&&marine091.rain,JSON.stringify(marine091));
 console.log('PASS — ondas, rajadas, chuva 3D, sombras de estiva, enquadramento móvel e retomada da campanha');
+
+// Regression for the aft bridge view. Keep each bay centre clear of the ship structure.
+const sightLines=vm.runInContext(`(()=>{
+ const s={...Offshore.fresh(),x:0,z:0,h:0},eye=bridgeCamera(s,true,0,-.42).eye;
+ // Segment-triangle intersection on the real opaque model, without cargo.
+ const data=ship().d,blocked=[];
+ for(let bay=1;bay<=PSV.bays;bay++){
+  const ray=V.sub([0,3.35,PSV.bayFirst-(bay-1)*PSV.bayPitch],eye);
+  for(let i=0;i<data.length;i+=27){
+   if(Math.min(data[i],data[i+9],data[i+18])>0||Math.max(data[i],data[i+9],data[i+18])<0)continue;
+   const a=data.slice(i,i+3),e=V.sub(data.slice(i+9,i+12),a),f=V.sub(data.slice(i+18,i+21),a);
+   const p=V.cross(ray,f),det=V.dot(e,p);
+   if(Math.abs(det)<1e-7)continue;
+   const v=V.sub(eye,a),q=V.cross(v,e),u=V.dot(v,p)/det,w=V.dot(ray,q)/det,t=V.dot(f,q)/det;
+   if(u>=0&&w>=0&&u+w<=1&&t>0&&t<1){blocked.push([bay,V.add(eye,V.mul(ray,t))]);break}
+  }
+ }
+ return blocked;
+})()
+`,c);
+assert.equal(sightLines.length,0,JSON.stringify(sightLines));
+vm.runInContext('switchCamera(6)',c);
+for(const side of [-1,1]){
+ const button=side<0?nodes.wingBB:nodes.wingBE;
+ button.onclick();
+ assert.equal(vm.runInContext('wing',c),side);
+ assert.equal(vm.runInContext('(()=>{let v=bridgeCamera({x:0,z:0,h:0},true,0,-.65,wing);return walkDeckAt(v.eye[0],v.eye[2],walkLevels[3])?.level})()',c),3);
+ nodes.bridgeSwitch.onclick();
+ assert.equal(vm.runInContext('wing',c),0);
+ assert.equal(nodes.camera.textContent,'◉ Ré');
+}
+console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à estação de ré');
