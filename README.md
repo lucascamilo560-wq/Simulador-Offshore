@@ -152,3 +152,4 @@ A derrota sugerida verifica segmentos contra o casco e os polígonos costeiros d
 - Nenhuma mudança na física da navegação, na campanha, nos manifestos variáveis ou na lógica de DP nesta revisão.
 
 - 0.8.8a: câmera de inspeção da salvatagem afastada da lança, para enquadrar o bote e o turco sem cruzar a malha.
+- 0.8.8b: lança de bombordo voltada para fora da casaria, com a ponta e o gato afastados do patamar superior.

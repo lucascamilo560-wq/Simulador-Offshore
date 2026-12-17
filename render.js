@@ -421,9 +421,9 @@ function sidePassages(g){
   }
  }
  // Small deck-service davit, winch, hydraulic piston, wire and covered rescue craft.
- let a=[-8.97,6.65,11.55],b=[-8.82,9.65,6.85],f=[-8.82,9.03,6.85],yellow='#ceab4d';
+ let a=[-8.97,6.65,11.55],b=[-12.10,9.30,6.85],f=[-12.10,8.76,6.85],yellow='#ceab4d';
  g.cyl(-8.97,5.98,11.55,.26,1.32,yellow,12);g.cyl(-8.97,5.42,11.55,.42,.20,'#b39a55',12);
- g.beam(a,b,.22,yellow,4);g.box(-8.70,6.93,11.50,.42,.58,.39,'#c5cfcd');g.box(-8.46,6.93,11.50,.075,.18,.23,'#53615a');g.beam([-8.97,6.04,11.55],[-8.91,7.75,9.8],.115,'#aa9048',10);g.beam([-8.91,7.75,9.8],[-8.88,8.42,8.79],.06,'#a8b6b1',10);
+ g.beam(a,b,.22,yellow,4);g.box(-8.70,6.93,11.50,.42,.58,.39,'#c5cfcd');g.box(-8.46,6.93,11.50,.075,.18,.23,'#53615a');g.beam([-8.97,6.04,11.55],[-10.17,7.48,9.8],.115,'#aa9048',10);g.beam([-10.17,7.48,9.8],[-10.91,8.17,8.63],.06,'#a8b6b1',10);
  g.beam([-9.28,6.78,11.35],[-8.65,6.78,11.35],.25,'#83745a',12);
  for(let j=0;j<8;j++)g.beam([-9.23+j*.075,6.78,11.35],[-9.19+j*.075,6.78,11.35],.256,'#5a5c50',12);
  g.beam([-8.97,7.07,11.4],b,.026,'#494b46');g.beam(b,f,.026,'#53554e');drawHook(g,f,.63);
@@ -468,7 +468,7 @@ function sideCamera(s,side,yaw=Math.PI,pitch=-.10){
 }
 function davitCamera(s,yaw=.67,pitch=-.08){
  // Inspection viewpoint off the port quarter, clear of the stowed hook and boat.
- let x=-14.3,y=walkLevels[1]+2.55,z=2.4,local=(a,b,c)=>[s.x+Math.cos(s.h)*a+Math.sin(s.h)*c,b,s.z-Math.sin(s.h)*a+Math.cos(s.h)*c];
+ let x=-15.7,y=walkLevels[1]+2.75,z=1.0,local=(a,b,c)=>[s.x+Math.cos(s.h)*a+Math.sin(s.h)*c,b,s.z-Math.sin(s.h)*a+Math.cos(s.h)*c];
  return {eye:local(x,y,z),look:local(x+Math.sin(yaw)*Math.cos(pitch)*20,y+Math.sin(pitch)*20,z+Math.cos(yaw)*Math.cos(pitch)*20)};
 }
 function drawHook(g,hook,scale=1){
