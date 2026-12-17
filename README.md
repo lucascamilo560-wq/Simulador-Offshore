@@ -124,3 +124,11 @@ A derrota sugerida verifica segmentos contra o casco e os polígonos costeiros d
 - Materiais procedurais WebGL com grão, desgaste e reflexo; superfície de mar visual com alturas de onda, cristas e espuma. Iluminação do convés à noite também no modo de software.
 - Qualidade automática, econômica, equilibrada ou alta; configuração local independente do progresso e da física. A cena de inspeção : `?conves=1` ou `?conves=1&noite=1`. É um modelo original estilizado, não uma réplica exata ou treinamento homologado.
 - Correção 0.8.5b: renderizador de software com buffer de profundidade por pixel, evitando que grandes triângulos do casco ou dos guarda-corpos cubram as cargas e o piso. Resolução interna limitada conforme qualidade escolhida.
+
+### Alpha 0.8.6 — Deck 2, salvatagem e acessórios
+
+- Corredores laterais 3D: piso verde antiderrapante com linhas e setas, soleiras, portas estanques com sinalização, guarda-corpos, reforços da borda, tubulação e tomada de incêndio, cabo enrolado e escada de acesso.
+- Estação de salvatagem visual com balsa cilíndrica, berço, cintas e um pequeno turco com lança, guincho, pistão, cabo, moitão e bote coberto por malha com dobras.
+- Novo modelo de moitão/gato também usado nos içamentos de carga, com polia, eixo, destorcedor e trava; mantém a conexão previamente usada na animação.
+- Projetores localizados no Deck 2 e reflexo no aço pintado no WebGL; luz local também na renderização por software.
+- Câmeras novas `Corredor BB`, `Corredor BE` e `Salvatagem`, todas com visão 360° arrastável. Treino visual sem afetar a viagem: `?lateral=1&noite=1`, `?lateral=2&noite=1`, `?lateral=3&noite=1`. Retire `noite=1` para a luz do dia. Equipamentos são cenográficos, não um procedimento de salvatagem homologado.

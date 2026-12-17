@@ -117,3 +117,20 @@ const zTest=vm.runInContext(`(()=>{
  let ok=rasterFaces({quality:'economy'},{drawImage(){}},16,16,f),i=(3*16+3)*4;
  document.createElement=saved;return ok&&output[i]===12&&output[i+1]===240&&output[i+3]===255
 })()`,c);assert.ok(zTest);console.log('PASS — profundidade por pixel: triângulo distante não encobre triângulo próximo');
+// New upper-deck inspection views share the actual vessel pose; no change to campaign/physics.
+const g086=vm.runInContext(`(()=>{
+ let s=Offshore.fresh(),side=new Geo(),hook=new Geo();sidePassages(side);drawHook(hook,[0,0,0]);s.x=1000;s.z=2000;s.h=Math.PI/2;
+ let bb=sideCamera(s,-1),be=sideCamera(s,1),d=davitCamera(s),turned=sideCamera(s,1,Math.PI+2*Math.PI,-.10);
+ let lit=deckIllumination(s,1017.5,6.2,1991.6,0),day=deckIllumination(s,1017.5,6.2,1991.6,1);
+ return {ok:[side,hook,ship()].every(g=>g.d.length>0&&g.d.every(Number.isFinite)),bb,be,d,turned,lit,day}
+})()`,c);
+assert.ok(g086.ok&&g086.lit>.3&&g086.day===0);
+assert.ok(g086.bb.eye[2]>2000&&g086.be.eye[2]<2000&&g086.d.eye[2]>2000);
+assert.ok(g086.turned.look.every((v,i)=>Math.abs(v-g086.be.look[i])<1e-7));
+vm.runInContext("campaign=null;s=Offshore.fresh();s.xp=91;inspectDeck(true,8)",c);
+assert.equal(nodes.camera.textContent,'◉ Corredor BE');
+assert.equal(vm.runInContext("campaign.xp",c),91);
+vm.runInContext("switchCamera(9)",c);
+assert.equal(nodes.camera.textContent,'◉ Salvatagem');
+assert.equal(vm.runInContext("lighting(s).day",c),0);
+console.log('PASS — Deck 2, moitão 3D, câmeras laterais rotativas, luz localizada e campanha preservada');
