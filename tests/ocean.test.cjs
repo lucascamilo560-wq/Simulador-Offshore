@@ -1,7 +1,7 @@
 // Reproduce a mobile WebGL implementation that validates every enabled array on draw.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const c=vm.createContext({console,devicePixelRatio:2});
-for(const name of ['acu-map','anp-units','core','render'])
+for(const name of ['acu-map','macae-map','anp-units','core','render'])
  vm.runInContext(fs.readFileSync(name+'.js','utf8'),c,{filename:name+'.js'});
 const {S,Render,externalCamera,deckCamera}=vm.runInContext('({S:Offshore,Render,externalCamera,deckCamera})',c);
 const enabled=new Set(),attributes=new Map();
@@ -66,6 +66,18 @@ for(const sky of ['calmo','chuva','variavel','temporal']){
 }
 // A changed manifest replaces the lashing buffer while the ship is underway.
 s.stowage.pop();draw();draw();
+const trip=S.newVoyage({},()=>.2);
+for(const index of [0,1,2,5,6]){
+ trip.voyage.index=index;trip.moored=index>=5;
+ if(trip.moored){Object.assign(trip,S.ports.port);trip.h=S.dockHeading}
+ const anim=S.pendingLift(trip).anim;
+ assert.ok(anim);anim.start=40+index*24;
+ for(const elapsed of [1,12,21]){
+  const {eye,look}=externalCamera(trip,1,.35,86,1);
+  r.frame(trip,eye,look,anim.start+elapsed,anim,0);
+  assert.equal(backgrounds,++frames);
+ }
+}
 gl.getError=()=>0x502;
-assert.throws(()=>r.frame(s,[s.x,18,s.z-90],[s.x,4,s.z],40,null,0),/WebGL/);
+assert.throws(()=>r.frame(s,[s.x,18,s.z-90],[s.x,4,s.z],220,null,0),/WebGL/);
 console.log('PASS — '+backgrounds+' frames, '+Math.round(s.z-start)+' m, 4 weather modes, deck and external cameras, '+buffers+' buffers allocated');

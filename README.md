@@ -168,3 +168,20 @@ A derrota sugerida verifica segmentos contra o casco e os polígonos costeiros d
 - Água, nuvens e sombras são geradas localmente. O modelo de iluminação aproxima reflexos, sombras da carga e superfície molhada. O modo por software usa uma versão simplificada dos efeitos.
 - **PSV em navegação · entardecer** inicia um treino independente a 65% avante com carga variável. Toque em **Controles** para manobrar. Use **Voltar à viagem** para retomar a campanha. A câmera de convés fica à ré da escada.
 - Atalhos de inspeção em navegador e no HTML offline — `?paisagem=1`, `?paisagem=1&clima=temporal`, `?conves=1&noite=1&clima=chuva`.
+
+### Alpha 0.9.7 — campanha do Açu e cenário de Macaé
+
+Abra **☰ → Campanha → Começar no F11** ou use `?campanha=1`. No passadiço do celular, expanda **Missão** para acessar o objetivo e a ação. O piloto mantém a proa selecionada. A derrota da carta não executa curvas nem para o PSV.
+
+1. Receba a lancha no F11, acompanhe a rendição, ice os bags de rancho e manutenção e retire os resíduos.
+2. Suspenda, atraque no T2, desembarque o backload, receba o offload, chame o Açu VTS, desamarre e passe pelos molhes.
+3. Use o VHF para a deriva, autorização e DP. Entregue o manifesto e receba as cargas de retorno. A campanha varia entre P-25, P-31, FPSO Forte e P-54, evitando repetir a unidade e o mesmo manifesto na viagem seguinte.
+4. Confirme a chamada do apoio, regresse ao T2 e descarregue o backload.
+5. Escolha F2, Alfa ou Delta. Chegue à área, reduza a velocidade, prepare o ferro e largue. O cenário de Macaé também pode ser aberto em treino independente por `?macae=1`.
+6. Inicie o exercício separado em mar aberto. O jogo avalia a guinada a boreste, a passagem por bombordo e a distância dos três contatos. O exercício pode ser repetido.
+
+A campanha tem salvamento local próprio neste navegador. A viagem clássica com diesel permanece acessível pelo mesmo menu ou por `?campanha=0`. Em uma recarga, içamentos interrompidos voltam à origem, cabos em manobra voltam à condição anterior e um teste de deriva incompleto precisa ser repetido. Os treinos não substituem o progresso salvo.
+
+A carta é uma representação para jogo. Veja [fontes, áreas e limitações](data/ANCHORAGES.md) e [créditos da base geográfica](data/ACU-LICENSE.md). Não há conexão com VTS, AIS ou rádio real.
+
+Para reconstruir o arquivo único, execute `node tools/build-offline.cjs`. Para validar o cenário e as regressões, execute `node tests/voyage.test.cjs`, `node tests/core.test.js`, `node tests/ui.test.cjs` e `node tests/ocean.test.cjs`.

@@ -130,7 +130,7 @@ function cargoLashings(s,skip=-1){
  }}
  return g;
 }
-function stowageGeo(s){let g=new Geo();for(let c of s.stowage){let p;if(c.type==='container'||c.type==='reefer')p=cargoContainer(c.type==='reefer'?'#c2c0ac':['#b84a32','#526d71','#587849'][Number(c.id.slice(1))%3],c.type==='reefer');else if(c.type==='pipes')p=pipes();else if(c.type==='tree')p=tree();else{p=new Geo();p.box(0,.15,0,c.w-.18,.3,c.l-.18,'#566568');for(let x of [-1,1])for(let z of [-1,1])p.beam([x*(c.w/2-.15),.28,z*(c.l/2-.15)],[x*(c.w/2-.15),1.45,z*(c.l/2-.15)],.065,C.yellow);for(let y of [.48,1.4]){for(let x of [-1,1])p.beam([x*(c.w/2-.15),y,-c.l/2+.15],[x*(c.w/2-.15),y,c.l/2-.15],.055,C.yellow);for(let z of [-1,1])p.beam([-c.w/2+.15,y,z*(c.l/2-.15)],[c.w/2-.15,y,z*(c.l/2-.15)],.055,C.yellow)}p.box(0,.68,0,c.w*.68,.72,c.l*.7,c.type==='basket'?'#986449':'#536c70')}
+function stowageGeo(s,anim){let g=new Geo();for(let c of s.stowage){if(c.id===anim?.item?.id)continue;let p;if(c.type==='container'||c.type==='reefer')p=cargoContainer(c.type==='reefer'?'#c2c0ac':['#b84a32','#526d71','#587849'][Number(c.id.slice(1))%3],c.type==='reefer');else if(c.type==='pipes')p=pipes();else if(c.type==='tree')p=tree();else{p=new Geo();p.box(0,.15,0,c.w-.18,.3,c.l-.18,'#566568');for(let x of [-1,1])for(let z of [-1,1])p.beam([x*(c.w/2-.15),.28,z*(c.l/2-.15)],[x*(c.w/2-.15),1.45,z*(c.l/2-.15)],.065,C.yellow);for(let y of [.48,1.4]){for(let x of [-1,1])p.beam([x*(c.w/2-.15),y,-c.l/2+.15],[x*(c.w/2-.15),y,c.l/2-.15],.055,C.yellow);for(let z of [-1,1])p.beam([-c.w/2+.15,y,z*(c.l/2-.15)],[c.w/2-.15,y,z*(c.l/2-.15)],.055,C.yellow)}p.box(0,.68,0,c.w*.68,.72,c.l*.7,c.type==='basket'?'#986449':'#536c70')}
  g.append(p,c.x,3.30,c.z);let side=Math.sign(c.x);for(let end of [-1,1])g.beam([c.x+side*c.w*.35,4.25,c.z+end*c.l*.35],[c.x+side*c.w*.49,3.33,c.z+end*c.l*.48],.027,'#b9a371',5)}
  return g}
 function stowKey(s){return s.stowage?'S:'+s.stowage.map(c=>[c.id,c.type,c.x,c.z].join(',')).join(';'):s.cargo.join('')}
@@ -591,9 +591,9 @@ const moved=(id,p)=>{let o=Offshore.worldOffset(id);return [p[0]+o.x,p[1],p[2]+o
 const portXYZ=(x,y,z)=>{let q=Offshore.dockLocal(x+70,z-100);return[q.x,y,q.z]};
 const craneBases={port:portXYZ(-92,4,90)};
 for(let id of ['a','b','c','d'])for(let side of ['leste','oeste'])for(let crane of ['vante','ré']){let c=Offshore.unitCenter(id),sign=side==='leste'?1:-1;craneBases[id+'-'+side+'-'+crane]=[c.x+sign*18,Offshore.isFPSO(id)?27:35,c.z+(crane==='vante'?1:-1)*(Offshore.isFPSO(id)?40:16)]}
-function craneKey(anim){return anim.load?'port':anim.unit+'-'+(anim.side||'oeste')+'-'+(anim.crane||'vante')}
+function craneKey(anim){if(anim.unit==='interno'||anim.unit==='port')return anim.unit;return anim.load&&!anim.voyage?'port':anim.unit+'-'+(anim.side||'oeste')+'-'+(anim.crane||'vante')}
 function shoreCargo(i,unit,s){if(unit==='port')return portXYZ(-101-i%2*5,3.8,85+Math.floor(i/2)*8);let u=Offshore.unitCenter(unit),plan=s.approachPlans?.[unit],side=plan?.unitSide==='leste'?1:-1,z=plan?plan.z:u.z;
- return [u.x+side*(unit==='b'?17.8:13),unit==='b'?18.3:34.6,z+(i%3-1)*7]}
+ return [u.x+side*(Offshore.isFPSO(unit)?17.8:13),Offshore.isFPSO(unit)?18.3:34.6,z+(i%3-1)*7]}
 function deckCamera(s,yaw,pitch){let local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z],eye=local(0,5.08,2.72);return{eye,look:local(Math.sin(yaw)*Math.cos(pitch)*45,5.08+Math.sin(pitch)*45,2.72+Math.cos(yaw)*Math.cos(pitch)*45)}}
 const LIFT_DURATION=22;
 const liftPhase=p=>p<.16?'Descendo o gato':p<.32?'Marinheiro engatando as lingadas':p<.48?'Içando a carga':p<.72?'Girando o guindaste':p<.86?'Baixando a carga':p<.94?'Desengatando o gato':'Recolhendo o gato';
@@ -670,17 +670,64 @@ function mooringGeo(s,t,local){
  });
  return g;
 }
+// Crew launch and shipboard transfers are modelled in the PSV frame.
+function launchScene(s,anim,time){
+ const g=new Geo(),k=Offshore.current(s)[3];
+ const p=anim?Offshore.clamp((time-anim.start)/LIFT_DURATION,0,1):0;
+ const transit=k==='crew'?1-smooth(Math.min(1,p/.48)):k==='waste'?smooth(Math.max(0,(p-.94)/.06)):0;
+ const x=12.65+transit*8,z=-5-transit*31,y=.10*Math.sin(time*2.5);
+ const hull=[[-2.55,-8],[2.55,-8],[2.55,5],[1.6,8],[0,9.3],[-1.6,8],[-2.55,5]];
+ const ring=hull.map(([a,b])=>[x+a,z+b]);
+ g.poly(ring,1.6+y,'#60757a');
+ ring.forEach(([a,b],i)=>{
+  const [c,d]=ring[(i+1)%ring.length];
+  g.quad([a,-.55,b],[a,1.6+y,b],[c,1.6+y,d],[c,-.55,d],'#204563');
+  for(const h of [1.3,1.95])g.beam([a,h+y,b],[c,h+y,d],h<1.4?.17:.05,h<1.4?'#171e23':'#eeeeea');
+  g.beam([a,1.6+y,b],[a,1.95+y,b],.05,'#eeeeea');
+ });
+ for(const sign of [-1,1])for(let i=-6;i<6;i+=2.5)g.beam([x+sign*2.55,1.08+y,z+i],[x+sign*2.55,1.7+y,z+i],.21,'#232933');
+ g.box(x,2.8+y,z+3.3,4.2,2.4,5.3,'#f2eee3');
+ g.box(x,3.4+y,z+3.3,4.28,.94,5.4,'#244356');
+ for(let i=1;i<=6;i++)g.box(x,3.4+y,z+i,4.34,1,.11,'#f7f4e8');
+ g.box(x,4.1+y,z+3.3,4.65,.24,5.8,'#f58e2c');
+ g.cyl(x,5+y,z+3,.06,1.8,'#fff5e0');g.box(x,5.8+y,z+3,1.3,.21,.35,'#ece7d3');
+ const aboard=k==='crew'&&p>.49;
+ if(aboard){
+  g.beam([8.4,3.35,-3],[10.8,1.72+y,-3],.29,'#dac494');
+  for(let i=0;i<2;i++){
+   const t=smooth(Offshore.clamp((p-.50-i*.16)/.25,0,1)),u=i===0?t:1-t;
+   deckWorker(g,[11.25-4.2*u,1.65+y+(1.7-y)*u,-3],i?Math.PI/2:-Math.PI/2,0,t*24);
+  }
+ }
+ deckWorker(g,[x+1.4,1.65+y,z-1.4],-Math.PI/2,.15);
+ for(let i=0;i<2;i++)if(k==='crew'||k==='stores'&&(i>s.voyage.handled||i===s.voyage.handled&&!anim))g.append(bagModel(false),x,1.62+y,z-2.4-i*2.1);
+ if(k==='waste'&&!anim)g.append(bagModel(true),5,3.3,-6);
+ return g;
+}
+function bagModel(waste){
+ const g=new Geo();g.cyl(0,.61,0,.67,1.22,waste?'#3f5755':'#e5dbb5',10);
+ for(const x of [-.48,.48])for(const z of [-.35,.35])g.beam([x,.14,z],[x,1.42,z],.05,'#df8333');
+ return g;
+}
+function voyageCargo(c){
+ if(c.type==='bag')return bagModel(c.id.startsWith('waste'));
+ const g=stowageGeo({stowage:[{...c,x:0,z:0}]});
+ for(let i=1;i<g.d.length;i+=9)g.d[i]-=3.30;
+ return g;
+}
+
 function liftPose(s,anim,t,local,positions){
- let [x,z]=positions[anim.i],deck=local(x,3.28,z),land=shoreCargo(anim.i,anim.load?'port':anim.unit,s),from=anim.load?land:deck,to=anim.load?deck:land;
+ let [x,z]=anim.item?[anim.item.x,anim.item.z]:positions[anim.i],deck=local(x,3.28,z),land=anim.unit==='interno'?local(12.65,1.63,-7.4-anim.i*2.1):shoreCargo(anim.i,anim.load&&!anim.voyage?'port':anim.unit,s),from=anim.load?land:deck,to=anim.load?deck:land;
  let p=Math.max(0,Math.min(1,(t-anim.start)/LIFT_DURATION)),high=Math.max(from[1],to[1])+8;
  let pos= p<.32?from.slice():p<.48?interpolate(from,[from[0],high,from[2]],smooth((p-.32)/.16)):p<.72?interpolate([from[0],high,from[2]],[to[0],high,to[2]],smooth((p-.48)/.24)):p<.86?interpolate([to[0],high,to[2]],to,smooth((p-.72)/.14)):to.slice();
  let h=[2.78,2.78,1.75,3.7,2.78][anim.i],hw=[1.2,1.2,1.5,1.5,1.2][anim.i],hl=[2.8,2.8,3.4,1.7,2.8][anim.i],heading=anim.load?s.h*smooth((p-.48)/.24):s.h*(1-smooth((p-.48)/.24));
+ if(anim.item){const c=anim.item;hw=c.w*.42;hl=c.l*.42;h=({tree:3.7,pipes:1.7,container:2.78,reefer:2.78,bag:1.42})[c.type]||1.5}
  return {x,z,from,to,deck,land,p,high,pos,h,hw,hl,heading}
 }
 function liftFocus(s,anim,t,local,positions){let {pos,h,p,high}=liftPose(s,anim,t,local,positions);let hook=pos[1]+h+1.5;return [pos[0],p<.16?hook+(Math.max(8,high-hook+8))*(1-smooth(p/.16)):hook,pos[2]]}
 function lifting(s,anim,t,local,positions){
  let {x,z,from,to,deck,land,p,high,pos,h,hw,hl,heading}=liftPose(s,anim,t,local,positions);
- let base=craneBases[craneKey(anim)],geo=new Geo(),hookY=pos[1]+h+1.5,topY=Math.max(base[1]+21,high+12);
+ let base=anim.unit==="interno"?local(7.7,4.0,.1):craneBases[craneKey(anim)],geo=new Geo(),hookY=pos[1]+h+1.5,topY=anim.unit==='interno'?high+5:Math.max(base[1]+21,high+12);
  if(p<.16)hookY=topY-1+(hookY-(topY-1))*smooth(p/.16);
  if(p>.94)hookY+=(topY-1-hookY)*smooth((p-.94)/.06);
  let hook=[pos[0],hookY,pos[2]],top=[pos[0],topY,pos[2]],a=V.add(base,[0,3,0]),dx=top[0]-a[0],dz=top[2]-a[2],n=Math.hypot(dx,dz)||1,rx=dz/n*.65,rz=-dx/n*.65;
@@ -694,7 +741,7 @@ function lifting(s,anim,t,local,positions){
  let engaging=!anim.load&&p<.32||anim.load&&p>.86,reach=engaging?smooth(anim.load?(p-.86)/.035:(p-.16)/.08)*(1-smooth(anim.load?(p-.91)/.03:(p-.27)/.05)):0;
  let shift=engaging?2.5-1.0*reach:3.0,side=x>0?-1:1,worker=local(x+side*shift,3.32,z+.1),look=s.h+(side>0?-Math.PI/2:Math.PI/2);
  deckWorker(geo,worker,look,reach,p*70);let mate=local(0,3.32,z+4.8);deckWorker(geo,mate,s.h+Math.PI,.2*Math.sin(p*17)**2);
- if(anim.load&&p<.32){let rigger=[land[0]+2.6-.8*reach,land[1],land[2]];deckWorker(geo,rigger,-Math.PI/2,smooth((p-.16)/.1)*(1-smooth((p-.27)/.05)),p*40)}
+ if(anim.load&&p<.32&&anim.unit!=="interno"){let rigger=[land[0]+2.6-.8*reach,land[1],land[2]];deckWorker(geo,rigger,-Math.PI/2,smooth((p-.16)/.1)*(1-smooth((p-.27)/.05)),p*40)}
  return {pos,heading,geo,phase:liftPhase(p)};
 }
 function idleCrane(id){let g=new Geo(),b=craneBases[id];crane(g,0,b[1],0,id==='port'?26:34,id.includes('-leste-')?1:-1);return g}
@@ -857,12 +904,35 @@ function quayEdges(){
   if(loc>180&&loc<460&&Math.abs(along)<1700){for(let j=0;j<len;j+=8){let x=a[0]+dx*j+rx*2.5,z=a[1]+dz*j+rz*2.5;oval(g,x,2.20,z,2.8,.68,2.4,tint('#9a9d90',.78+.32*seed(i+j)),6,3)}}
  }return g
 }
-function acuObjects(){
- let data=Offshore.geo,ground=new Geo(),tiles=new Map();
+function acuObjects(data=Offshore.geo){
+ let ground=new Geo(),tiles=new Map();
  geoSolid(ground,data.land,-1,2.25,'#9a987b','#829671');
  let center=p=>p.reduce((q,a)=>[q[0]+a[0]/p.length,q[1]+a[1]/p.length],[0,0]);
  function tile(x,z){let ox=Math.floor(x/650)*650+325,oz=Math.floor(z/650)*650+325,key=ox+','+oz;if(!tiles.has(key))tiles.set(key,{geo:new Geo(),x:ox,z:oz,range:2800});return tiles.get(key)}
- for(let f of data.features){if(f.type==='pier'){geoSolid(ground,f,-1,3.4,'#6f7e7b','#b1ae99');continue}let pal={port:'#b0afa0',water:'#42899c',wetland:'#668b6c',sand:'#d7c79a',wood:'#618a63',tank:'#9a9c85'}[f.type]||'#789471';geoSurface(ground,f,2.32,pal);let [x,z]=center(f.p),t=tile(x,z),g=t.geo,lx=x-t.x,lz=z-t.z;
+ for(let f of data.features){
+ if(f.type==='island'){
+  const [x,z]=center(f.p),h=Math.min(65,3+f.p.length*.54);
+  geoSolid(ground,f,-1,2.8,'#998c76','#638359');
+  for(const [i,a] of f.p.entries()){
+   const b=f.p[(i+1)%f.p.length];ground.tri([a[0],2.8,a[1]],[x,h,z],[b[0],2.8,b[1]],tint('#567652',.78+.35*seed(i)));
+  }
+  continue;
+ }
+ if(f.type==='pier'){
+  geoSolid(ground,f,-1,3.4,'#6f7e7b','#b1ae99');
+  if(data===Offshore.macae&&f.name?.startsWith('Pier')){
+   const [x,z]=center(f.p),t=tile(x,z);
+   crane(t.geo,x-t.x,3.4,z-t.z,31,1);
+   for(let i=0;i<f.p.length;i++){
+    const [a,b]=f.p[i],[c,d]=f.p[(i+1)%f.p.length],count=Math.floor(Math.hypot(c-a,d-b)/9);
+    for(let j=0;j<count;j++){
+     const u=(j+.5)/count,px=a+(c-a)*u-t.x,pz=b+(d-b)*u-t.z;
+     t.geo.cyl(px,2,pz,.47,2.7,'#252f36',7);t.geo.cyl(px,3.65,pz,.26,.5,'#d5a146',7)
+    }
+   }
+  }
+  continue;
+ }let pal={port:'#b0afa0',water:'#42899c',wetland:'#668b6c',sand:'#d7c79a',wood:'#618a63',tank:'#9a9c85'}[f.type]||'#789471';geoSurface(ground,f,2.32,pal);let [x,z]=center(f.p),t=tile(x,z),g=t.geo,lx=x-t.x,lz=z-t.z;
  if(f.type==='tank'){let radius=Math.max(4,Math.min(28,Math.sqrt(Math.abs(f.p.reduce((s,a,i)=>{let b=f.p[(i+1)%f.p.length];return s+a[0]*b[1]-a[1]*b[0]},0))/Math.PI/2)));g.cyl(lx,10,lz,radius,15,'#d2d5cb',16);g.cyl(lx,17.8,lz,radius*.96,.5,'#a1b0ac',16)}
  if(f.type==='port'&&f.name&&f.name!=='Terminal B-Port'){ // fictional warehouses and logistics yards on mapped industrial sites
   let e=f.p.map(p=>Math.hypot(p[0]-x,p[1]-z)),radius=Math.min(90,Math.max(15,Math.min(...e)*.45));
@@ -873,8 +943,13 @@ function acuObjects(){
  }
  // Lines and extruded actual building footprints use their shared east/north coordinates.
  for(let road of data.roads)for(let i=1;i<road.p.length;i++){let a=road.p[i-1],b=road.p[i],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);if(l<.2||l>1500)continue;let t=tile((a[0]+b[0])/2,(a[1]+b[1])/2),w=road.w/2,rx=dz/l*w,rz=-dx/l*w,x=a[0]-t.x,z=a[1]-t.z,X=b[0]-t.x,Z=b[1]-t.z;t.geo.quad([x+rx,2.4,z+rz],[x-rx,2.4,z-rz],[X-rx,2.4,Z-rz],[X+rx,2.4,Z+rz],'#808984')}
- for(let b of data.buildings){let [x,z]=center(b.p),t=tile(x,z);geoSolid(t.geo,b,2.4,2.4+b.h,b.type==='industrial'?'#c5cbcb':'#d7c3a7',b.type==='industrial'?'#607d87':'#a76b4c',t.x,t.z);if(Math.hypot(x,z)<2400)buildingFeatures(t.geo,b,t.x,t.z)}
+ for(let b of data.buildings){let [x,z]=center(b.p),t=tile(x,z);geoSolid(t.geo,b,2.4,2.4+b.h,b.type==='industrial'?'#c5cbcb':'#d7c3a7',b.type==='industrial'?'#607d87':'#a76b4c',t.x,t.z);if(Math.hypot(x,z)<2400||data===Offshore.macae&&Math.hypot(x+77700,z+57600)<750)buildingFeatures(t.geo,b,t.x,t.z)}
  for(let m of data.marks){let g=new Geo(),color=m.colour.includes('red')?'#b83f35':m.colour.includes('green')?'#3d9567':'#e6d18a',fixed=m.type!=='buoy_lateral';g.cyl(0,.25,0,fixed?.6:1.5,fixed?.5:.65,'#404c4a');g.cyl(0,fixed?2.2:1.4,0,fixed?.4:.6,fixed?4:2.2,color,12);g.cyl(0,fixed?4.5:2.9,0,.42,.7,color,8);g.cyl(0,fixed?5:3.4,0,.25,.32,'#f8eaa6',8);tiles.set('mark-'+m.x+','+m.z,{geo:g,x:m.x,z:m.z,range:10000})}
+ if(data===Offshore.macae){
+  const [x,z]=data.bounds[0];
+  for(let i=0;i<ground.d.length;i+=9){ground.d[i]-=x;ground.d[i+2]-=z}
+  return [{geo:ground,x,z,range:24000},...tiles.values()];
+ }
  let detail=dockGeometry(),yard=portYard(),edges=quayEdges(),slipObjects=Offshore.slips.map(q=>({geo:slipStructure(q),low:slipStructure(q,true),x:0,z:0,range:3500})),moored=Offshore.parkedVessels.map((t,i)=>({geo:mooredPortModel(t,i),x:0,z:0,range:3400}));
  return [{geo:ground,x:0,z:0,range:15000},...tiles.values(),{geo:detail,x:0,z:0,range:3500},{geo:yard,x:0,z:0,range:3200},{geo:edges,x:0,z:0,range:8500},...slipObjects,...moored]
 }
@@ -883,7 +958,7 @@ function semiPlatform(){
  for(let x of [-15,15]){g.box(x,1.05,0,10,3,58,'#963b2e');for(let z of [-20,20])g.cyl(x,5,z,5.4,9,'#cc6240',16)}
  g.box(0,9,0,34,2.2,8,'#ab4c35');return g;
 }
-function worldObjects(){let models={fpso:fpso(),fixed:platform(),semi:semiPlatform(),tlp:platform()};return [...acuObjects(),...Offshore.allUnits.map(u=>({geo:models[u.type]||models.fixed,x:u.x,z:u.z,range:12000}))]}
+function worldObjects(){let models={fpso:fpso(),fixed:platform(),semi:semiPlatform(),tlp:platform()};return [...acuObjects(),...acuObjects(Offshore.macae),...Offshore.allUnits.map(u=>({geo:models[u.type]||models.fixed,x:u.x,z:u.z,range:12000}))]}
 const bridgePosts=[-7.45,-5,-2.35,2.35,5,7.45];
 function bridgeCamera(s,aft,yaw,pitch,wing=0){
  let local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z],x=wing*8.91,z=(wing?15.2:aft?9.57:21.01)+bridgeOffset,y=walkLevels[3]+1.72,dy=Math.sin(pitch)*45,f=Math.cos(pitch)*45;
@@ -892,6 +967,8 @@ function bridgeCamera(s,aft,yaw,pitch,wing=0){
 // A screen-space neon marker is projected from the actual structure's world position.
 // No arrow is attached to a temporary waypoint, which is shown only on the chart.
 function targetMarker(s){
+ const zone=Offshore.anchorage[s.plot?.points?.at(-1)?.id]||Offshore.anchorage[Offshore.current(s)[4]];
+ if(zone&&Offshore.dist(s,zone)<3500&&Offshore.dist(s,zone)>50)return {x:zone.x,z:zone.z,y:16,label:zone.name,kind:'anchor'};
  let u=Offshore.displayUnit(s),w=Offshore.workMarker(s);
  if(u){if(Offshore.dist(s,u)>5000)return null;return {x:u.x,z:u.z,y:u.type==='fpso'?66:71,label:u.id,kind:'unit'};}
  if(s.slipId&&w&&Offshore.dist(s,w)<1800)return {x:w.x,z:w.z,y:27,label:'SLIP '+s.slipId,kind:'berth'};
@@ -1381,7 +1458,7 @@ if(this.nextCheck===undefined||t>=this.nextCheck){
  const error=g.getError();
  if(error!==g.NO_ERROR)throw Error('WebGL · falha de renderização '+error);
 }
-g.depthMask(true);g.enable(g.DEPTH_TEST);g.useProgram(this.p);uniformLight(this.p);this.uni(this.p,'uVP',vp);this.uni(this.p,'uEye',eye);this.uni(this.p,'uShip',[Math.cos(s.h),Math.sin(s.h),0]);const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range||12000))this.draw(o.low&&eye[1]>110?o.low:o.mesh,M.pose(o.x,0,o.z));for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))this.draw(this.cranes[id],M.pose(b[0],0,b[2]));for(let t of Offshore.nearbyTraffic(s,12000))this.draw(near(t.x,t.z,1200)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,M.pose(t.x,0,t.z,t.h));let target=Offshore.target(s),heave=shipHeave(s,t),local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y+heave,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z];let mark=Offshore.workMarker(s);if(mark&&Offshore.dist(s,mark)<2600)this.draw(this.marker,M.pose(mark.x,0,mark.z));let wake=wakeGeo(s,t);if(wake)this.drawTransient(wake,M.pose(s.x,.12,s.z));this.draw((cam===1||cam===6)?this.bridge:this.ship,M.pose(s.x,heave,s.z,s.h));if(exteriorGlazing(s,realEye,cam))this.draw(this.glazing,M.pose(s.x,heave,s.z,s.h));let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){if(this.lashMesh)g.deleteBuffer(this.lashMesh.buf);this.lashMesh=this.mesh(s.stowage?stowageGeo(s):cargoLashings(s,anim?.i));this.lashKey=lashKey}this.draw(this.lashMesh,M.pose(s.x,heave,s.z,s.h));if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])this.drawTransient(bridgeInstruments(s,t,cam===6),M.pose(s.x,heave,s.z,s.h));if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(t,s))this.draw(this.crew[walkFrame(ph)],M.pose(...local(x,3.32,z),s.h+a));this.drawTransient(wildlifeGeo(s,t),M.pose(s.x,0,s.z));if(!s.stowage)for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)this.draw(this.cargo[i],M.pose(...local(x,3.28,z),s.h));else {let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))this.draw(this.cargo[i],M.pose(...p))}}if(anim){let lift=lifting(s,anim,t,local,this.pos);this.draw(this.cargo[anim.i],M.pose(...lift.pos,lift.heading));this.drawTransient(shiftGeo(lift.geo,s.x,s.z),M.pose(s.x,0,s.z))}let ropes=mooringGeo(s,t,local);if(ropes){this.drawTransient(shiftGeo(ropes,s.x,s.z),M.pose(s.x,0,s.z))}if(s.hose){let [from,end]=hosePoints(s,local),geo=new Geo(),prev=from;for(let i=1;i<=10;i++){let p=i/10,pt=from.map((v,j)=>v+(end[j]-v)*p);pt[1]-=Math.sin(p*Math.PI)*2;geo.beam(prev,pt,.18,C.black,5);prev=pt}this.drawTransient(shiftGeo(geo,s.x,s.z),M.pose(s.x,0,s.z))}
+g.depthMask(true);g.enable(g.DEPTH_TEST);g.useProgram(this.p);uniformLight(this.p);this.uni(this.p,'uVP',vp);this.uni(this.p,'uEye',eye);this.uni(this.p,'uShip',[Math.cos(s.h),Math.sin(s.h),0]);const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range||12000))this.draw(o.low&&eye[1]>110?o.low:o.mesh,M.pose(o.x,0,o.z));for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))this.draw(this.cranes[id],M.pose(b[0],0,b[2]));for(let t of Offshore.nearbyTraffic(s,12000))this.draw(near(t.x,t.z,1200)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,M.pose(t.x,0,t.z,t.h));let target=Offshore.target(s),heave=shipHeave(s,t),local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y+heave,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z];let mark=Offshore.workMarker(s);if(mark&&Offshore.dist(s,mark)<2600)this.draw(this.marker,M.pose(mark.x,0,mark.z));let wake=wakeGeo(s,t);if(wake)this.drawTransient(wake,M.pose(s.x,.12,s.z));this.draw((cam===1||cam===6)?this.bridge:this.ship,M.pose(s.x,heave,s.z,s.h));if(exteriorGlazing(s,realEye,cam))this.draw(this.glazing,M.pose(s.x,heave,s.z,s.h));let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){if(this.lashMesh)g.deleteBuffer(this.lashMesh.buf);this.lashMesh=this.mesh(s.stowage?stowageGeo(s,anim):cargoLashings(s,anim?.i));this.lashKey=lashKey}this.draw(this.lashMesh,M.pose(s.x,heave,s.z,s.h));if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])this.drawTransient(bridgeInstruments(s,t,cam===6),M.pose(s.x,heave,s.z,s.h));if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(t,s))this.draw(this.crew[walkFrame(ph)],M.pose(...local(x,3.32,z),s.h+a));this.drawTransient(wildlifeGeo(s,t),M.pose(s.x,0,s.z));if(!s.stowage)for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)this.draw(this.cargo[i],M.pose(...local(x,3.28,z),s.h));else {let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))this.draw(this.cargo[i],M.pose(...p))}}if(s.voyage?.index<3)this.drawTransient(launchScene(s,anim,t),M.pose(s.x,heave,s.z,s.h));if(anim&&anim.k!=='crew'){let lift=lifting(s,anim,t,local,this.pos);if(anim.item)this.drawTransient(voyageCargo(anim.item),M.pose(...lift.pos,lift.heading));else this.draw(this.cargo[anim.i],M.pose(...lift.pos,lift.heading));this.drawTransient(shiftGeo(lift.geo,s.x,s.z),M.pose(s.x,0,s.z))}let ropes=mooringGeo(s,t,local);if(ropes){this.drawTransient(shiftGeo(ropes,s.x,s.z),M.pose(s.x,0,s.z))}if(s.hose){let [from,end]=hosePoints(s,local),geo=new Geo(),prev=from;for(let i=1;i<=10;i++){let p=i/10,pt=from.map((v,j)=>v+(end[j]-v)*p);pt[1]-=Math.sin(p*Math.PI)*2;geo.beam(prev,pt,.18,C.black,5);prev=pt}this.drawTransient(shiftGeo(geo,s.x,s.z),M.pose(s.x,0,s.z))}
  let drops=squall(s,t,eye,forward,right,up,quality.detail,weather);
  if(drops){
   g.enable(g.BLEND);g.blendColor(0,0,0,.46);g.blendFunc(g.CONSTANT_ALPHA,g.ONE_MINUS_CONSTANT_ALPHA);
@@ -1511,7 +1588,7 @@ let deckBase=(cam===1||cam===6)?this.bridge:this.ship;function mesh(geo,x=0,y=0,
 let nx=d[i+3]*co+d[i+5]*si,nz=-d[i+3]*si+d[i+5]*co,ny=d[i+4];let light=.54+.14*Math.max(0,ny)+Math.max(0,nx*illum.sun[0]+ny*illum.sun[1]+nz*illum.sun[2])*.58*(1-weather.cloud*.86);
 if(geo===deckBase&&cy<3.2)light*=.69+.31*Math.min(1,Math.max(0,cy/2.4));
 let clip=[];for(let j=0;j<p.length;j++){let a=p[j],b=p[(j+1)%p.length],A=a[2]>=.4,B=b[2]>=.4;if(A)clip.push(a);if(A!==B){let t=(.4-a[2])/(b[2]-a[2]);clip.push(a.map((v,k)=>v+(b[k]-v)*t))}}if(clip.length<3)continue;let points=clip.map(screen);if(points.every(q=>q[0]<-10)||points.every(q=>q[0]>W+10)||points.every(q=>q[1]<-10)||points.every(q=>q[1]>H+10))continue;let ar=0;for(let j=0;j<points.length;j++){let a=points[j],b=points[(j+1)%points.length];ar+=a[0]*b[1]-b[0]*a[1]}if(Math.abs(ar)<.12)continue;let fog=1-Math.exp(-Math.max(0,distance)*(.00028+.0036*weather.rain)),emissive=(d[i+7]>.85&&d[i+6]<.48&&d[i+8]>.45)||(d[i+6]>.97&&d[i+7]>.85&&d[i+8]>.70),flood=illum.day<.98?deckIllumination(s,cx,cy,cz,illum.day):0,color=[0,1,2].map(k=>Math.round(Math.min(1,(emissive?Math.max(.72,light)*d[i+6+k]:d[i+6+k]*(light*illum.ambient[k]+flood*[1.03,.92,.74][k]))*(1-fog)+[.57,.68,.74][k]*illum.ambient[k]*fog)*255));let sortDepth=distance;if(geo===deckBase&&Math.abs(ny)>.9&&Math.abs(d[i])<8.0&&d[i+2]<8.8&&d[i+2]>PSV.stern){if(Math.abs(d[i+1]-3)<.015)sortDepth+=4;else if(d[i+1]>3.27&&d[i+1]<3.32)sortDepth-=.40}faces.push({points,depths:clip.map(q=>1/q[2]),color,rain:geo.rain,onDeck:geo===deckBase&&Math.abs(ny)>.85&&d[i+1]>3.24&&d[i+1]<3.32&&d[i+2]<7.52,distance:sortDepth,fill:'rgb('+color.join(',')+')'})}}
-let h=shipHeave(s,time),local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y+h,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z];const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range===2800?1600:o.range||12000))mesh(o.low&&eye[1]>110?o.low:o.geo,o.x,0,o.z);for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))mesh(this.cranes[id],b[0],0,b[2]);for(let t of Offshore.nearbyTraffic(s,12000))mesh(near(t.x,t.z,550)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,t.x,0,t.z,t.h);let t=Offshore.target(s);let mark=Offshore.workMarker(s);if(mark&&Offshore.dist(s,mark)<2600)mesh(this.marker,mark.x,0,mark.z);let wake=wakeGeo(s,time);if(wake)mesh(wake,s.x,.12,s.z);mesh((cam===1||cam===6)?this.bridge:this.ship,s.x,h,s.z,s.h);if(exteriorGlazing(s,eye,cam))mesh(this.glazing,s.x,h,s.z,s.h);let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){this.lashGeo=s.stowage?stowageGeo(s):cargoLashings(s,anim?.i);this.lashKey=lashKey}mesh(this.lashGeo,s.x,h,s.z,s.h);if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])mesh(bridgeInstruments(s,time,cam===6),s.x,h,s.z,s.h);if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(time,s))mesh(this.crew[walkFrame(ph)],...local(x,3.32,z),s.h+a);mesh(wildlifeGeo(s,time),s.x,0,s.z);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)mesh(this.cargo[i],...local(x,3.28,z),s.h);else{let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))mesh(this.cargo[i],...p)}}if(anim){let lift=lifting(s,anim,time,local,this.pos);mesh(this.cargo[anim.i],...lift.pos,lift.heading);mesh(lift.geo,0,0,0)}let drops=squall(s,time,[eye[0]-s.x,eye[1],eye[2]-s.z],forward,right,up,graphicsConfig(this.quality,W).detail,weather);
+let h=shipHeave(s,time),local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y+h,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z];const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range===2800?1600:o.range||12000))mesh(o.low&&eye[1]>110?o.low:o.geo,o.x,0,o.z);for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))mesh(this.cranes[id],b[0],0,b[2]);for(let t of Offshore.nearbyTraffic(s,12000))mesh(near(t.x,t.z,550)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,t.x,0,t.z,t.h);let t=Offshore.target(s);let mark=Offshore.workMarker(s);if(mark&&Offshore.dist(s,mark)<2600)mesh(this.marker,mark.x,0,mark.z);let wake=wakeGeo(s,time);if(wake)mesh(wake,s.x,.12,s.z);mesh((cam===1||cam===6)?this.bridge:this.ship,s.x,h,s.z,s.h);if(exteriorGlazing(s,eye,cam))mesh(this.glazing,s.x,h,s.z,s.h);let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){this.lashGeo=s.stowage?stowageGeo(s,anim):cargoLashings(s,anim?.i);this.lashKey=lashKey}mesh(this.lashGeo,s.x,h,s.z,s.h);if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])mesh(bridgeInstruments(s,time,cam===6),s.x,h,s.z,s.h);if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(time,s))mesh(this.crew[walkFrame(ph)],...local(x,3.32,z),s.h+a);mesh(wildlifeGeo(s,time),s.x,0,s.z);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)mesh(this.cargo[i],...local(x,3.28,z),s.h);else{let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))mesh(this.cargo[i],...p)}}if(s.voyage?.index<3)mesh(launchScene(s,anim,time),s.x,h,s.z,s.h);if(anim&&anim.k!=='crew'){let lift=lifting(s,anim,time,local,this.pos);mesh(anim.item?voyageCargo(anim.item):this.cargo[anim.i],...lift.pos,lift.heading);mesh(lift.geo,0,0,0)}let drops=squall(s,time,[eye[0]-s.x,eye[1],eye[2]-s.z],forward,right,up,graphicsConfig(this.quality,W).detail,weather);
 if(drops)mesh(drops,s.x,0,s.z);
 if(!rasterFaces(this,g,W,H,faces)){faces.sort((a,b)=>b.distance-a.distance);for(let a of faces){g.fillStyle=a.fill;g.strokeStyle=a.fill;g.beginPath();g.moveTo(...a.points[0]);for(let j=1;j<a.points.length;j++)g.lineTo(...a.points[j]);g.closePath();g.fill()}}
 if(s.hose){let [a,b]=hosePoints(s,local),p=view(...a),q=view(...b);if(p[2]>.4&&q[2]>.4){let A=screen(p),B=screen(q);g.strokeStyle='#23323b';g.lineWidth=3;g.beginPath();g.moveTo(...A);g.quadraticCurveTo((A[0]+B[0])/2,(A[1]+B[1])/2+8,...B);g.stroke()}}}
