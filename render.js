@@ -600,6 +600,16 @@ function deckWorker(g,base,heading,reach=0,walk=0,grip=null){
  for(let side of [-1,1]){limb([side*.025,1.548-crouch+bob,.147],[side*.071,1.55-crouch+bob,.139],.009,'#594337');limb([side*.10,.91-crouch+bob,.145],[side*.17,.86-crouch+bob,.13],.012,dark);}
  limb([-.032,1.455-crouch+bob,.145],[.032,1.455-crouch+bob,.145],.008,'#805b49');
  for(let side of [-1,1]){limb([side*.14,.10,.15],[side*.14,.10,.21],.078,'#20282d');}
+ // Coverall seams, knee reinforcement, boot cuffs and radio.
+ for(let side of [-1,1]){
+ let w=Math.sin(walk)*.21*side;
+ oval(g,side*.15,.45-crouch*.5,w+.083,.103,.115,.046,'#c85324',12,6,P);
+ limb([side*.19,.76-crouch+bob,.074],[side*.19,.53-crouch*.5,w+.074],.009,dark);
+ limb([side*.15,.15,w*1.5],[side*.15,.08,w*1.5],.105,boot);
+ limb([side*.10,1.17-crouch+bob,.178],[side*.16,1.17-crouch+bob,.178],.009,'#ef9855');
+ }
+ oval(g,-.17,1.20-crouch+bob,.17,.046,.083,.035,boot,10,6,P);
+ limb([-.17,1.25-crouch+bob,.18],[-.17,1.37-crouch+bob,.18],.009,boot);
  let hat=P(0,1.625-crouch+bob,.01);g.cyl(hat[0],hat[1]-.045,hat[2],.194,.035,'#d5d9d5',28);oval(g,0,1.64-crouch+bob,.012,.168,.12,.174,'#f4f4ed',28,14,P);for(let side of [-1,1])limb([side*.13,1.61-crouch+bob,.07],[side*.083,1.37-crouch+bob,.10],.008,'#2f3434');
 }
 function crewCycle(t,s){return [[s?.stowage?-.85:-6.18,-34+5*Math.sin(t*.27),Math.cos(t*.27)>0?0:Math.PI,t*5.6],[s?.stowage ? .85 : 6.15,-11+4*Math.sin(t*.21+2),Math.cos(t*.21+2)>0?0:Math.PI,t*5.6+1.6]]}
@@ -611,7 +621,7 @@ function mooringGeo(s,t,local){
   let on=s.mooringLines[i]?1:0,active=o?.index===i;
   if(active){let progress=o.waiting?0:Math.min(1,o.elapsed/3.5);on=o.mode==='tie'?progress:1-progress;}
   let from=local(x,y,z),shore=Offshore.dockLocal(bx,bz),to=[shore.x,4.76,shore.z],p=from;
-  if(on>.001){let end=interpolate(from,to,on),span=Math.hypot(end[0]-from[0],end[2]-from[2]),sag=Math.min(.65,span*.08)+(active&&!o.waiting?.45*Math.sin(Math.PI*on):0);for(let j=1;j<=24;j++){let f=j/24,q=interpolate(from,end,f);q[1]-=sag*Math.sin(Math.PI*f);g.beam(p,q,.055,'#c5ad82',10);p=q;} }
+  if(on>.001){let end=interpolate(from,to,on),span=Math.hypot(end[0]-from[0],end[2]-from[2]),sag=Math.min(.65,span*.08)+(active&&!o.waiting?.45*Math.sin(Math.PI*on):0);for(let j=1;j<=32;j++){let f=j/32,q=interpolate(from,end,f);q[1]-=sag*Math.sin(Math.PI*f);g.beam(p,q,.055,j%2?'#b8a17a':'#c5ad82',12);p=q;} }
   if(active){let phase=o.waiting?0:o.elapsed*6,reach=o.waiting?.22:.65+.29*Math.sin(phase);let grip=local(x-Math.sign(x)*.30,y+.10,z-.15);deckWorker(g,local(x-Math.sign(x)*.95,y-.75,z-.35),s.h+Math.sign(x)*Math.PI/2,reach,0,grip);g.beam(grip,from,.055,'#c5ad82',10);deckWorker(g,[shore.x-1.4,4,shore.z+1],Offshore.dockHeading+Math.PI/2,reach,phase*.7);}
  });
  return g;
