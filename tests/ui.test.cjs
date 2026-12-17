@@ -121,7 +121,7 @@ const zTest=vm.runInContext(`(()=>{
 const g086=vm.runInContext(`(()=>{
  let s=Offshore.fresh(),side=new Geo(),hook=new Geo();sidePassages(side);drawHook(hook,[0,0,0]);s.x=1000;s.z=2000;s.h=Math.PI/2;
  let bb=sideCamera(s,-1),be=sideCamera(s,1),d=davitCamera(s),turned=sideCamera(s,1,Math.PI+2*Math.PI,-.10);
- let lit=deckIllumination(s,1017.5,9.04,1991.6,0),day=deckIllumination(s,1017.5,9.04,1991.6,1);
+ let lit=deckIllumination(s,1017.5,6.61,1991.6,0),day=deckIllumination(s,1017.5,6.61,1991.6,1);
  return {ok:[side,hook,ship()].every(g=>g.d.length>0&&g.d.every(Number.isFinite)),bb,be,d,turned,lit,day}
 })()`,c);
 assert.ok(g086.ok&&g086.lit>.3&&g086.day===0);
@@ -133,14 +133,24 @@ assert.equal(vm.runInContext("campaign.xp",c),91);
 vm.runInContext("switchCamera(9)",c);
 assert.equal(nodes.camera.textContent,'◉ Salvatagem');
 assert.equal(vm.runInContext("lighting(s).day",c),0);
-console.log('PASS — Deck 2, moitão 3D, câmeras laterais rotativas, luz localizada e campanha preservada');
+console.log('PASS — Deck 1, moitão 3D, câmeras laterais rotativas, luz localizada e campanha preservada');
 
 // Walk from the main deck through every landing, a cabin and the wheelhouse.
 const walk87=vm.runInContext(`(()=>{
  let p=newWalker(0),q=Offshore.fresh();q.cargo=q.cargo.map(()=>1);let seen=[];
  function go(x,z){let d=Math.hypot(x-p.x,z-p.z);for(let i=0;i<Math.ceil(d/(.15*2.05))+2;i++){let n=Math.hypot(x-p.x,z-p.z);if(n<.025)break;p.yaw=Math.atan2(x-p.x,z-p.z);walkStep(p,1,0,Math.min(.15,n/2.05),q)}if(Math.hypot(x-p.x,z-p.z)>.12)throw Error('Walk blocked '+x+','+z+' at '+p.x+','+p.z);seen.push(p.level)}
- [[-3.95,2.65],[-3.95,3.7],[-3.95,4.76],[3.95,4.76],[3.95,5.85],[0,5.85],[0,9.1],[0,9.6],[-2.5,9.6],[0,9.6],[0,5.85],[3.95,5.85],[3.95,3.51],[-3.95,3.51],[-3.95,5.85],[-3.95,4.76],[3.95,4.76],[3.95,5.85],[3.95,3.51],[-3.95,3.51],[-3.95,6.6],[8,6.6],[8,12.18],[5.7,12.18]].forEach(v=>go(...v));return {seen,p}
-})()`,c);assert.equal(walk87.p.level,4);assert.ok([0,1,2,3,4].every(n=>walk87.seen.includes(n)));console.log('PASS — circulação caminhável: quatro lances, camarote e passadiço');
+ [[-3.95,2.65],[-3.95,3.7],[-3.95,4.76],[3.95,4.76],[3.95,5.85],[0,5.85],[0,9.1],[0,9.6],[-2.5,9.6],[0,9.6],[0,5.85],[3.95,5.85],[3.95,3.51],[-3.95,3.51],[-3.95,5.85],[-3.95,4.76],[3.95,4.76],[3.95,5.85],[3.95,6.6],[8,6.6],[8,12.18],[5.7,12.18]].forEach(v=>go(...v));return {seen,p}
+})()`,c);assert.equal(walk87.p.level,3);assert.ok([0,1,2,3].every(n=>walk87.seen.includes(n)));console.log('PASS — circulação caminhável: três lances, camarote e passadiço');
+// New Deck 01 links the crew accommodation, open crane area and raised bow.
+const bow88=vm.runInContext(`(()=>{
+ let s=Offshore.fresh(),p=newWalker(1);
+ function go(x,z){for(let i=0;i<160;i++){let d=Math.hypot(x-p.x,z-p.z);if(d<.02)break;p.yaw=Math.atan2(x-p.x,z-p.z);walkStep(p,1,0,Math.min(.15,d/2.05),s)}if(Math.hypot(x-p.x,z-p.z)>.12)throw Error('Bow blocked '+x+','+z+' at '+p.x+','+p.z);}
+ [[0,21.7],[0,23.4],[0,29.8],[0,23.4],[0,22.05],[8,22.05],[8,18],[8,8.4]].forEach(a=>go(...a));
+ let q=walkDeckAt(2.7,26,walkLevels[1]);
+ return {p,names:walkNames,blocked:walkCollision(q,2.7,26,s),light:deckIllumination({...s,x:0,z:0,h:0},0,5.75,26,0)}
+})()`,c);
+assert.equal(bow88.p.level,1);assert.equal(bow88.names.length,4);assert.match(bow88.names[1],/Tripulação/);assert.match(bow88.names[2],/Oficiais/);assert.match(bow88.names[3],/Passadiço/);assert.ok(bow88.blocked&&bow88.light>.3);
+console.log('PASS — Deck 01 contínuo, proa acessível, molinetes sólidos e luz noturna');
 const stow87=vm.runInContext(`(()=>{
  let largest=0,smallest=99,valid=true,geometry=true;for(let i=0;i<25;i++){let a=Offshore.generateService('full'),b=Offshore.generateService('emergency'),p=a.stowage;largest=Math.max(largest,p.length);smallest=Math.min(smallest,p.length);valid&&=b.stowage.length>=1&&b.stowage.length<=2&&p.every((x,j)=>Math.abs(x.x)-x.w/2>=1.65-1e-6&&Math.abs(x.x)+x.w/2<=7.15+1e-6&&p.every((y,k)=>j===k||Math.abs(x.x-y.x)>=(x.w+y.w)/2+.24-1e-6||Math.abs(x.z-y.z)>=(x.l+y.l)/2+.24-1e-6));if(i===0)geometry=stowageGeo({stowage:p}).d.every(Number.isFinite)}return {largest,smallest,valid,geometry}
 })()`,c);assert.ok(stow87.smallest>5&&stow87.valid&&stow87.geometry);

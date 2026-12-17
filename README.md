@@ -141,3 +141,12 @@ A derrota sugerida verifica segmentos contra o casco e os polígonos costeiros d
 - As ordens são cenários independentes, encadeados por uma nova chamada; a campanha principal não é sobrescrita. Nesta alpha, o progresso das ordens só permanece durante a sessão. Não é um plano de estiva, cálculo de estabilidade, procedimento de transferência ou reprodução dimensional certificada da embarcação.
 - Atalhos para teste: `?andar=1&deck=0` (convés principal), `?andar=1&deck=2&noite=1` (Deck 02 à noite), `?andar=1&deck=4` (passadiço), `?servico=full` (convés cheio), `?servico=backload&perto=1` (coleta em treino próximo da unidade). 
 - Testes automatizados incluem subida dos quatro lances, acesso a camarote/passadiço, estiva aleatória sem interseção, entrega, retorno e espera fundeado.
+
+
+### Alpha 0.8.8 — Correção da casaria, salvatagem e proa
+
+- Conforme a correção do usuário: convés principal de carga e três decks da casaria. Deck 01: camarotes da tripulação, corredor externo, guindastes e salvatagem; Deck 02: oficiais; Deck 03: passadiço. A proa elevada é contínua ao Deck 01 neste modelo. As entradas e as três escadas são caminháveis; os acessos e câmeras acompanham a geometria corrigida.
+- Turcos/guindastes de serviço BB e BE sem cobertura sobre a área das lanças; bote coberto apoiado no berço, lingada recolhida e moitão em posição de descanso. Equipamentos cenográficos, sem movimento operacional desses turcos.
+- Proa com molinetes, tambores, correntes com elos 3D, cabeços, limitação de caminhada pelos equipamentos, comandos locais, piso e luz de trabalho diurna/noturna. O arranjo é interpretativo, não levantamento da embarcação real; os interiores continuam aproximados.
+- Teste direto: `?andar=1&deck=1&proa=1` e `?andar=1&deck=1&proa=1&noite=1`; camarotes `?andar=1&deck=1` e `?andar=1&deck=2`; passadiço `?andar=1&deck=3`. As numerações descritas nas versões anteriores foram superadas por esta correção.
+- Nenhuma mudança na física da navegação, na campanha, nos manifestos variáveis ou na lógica de DP nesta revisão.
