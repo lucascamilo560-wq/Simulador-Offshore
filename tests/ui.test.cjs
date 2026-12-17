@@ -161,3 +161,11 @@ assert.equal(vm.runInContext('s.serviceOrder.phase',c),'return');
 vm.runInContext("s.x=Offshore.ports.port.x;s.z=Offshore.ports.port.z;s.h=Offshore.dockHeading;s.u=s.w=0;s.contact=false;s.trafficContact=null;s.anchor='pronto';s.moored=true;serviceAction()",c);assert.match(nodes.title.textContent,/Ordem concluída/);
 vm.runInContext("startService('wait',true);s.anchor='fundeado';serviceTick(s.seconds);s.seconds+=1800;serviceTick(s.seconds);serviceAction()",c);assert.equal(vm.runInContext('s.serviceOrder.phase',c),'complete');
 console.log('PASS — estiva variável sem sobreposição, manifesto, entrega urgente, retorno e espera fundeado');
+const model090=vm.runInContext(`(()=>{
+ let s=Offshore.fresh(),p=newWalker(0);p.yaw=Math.PI;
+ for(let i=0;i<210;i++)walkStep(p,1,0,.12,s);
+ let full=Offshore.generateService('full',()=>.14).stowage,g=ship();
+ return {aft:p.z,edge:walkDeckAt(0,-50.5,walkLevels[0])===null,finite:g.d.every(Number.isFinite),light:deckIllumination({...s,x:0,z:0,h:0},0,3.3,-47,0),cargo:stowageGeo({stowage:full}).d.every(Number.isFinite)}
+})()`,c);
+assert.ok(model090.aft< -45&&model090.edge&&model090.finite&&model090.light>.16&&model090.cargo);
+console.log('PASS — novo convés caminhável até a popa, luz de trabalho e modelos finitos');

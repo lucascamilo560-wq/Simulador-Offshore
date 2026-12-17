@@ -3,11 +3,13 @@
 const Offshore=(()=>{
 const anp=typeof AnpUnits!=='undefined'?AnpUnits:require('./anp-units.js');
 const geo=typeof AcuMap!=='undefined'?AcuMap:require('./acu-map.js');
+// Dimensions from the supplied vessel particulars. Local origin intentionally preserved.
+const vesselSpec=Object.freeze({loa:84.73,beam:18.29,depth:7.32,designDraft:5.87,designFreeboard:1.45,bow:34,stern:-50.73,deckAft:-49.2,deckForward:.4,bays:10,bayPitch:5.35,bayFirst:2.9});
 const NM=1852,rad=d=>d*Math.PI/180,port={x:-70,z:100,name:'Porto do Açu · T2'};
 const dockHeading=geo.dockHeading,dockDegrees=(Math.round(dockHeading*180/Math.PI)+360)%360;
 const dockLocal=(x,z)=>({x:port.x+x*Math.cos(dockHeading)+z*Math.sin(dockHeading),z:port.z-x*Math.sin(dockHeading)+z*Math.cos(dockHeading)});
 // Schematic B-Port slips: the authored water cutouts are shared with the map.
-const slips=geo.slips.map(q=>{let side=q.id===8?'BE':'BB';return {...q,along:q.z,side,h:dockHeading+Math.PI/2,...dockLocal(q.edge-63,q.z+(side==='BB'?6:-6)),name:'Slip '+q.id+' · B-Port'}});
+const slips=geo.slips.map(q=>{let side=q.id===8?'BE':'BB';return {...q,along:q.z,side,h:dockHeading+Math.PI/2,...dockLocal(q.edge-57,q.z+(side==='BB'?6:-6)),name:'Slip '+q.id+' · B-Port'}});
 const berthHeading=s=>s.berthSide==='BE'?angle(dockHeading+Math.PI):dockHeading;
 const slipById=id=>slips.find(q=>q.id===Number(id));
 const parkedVessels=slips.filter(q=>q.occupied).map(q=>({...dockLocal(q.edge-22,q.along),h:q.h,id:'PSV atracado · slip '+q.id,slip:q.id,kind:'support',speed:0}));
@@ -117,7 +119,7 @@ const fresh=()=>({v:3,geoVersion:1,worldVersion:2,x:portEntry.x,z:portEntry.z,h:
 // Service orders are fictional game scenarios. Packing is geometric only, not a stability calculation.
 const stowTypes={container:['Contêiner',2.9,6.5,8],reefer:['Reefer',2.9,6.5,9],basket:['Cesta offshore',2.0,4.2,3],pipes:['Tubos',3.4,7.7,12],tree:['Árvore de Natal',3.9,4.5,18],skid:['Equipamento / skid',2.1,3.2,5]};
 const serviceKinds={full:'Suprimento · convés cheio',partial:'Suprimento · carga parcial',emergency:'Entrega urgente',backload:'Backload · coleta de cargas',cement:'Transferência de cimento',wait:'Fundeio · aguardar nova chamada'};
-function packStowage(list,type,unit,direction,id){let [name,w,l,weight]=stowTypes[type];for(let z=.4-l/2;z-l/2>=-27.5;z-=.25)for(let side of [-1,1])for(let x=1.65+w/2;x+w/2<=6.8;x+=.25){let X=x*side;if(side<0&&Math.abs(X+6.2)<w/2+1.2&&Math.abs(z+4)<l/2+1.2)continue;if(list.every(c=>Math.abs(c.x-X)>=(c.w+w)/2+.24||Math.abs(c.z-z)>=(c.l+l)/2+.24))return {id,type,name,w,l,weight,x:X,z,bay:Math.max(1,Math.min(6,Math.round((2.9-z)/5.35)+1)),unit,direction}}return null}
+function packStowage(list,type,unit,direction,id){let [name,w,l,weight]=stowTypes[type];for(let z=.4-l/2;z-l/2>=vesselSpec.deckAft;z-=.25)for(let side of [-1,1])for(let x=1.65+w/2;x+w/2<=6.8;x+=.25){let X=x*side;if(side<0&&Math.abs(X+6.2)<w/2+1.2&&Math.abs(z+4)<l/2+1.2)continue;if(list.every(c=>Math.abs(c.x-X)>=(c.w+w)/2+.24||Math.abs(c.z-z)>=(c.l+l)/2+.24))return {id,type,name,w,l,weight,x:X,z,bay:Math.max(1,Math.min(vesselSpec.bays,Math.round((vesselSpec.bayFirst-z)/vesselSpec.bayPitch)+1)),unit,direction}}return null}
 function generateService(kind,random=Math.random){let keys=Object.keys(serviceKinds),types=Object.keys(stowTypes);if(!keys.includes(kind))kind=keys[Math.floor(random()*keys.length)];let units=['a','b','c','d'],u=units.splice(Math.floor(random()*units.length),1)[0],v=units[Math.floor(random()*units.length)],order={kind,title:serviceKinds[kind],units:[u],index:0,phase:kind==='wait'?'wait':'approach',pickups:[],delivered:0,collected:0,bulkTotal:kind==='cement'?120:0,bulkSent:0,bulkRate:40,waitDuration:1800,waitStart:null},stowage=[];let count=kind==='full'?60:kind==='partial'?3+Math.floor(random()*4):kind==='emergency'?1+Math.floor(random()*2):kind==='backload'?Math.floor(random()*3):0;if(kind==='full'||kind==='partial'&&count>=4)order.units.push(v);
  for(let i=0;i<count;i++){let type=types[Math.floor(random()*types.length)],p=packStowage(stowage,type,order.units[i%order.units.length],'ida','I'+(i+1));if(p)stowage.push(p);else if(kind==='full'){p=packStowage(stowage,'skid',order.units[i%order.units.length],'ida','I'+(i+1));if(p)stowage.push(p);else break}}
  if(kind==='backload'||kind==='full'||kind==='partial'){let n=kind==='backload'?6+Math.floor(random()*5):kind==='full'?2+Math.floor(random()*3):Math.floor(random()*3);for(let i=0;i<n;i++)order.pickups.push({id:'B'+(i+1),type:types[Math.floor(random()*types.length)],unit:order.units.at(-1)})}
@@ -178,10 +180,10 @@ function pendingLift(s){let k=current(s)[3],unit=current(s)[4];if(!['load','unlo
 function completeLift(s,anim){let p=pendingLift(s);if(!p?.ok||p.anim.i!==anim.i||p.anim.load!==anim.load||p.anim.unit!==anim.unit)return{ok:false,msg:p?.msg||'Ordem alterada.'};return action(s)}
 // Four illustrative lines. The ship stays at its accepted approach pose during the animation.
 const lineNames=['Lançante de proa','Espringue de proa','Espringue de popa','Lançante de popa'];
-const lineStations=[[-6.4,4.15,27,-17,43],[-7.6,4.4,9,-17,-9],[-7.9,4.4,-13,-17,7],[-7.6,4.4,-26,-17,-43]];
+const lineStations=[[-6.4,4.15,27,-17,43],[-7.6,4.4,9,-17,-9],[-7.9,4.4,-25,-17,7],[-7.6,4.4,-47,-17,-59]];
 function mooringStations(s){
  let q=s.slipId&&slipById(s.slipId);
- if(q){let sign=q.side==='BB'?-1:1;return lineStations.map(([x,y,z,bx,bz],i)=>{let nominal=q.edge-63+bz,shoreX=q.back+5+Math.round((nominal-q.back-5)/12)*12;return [Math.abs(x)*sign,y,z,shoreX,q.along+(q.side==='BB'?1:-1)*20.2]})}
+ if(q){let sign=q.side==='BB'?-1:1;return lineStations.map(([x,y,z,bx,bz],i)=>{let nominal=q.edge-57+bz,shoreX=clamp(q.back+5+Math.round((nominal-q.back-5)/12)*12,q.back+5,q.edge-3);return [Math.abs(x)*sign,y,z,shoreX,q.along+(q.side==='BB'?1:-1)*20.2]})}
  if(s.berthSide==='BE')return lineStations.map(([x,y,z,bx,bz])=>[-x,y,z,bx,-bz]);
  return lineStations;
 }
@@ -234,9 +236,9 @@ const solidTerrain=[geo.land,...geo.features.filter(p=>p.type==='pier')].map(sha
 });
 function signedPolygon(x,z,p){let inside=false,d=Infinity;for(let i=0,j=p.length-1;i<p.length;j=i++){let a=p[j],b=p[i],dx=b[0]-a[0],dz=b[1]-a[1];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])inside=!inside;let t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);d=Math.min(d,(x-a[0]-dx*t)**2+(z-a[1]-dz*t)**2);}return (inside?1:-1)*Math.sqrt(d);}
 function terrainDepth(x,z,h=0){
- if(x<geo.bounds[0][0]-40||x>geo.bounds[1][0]+40||z<geo.bounds[0][1]-40||z>geo.bounds[1][1]+40)return 0;
- let depth=0;for(let q of solidTerrain){if(x<q.minX-40||x>q.maxX+40||z<q.minZ-40||z>q.maxZ+40)continue;
- let d=signedPolygon(x,z,q.p);if(d<-36)continue;if(d>36){depth=Math.max(depth,d);continue;}
+ if(x<geo.bounds[0][0]-53||x>geo.bounds[1][0]+53||z<geo.bounds[0][1]-53||z>geo.bounds[1][1]+53)return 0;
+ let depth=0;for(let q of solidTerrain){if(x<q.minX-53||x>q.maxX+53||z<q.minZ-53||z>q.maxZ+53)continue;
+ let d=signedPolygon(x,z,q.p);if(d<-53)continue;if(d>53){depth=Math.max(depth,d);continue;}
  depth=Math.max(depth,d);let c=Math.cos(h),s=Math.sin(h);
  for(let i=0;i<playerHull.length;i++){let a=playerHull[i],b=playerHull[(i+1)%playerHull.length],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/6));for(let k=0;k<n;k++){let f=k/n,u=a[0]+(b[0]-a[0])*f,v=a[1]+(b[1]-a[1])*f;depth=Math.max(depth,signedPolygon(x+u*c+v*s,z-u*s+v*c,q.p));}}
  }return Math.max(0,depth)
@@ -244,21 +246,24 @@ function terrainDepth(x,z,h=0){
 function obstacleDepth(x,z,h=0){
  let depth=terrainDepth(x,z,h);
  if(localMap(x,z))for(let t of parkedVessels)depth=Math.max(depth,hullDepth({x,z,h},t));
- let bx=9*Math.abs(Math.cos(h))+31*Math.abs(Math.sin(h)),bz=31*Math.abs(Math.cos(h))+9*Math.abs(Math.sin(h));
- for(let t of allUnits){if(Math.abs(x-t.x)>130||Math.abs(z-t.z)>155)continue;let px=22+bx-Math.abs(x-t.x),pz=(t.type==='fpso'?87:30)+bz-Math.abs(z-t.z);depth=Math.max(depth,Math.min(px,pz));}
+ for(let t of allUnits){if(Math.abs(x-t.x)>135||Math.abs(z-t.z)>145)continue;let l=t.type==='fpso'?87:30;
+  depth=Math.max(depth,polygonOverlap(footprint(playerHull,0,0,h),[[-22,-l],[22,-l],[22,l],[-22,l]].map(([a,b])=>[a+t.x-x,b+t.z-z])));
+ }
  return Math.max(0,depth)
 }
 function obstacle(x,z,h=0){return obstacleDepth(x,z,h)>0}
 function recordStructureContact(s){if(!s.contact){s.incidents++;s.collisionCount++;s.damage=Math.min(100,s.damage+15);s.factor=1;}s.contact=true;s.dp=false;s.pump=false;cancelAuto(s);}
 // Hull footprints exactly match the upper hull silhouettes in both renderers.
 // Separating-axis depth (positive = overlap); the broad phase avoids SAT at sea.
-const playerHull=[[-8,-29],[8,-29],[9,-18],[9,15],[7,25],[3,32],[0,34],[-3,32],[-7,25],[-9,15],[-9,-18]];
+const playerHull=[[-7.85,vesselSpec.stern],[7.85,vesselSpec.stern],[8.75,-49.2],[9.145,-45.5],[9.145,13.5],[8.94,18],[7.1,25],[4.2,30.8],[1.4,33.4],[0,vesselSpec.bow],[-1.4,33.4],[-4.2,30.8],[-7.1,25],[-8.94,18],[-9.145,13.5],[-9.145,-45.5],[-8.75,-49.2]];
 const trafficHull=[[-9,-35],[9,-35],[10,-20],[10,25],[5,37],[0,41],[-5,37],[-10,25],[-10,-20]];
 function footprint(poly,x,z,h){let c=Math.cos(h),b=Math.sin(h);return poly.map(([u,v])=>[x+u*c+v*b,z-u*b+v*c])}
 function hullDepth(s,t,margin=0){
- if(Math.abs(t.x-s.x)>85+margin||Math.abs(t.z-s.z)>85+margin)return 0;
+ if(Math.abs(t.x-s.x)>96+margin||Math.abs(t.z-s.z)>96+margin)return 0;
  // Use relative coordinates to keep projections numerically stable far offshore.
- let A=footprint(playerHull,0,0,s.h),B=footprint(trafficHull,t.x-s.x,t.z-s.z,t.h),depth=Infinity;
+ return polygonOverlap(footprint(playerHull,0,0,s.h),footprint(trafficHull,t.x-s.x,t.z-s.z,t.h),margin);
+}
+function polygonOverlap(A,B,margin=0){let depth=Infinity;
  for(let P of [A,B])for(let i=0;i<P.length;i++){let a=P[i],b=P[(i+1)%P.length],nx=b[1]-a[1],nz=a[0]-b[0],n=Math.hypot(nx,nz);let amin=Infinity,amax=-Infinity,bmin=Infinity,bmax=-Infinity;
  for(let [x,z] of A){let d=(x*nx+z*nz)/n;amin=Math.min(amin,d);amax=Math.max(amax,d)}
  for(let [x,z] of B){let d=(x*nx+z*nz)/n;bmin=Math.min(bmin,d);bmax=Math.max(bmax,d)}
@@ -348,5 +353,5 @@ if(s.pump){if(!stable(s)||dist(s,workPoint(s,'b'))>13||!s.hose)s.pump=false;else
 if(s.task&&!s.task.ready){s.task.progress=Math.min(1,s.task.progress+service/90);s.task.ready=s.task.progress>=1}}
 function task(s,i){if(s.task||!roles[s.role][i+2])return false;s.task={name:roles[s.role][i+2],progress:0,ready:false};return true}
 function finishTask(s){if(!s.task?.ready)return false;s.xp+=25;s.tasks++;s.task=null;return true}
-return{stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
+return{vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
 

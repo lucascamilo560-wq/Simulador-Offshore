@@ -153,3 +153,10 @@ A derrota sugerida verifica segmentos contra o casco e os polígonos costeiros d
 
 - 0.8.8a: câmera de inspeção da salvatagem afastada da lança, para enquadrar o bote e o turco sem cruzar a malha.
 - 0.8.8b: lança de bombordo voltada para fora da casaria, com a ponta e o gato afastados do patamar superior.
+
+### Alpha 0.9.0 — reconstrução do PSV
+
+- Casco original inspirado na família do Santos Supporter, comprimento total **84,73 m** e boca **18,29 m** (antes: 63 × 18 m). Origem de simulação preservada, extensão pela popa e nova seção transversal. Pontal 7,32 m, calado de projeto 5,87 m e borda livre 1,45 m registrados como referência; a altura/carregamento em jogo ainda é ilustrativa.
+- Convés principal mais longo, anteparas, reforços, defensas/ferragens, amarração, molinetes de proa, corrimãos, luzes de trabalho de popa; dez baias ilustrativas e estiva geométrica ampliada. Mantidos corredor central, níveis 01 tripulação, 02 oficiais e 03 passadiço. Pintura creme e laranja, painéis externos, vigias, cobertura, mastro e radares reconstruídos.
+- Casco sólido e zonas de colisão atualizados; gavetas, cabos, câmeras, iluminação e esteiras revistos para as novas dimensões. Não é plano de construção, cálculo de estabilidade ou réplica certificada.
+- Inspeção isolada da campanha: `?casco=1` (vista lateral), `?casco=1&cheio=1` (convés cheio), `?conves=1&noite=1` (convés noturno). Os modelos e a versão HTML offline continuam independentes de serviços e texturas externas.

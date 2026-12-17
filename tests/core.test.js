@@ -189,3 +189,12 @@ for(let id of [6,8]){
 }
 let be={...S.fresh(),...S.ports.port,stage:2,berthSide:'BE',anchor:'pronto',role:11};be.h=S.berthHeading(be);assert.equal(S.reason(be),'');assert.ok(S.mooringStations(be).every(l=>l[0]>0));assert.ok(S.startMooring(be,'tie',true).ok);for(let i=0;i<160;i++)S.step(be,.1);assert.ok(be.moored);
 console.log('PASS — ordem do cais BB/BE, quatro cabos no slip, desamarração e berço convencional BE');
+// Same metric footprint drives collision and the 84.73 m PSV mesh.
+const spec=S.vesselSpec;
+assert.ok(Math.abs(Math.max(...S.playerHull.map(p=>p[1]))-Math.min(...S.playerHull.map(p=>p[1]))-84.73)<1e-8);
+assert.ok(Math.abs(Math.max(...S.playerHull.map(p=>p[0]))-Math.min(...S.playerHull.map(p=>p[0]))-18.29)<1e-8);
+let filled=S.generateService('full',()=>.14).stowage;
+assert.ok(filled.length>=14&&filled.some(c=>c.bay===10)&&filled.every(c=>c.z-c.l/2>=spec.deckAft-1e-8));
+assert.ok(S.hullDepth({x:0,z:0,h:0},{x:0,z:-89,h:0})>0,'new stern is solid beyond the previous length');
+assert.equal(S.hullDepth({x:0,z:0,h:0},{x:0,z:-95,h:0}),0);
+console.log('PASS — 84,73 × 18,29 m, popa sólida alongada e estiva em dez baias');

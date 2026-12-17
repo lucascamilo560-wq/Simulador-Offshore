@@ -51,7 +51,8 @@ function bowDetails(g){
 // Deck coordinates are metric. These original details are inspired by working-deck photographs.
 // Build the paint and timber as shallow surface geometry as well as WebGL materials:
 // the software renderer retains the numbered lanes even with no GPU.
-const cargoPositions=[[4.0,-.9],[4.0,-12.0],[-4.1,-12.0],[4.1,-23.0],[-4.0,-.9]];
+const cargoPositions=[[4.0,-.9],[4.0,-17.0],[-4.1,-23.0],[4.1,-40.0],[-4.0,-.9]];
+const PSV=Offshore.vesselSpec;
 const deckPaint='#e8ba32',timber='#4d4840';
 function flatRect(g,x,y,z,w,l,k){
  return g.quad([x-w/2,y,z-l/2],[x-w/2,y,z+l/2],[x+w/2,y,z+l/2],[x+w/2,y,z-l/2],k)
@@ -62,23 +63,25 @@ function deckNumber(g,n,x,y,z){
  // Oriented for someone looking toward the stern from the accommodation.
  // Thick painted stencil glyphs. They face the accommodation like the reference deck.
  const paths={1:[[[-.31,.57],[.02,.81],[.02,-.77]],[[-.32,-.77],[.37,-.77]]],2:[[[-.42,.52],[-.24,.78],[.25,.78],[.42,.52],[.30,.23],[-.37,-.44],[-.42,-.75],[.44,-.75]]],3:[[[-.42,.70],[-.19,.79],[.22,.79],[.41,.60],[.31,.28],[.06,.04],[.31,-.08],[.43,-.38],[.22,-.73],[-.20,-.78],[-.42,-.64]]],4:[[[-.39,.77],[-.44,-.11],[.48,-.11]],[[.23,.77],[.23,-.78]]],5:[[[.40,.77],[-.36,.77],[-.40,.10],[.12,.13],[.37,-.05],[.42,-.43],[.24,-.73],[-.24,-.77],[-.43,-.59]]],6:[[[.30,.69],[.04,.79],[-.26,.66],[-.43,.23],[-.41,-.43],[-.23,-.72],[.24,-.75],[.43,-.52],[.42,-.17],[.20,.07],[-.21,.11],[-.40,-.04]]]};
- for(let path of paths[n])for(let i=1;i<path.length;i++){let a=path[i-1],b=path[i],A=[x-a[0]*.85,y+.012,z-a[1]*.85],B=[x-b[0]*.85,y+.012,z-b[1]*.85],dx=B[0]-A[0],dz=B[2]-A[2],len=Math.hypot(dx,dz),w=.115,nx=dz/len*w,nz=-dx/len*w;g.quad([A[0]+nx,A[1],A[2]+nz],[B[0]+nx,B[1],B[2]+nz],[B[0]-nx,B[1],B[2]-nz],[A[0]-nx,A[1],A[2]-nz],'#272b28');flatRect(g,B[0],B[1]+.001,B[2],.18,.18,'#272b28')}
+ paths[7]=[[[-.43,.76],[.43,.76],[-.14,-.77]]];paths[8]=[[[0,.02],[-.38,.27],[-.40,.58],[-.20,.77],[.20,.77],[.41,.58],[.38,.27],[0,.02],[-.39,-.21],[-.41,-.53],[-.20,-.76],[.20,-.76],[.41,-.53],[.40,-.21],[0,.02]]];paths[9]=paths[6].map(path=>path.map(([a,b])=>[-a,-b]));paths[0]=[[[-.23,.77],[.23,.77],[.42,.52],[.42,-.52],[.23,-.77],[-.23,-.77],[-.42,-.52],[-.42,.52],[-.23,.77]]];
+ const glyphs=String(n).split('').flatMap((digit,j)=>paths[digit].map(path=>path.map(([a,b])=>[(a+(String(n).length===2?(j-.5)*1.1:0))*(n===10?.8:1),b])));
+ for(let path of glyphs)for(let i=1;i<path.length;i++){let a=path[i-1],b=path[i],A=[x-a[0]*.85,y+.012,z-a[1]*.85],B=[x-b[0]*.85,y+.012,z-b[1]*.85],dx=B[0]-A[0],dz=B[2]-A[2],len=Math.hypot(dx,dz),w=.115,nx=dz/len*w,nz=-dx/len*w;g.quad([A[0]+nx,A[1],A[2]+nz],[B[0]+nx,B[1],B[2]+nz],[B[0]-nx,B[1],B[2]-nz],[A[0]-nx,A[1],A[2]-nz],'#272b28');flatRect(g,B[0],B[1]+.001,B[2],.18,.18,'#272b28')}
  // Chips and faded paint, outside the central stencil.
  for(let j=0;j<35;j++){let a=seed(j+70*n)*Math.PI*2,r=.88+.22*seed(j*2+n);flatRect(g,x+Math.sin(a)*r,y+.009,z+Math.cos(a)*r,.014+seed(j+10)*.045,.025+seed(j+20)*.085,tint(timber,.85+.28*seed(j+n)))}
 }
 function cargoDeck(g){
  // Timber boards, separate shorter faces to avoid sorting a single giant deck polygon.
  const cols=24,dx=15.6/cols;
- for(let side of [-1,1])for(let z=-27.25;z<8.5;z+=1.5)flatRect(g,side*8.05,3.249,z,.53,1.5,'#55554e');
- for(let x=-7.5;x<=7.5;x+=.5)flatRect(g,x,3.25,-28.35,.49,.8,'#5d5348');
- for(let i=0;i<cols;i++){let x=-7.8+(i+.5)*dx,z=-28.05;let n=0;
+ for(let side of [-1,1])for(let z=PSV.stern+1.9;z<8.5;z+=1.5)flatRect(g,side*8.05,3.249,z,.53,1.5,'#55554e');
+ for(let x=-7.5;x<=7.5;x+=.5)flatRect(g,x,3.25,PSV.stern+.52,.49,.8,'#5d5348');
+ for(let i=0;i<cols;i++){let x=-7.8+(i+.5)*dx,z=PSV.stern+.94;let n=0;
  while(z<8.75){let L=Math.min(8.75-z,2.8+2.4*seed(i*92+n*11+25));let tone=tint(timber,.79+.46*seed(i*23+n*3+4));flatRect(g,x,3.258,z+L/2,dx-.022,L-.025,tone);flatRect(g,x-dx*.44,3.262,z+L/2,.022,L-.06,'#292c2b');if((i+n)%3===0)flatRect(g,x+.13,3.263,z+L*.55,.025,L*.68,tint(tone,1.32));z+=L;n++}
  }
  // Short sections of patched steel, safety zones, continuous centre working lane.
  for(let x=-7.6;x<7.65;x+=.6)flatRect(g,x,3.265,7.0,.57,3.35,'#505c60');
  for(let i=0;i<14;i++)flatRect(g,-6.8+i*1.04,3.281,5.23,1.03,.32,i%2?'#292d2a':deckPaint);
- for(let n=1;n<=6;n++){let z=2.9-(n-1)*5.35;deckNumber(g,n,0,3.284,z);for(let side of [-1,1]){flatRect(g,side*4.68,3.277,z-2.75,6.15,.102,'#ac4e2c');for(let k=0;k<3;k++)flatRect(g,side*(1.7+k*.22),3.28,z-1.95,.14,.55,'#bc952c')}}
- for(let side of [-1,1]){for(let z=-27;z<5;z+=2.8){let x=side*7.54;g.box(x,3.286,z,.58,.045,.48,'#384341');g.beam([x,3.32,z-.17],[x,3.47,z],.042,'#9da39a',6);g.beam([x,3.47,z],[x,3.32,z+.17],.042,'#9da39a',6); // welded padeyes
+ for(let n=1;n<=PSV.bays;n++){let z=PSV.bayFirst-(n-1)*PSV.bayPitch;deckNumber(g,n,0,3.284,z);for(let side of [-1,1]){flatRect(g,side*4.68,3.277,z-2.75,6.15,.102,'#ac4e2c');for(let k=0;k<3;k++)flatRect(g,side*(1.7+k*.22),3.28,z-1.95,.14,.55,'#bc952c')}}
+ for(let side of [-1,1]){for(let z=PSV.stern+2.1;z<5;z+=2.8){let x=side*7.54;g.box(x,3.286,z,.58,.045,.48,'#384341');g.beam([x,3.32,z-.17],[x,3.47,z],.042,'#9da39a',6);g.beam([x,3.47,z],[x,3.32,z+.17],.042,'#9da39a',6); // welded padeyes
  g.box(side*8.02,3.64,z,.075,.75,.18,'#b0492d');g.beam([side*7.73,3.35,z],[side*8.15,4.13,z],.07,'#b74e2b',4)}
  // Steel tubular passage protection, reflective life ring, coiled blue line.
  for(let z of [4.7,7.15]){let x=side*7.13;g.beam([x,3.29,z],[x,4.73,z],.112,C.orange,12);g.beam([x,3.32,z],[x,3.79,z],.119,deckPaint,12);g.beam([x,4.73,z],[side*8.14,4.73,z],.112,C.orange,12);g.beam([side*8.14,4.73,z],[side*8.14,4.19,z],.11,C.orange,12)}
@@ -145,7 +148,7 @@ function roomsFor(level){if(level===0)return passages;return [-1,1].flatMap(side
 function walkStair(i){let from=i%2===0?-3.25:3.25,to=-from;return {...BOX(-3.25,3.25,i%2?3.01:4.28,i%2?4.02:5.29),level:i,name:'Escada '+String(i).padStart(2,'0')+' → '+String(i+1).padStart(2,'0'),from,to,stair:true};}
 for(let i=0;i<walkLevels.length;i++){
  let y=walkLevels[i];
- if(i===0){area(i,-7.6,7.6,-28.2,2.83,'Convés de cargas');area(i,-7.6,-3.25,2.83,5.60,'Patamar BB');area(i,3.25,7.6,2.83,5.60,'Patamar BE');}
+ if(i===0){area(i,-7.6,7.6,PSV.deckAft,2.83,'Convés de cargas');area(i,-7.6,-3.25,2.83,5.60,'Patamar BB');area(i,3.25,7.6,2.83,5.60,'Patamar BE');}
  area(i,i===1?-9.13:i===3?-8.82:-7.28,i===1?9.13:i===3?8.82:7.28,5.55,i===3?9.20:7.52,'Patamar de ré');
  for(let sign of [-1,1])area(i,sign<0?-4.66:3.25,sign<0?-3.25:4.66,2.84,5.62,'Patamar da escada');
  if(i<3)area(i,-7.25,7.25,7.52,21.48,'Corredor interno');
@@ -257,7 +260,7 @@ function forecastle(g,Y){
  const green='#266e4e',edgePaint='#af5336',safety='#d7bf3f';
  g.poly(edge,Y,green);
  // Bow plating, internal stiffeners, rounded handrail. Open at the accommodation-facing edge.
- for(let i=1;i<edge.length;i++){let a=edge[i],b=edge[(i+1)%edge.length];g.quad([a[0],3.0,a[1]],[b[0],3.0,b[1]],[b[0],Y,b[1]],[a[0],Y,a[1]],C.white);g.quad([a[0],Y,a[1]],[b[0],Y,b[1]],[b[0],Y+1.23,b[1]],[a[0],Y+1.23,a[1]],edgePaint);g.beam([a[0],Y+1.27,a[1]],[b[0],Y+1.27,b[1]],.060,'#ba7453',8);
+ for(let i=1;i<edge.length;i++){let a=edge[i],b=edge[(i+1)%edge.length];g.quad([a[0],3.0,a[1]],[b[0],3.0,b[1]],[b[0],Y,b[1]],[a[0],Y,a[1]],'#cfbf97');g.quad([a[0],Y,a[1]],[b[0],Y,b[1]],[b[0],Y+1.23,b[1]],[a[0],Y+1.23,a[1]],edgePaint);g.beam([a[0],Y+1.27,a[1]],[b[0],Y+1.27,b[1]],.060,'#ba7453',8);
   let n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.95);
   for(let j=1;j<n;j++){let p=interpolate(a,b,j/n),inside=[p[0]*.93,p[1]+(p[1]>28?-.18:.04)];g.tri([p[0],Y+.05,p[1]],[p[0],Y+1.17,p[1]],[inside[0],Y+.05,inside[1]],'#80432f');g.beam([p[0],Y+.03,p[1]],[p[0],Y+1.14,p[1]],.018,'#c07352',5)}
  }
@@ -304,9 +307,14 @@ function accommodation(g){
   g.box(0,y+2.38,14.5,15,.17,14,wall);
   for(let sg of [-1,1]){
    let x=sg*7.44;g.box(x,y+1.18,14.50,.13,2.36,14,wall);
-   g.box(sg*4.25,y+1.19,7.51,6.50,2.38,.13,wall);
-   if(level===1)g.box(sg*4.25,y+1.19,21.49,6.50,2.38,.13,wall);else g.box(sg*3.75,y+1.19,21.49,7.50,2.38,.13,wall);
+   const cream='#d6c99d';g.box(sg*7.52,y+1.18,14.50,.045,2.33,14,cream);g.box(sg*7.56,y+2.31,14.50,.12,.13,14.1,'#aa9b7b');
+   for(let z of [9.2,12.4,15.6,18.8]){g.box(sg*7.56,y+1.65,z,.07,.81,1.12,'#827e67');g.box(sg*7.61,y+1.65,z,.045,.62,.94,'#253f4a');g.box(sg*7.64,y+1.85,z,.018,.10,.81,'#769398');}
+   for(let z of [8.1,13.1,18.1,21.2])g.box(sg*7.56,y+.70,z,.018,1.22,.025,'#a99b78');
+
+   g.box(sg*4.25,y+1.19,7.51,6.50,2.38,.13,'#d6c99d');
+   if(level===1)g.box(sg*4.25,y+1.19,21.49,6.50,2.38,.13,'#d6c99d');else g.box(sg*3.75,y+1.19,21.49,7.50,2.38,.13,'#d6c99d');
    for(let z of [7.53,21.48])if(z<8||level===1){g.box(0,y+2.27,z,2.0,.23,.17,wall);for(let a of [-1,1])g.box(a*1.0,y+1.13,z,.11,2.26,.23,trim);}
+   for(let z of [7.40,21.60])for(let x of [sg*3.1,sg*5.6]){g.box(x,y+1.55,z,1.10,.79,.09,'#88806d');g.box(x,y+1.55,z+(z<8?-.06:.06),.94,.61,.045,'#2d4650');}
    // Interior divisions and open room doorways.
    for(let room of roomsFor(level).filter(r=>r.side===sg)){let X=sg*1.20;walkPartition(g,level,X,room.z0,room.z1,room.door);if(room.z0>7.53)walkBox(g,level,Math.min(X,sg*7.38),Math.max(X,sg*7.38),room.z0-.06,room.z0+.06,2.30,wall);
     cabinFurniture(g,level,room);walkRooms.push({...BOX(Math.min(X,sg*7.38),Math.max(X,sg*7.38),room.z0,room.z1),level,name:room.name});
@@ -434,12 +442,38 @@ function sidePassages(g){
  for(let z of [cz-.86,cz+.86]){let peak=[cx,6.25,z];g.beam([cx-W,5.55,z],peak,.025,'#737761',5);g.beam(peak,[cx+W,5.55,z],.025,'#737761',5);g.beam(peak,[cx,5.52,z+.34],.026,'#7f8270',5)}
  return g;
 }
-function ship(){let g=new Geo();hull(g,Offshore.playerHull,3,C.orange);cargoDeck(g);for(let s of [-1,1]){for(let z=-26;z<9.5;z+=2.5)g.box(s*8.4,3.65,z,.72,1.2,2.5,C.orange);rail(g,s*8.55,4.6,-7,35,'z',C.orange);rail(g,s*6.8,3.75,21,15);for(let z of [-25,-17,-9,-1,9,20]){g.cyl(s*7.25,3.5,z,.34,.55,C.dark);g.box(s*7.25,3.85,z,.85,.17,.55,C.dark)}}g.box(0,3.5,-28.8,15,.75,.55,C.orange);for(let side of [-1,1])for(let i=0;i<4;i++){let z=1+i*1.18;g.beam([side*5.4,3.7,z],[side*7.2,3.7,z],.3,['#c87932','#4c8ab0','#b75435','#878e80'][i],12);g.beam([side*6.15,3.7,z],[side*6.15,4.25,z],.1,C.steel);g.ring(side*6.15,4.33,z,.26,.06,C.rust)}for(let i=0;i<9;i++)g.ring(-6.2,3.42+i*.12,-4,1.05,.085,'#254f79');for(let z of [-25,-13,8]){let x=-6.6;g.box(x,3.38,z,1.8,.25,1.35,C.steel);g.cyl(x,3.82,z,.48,.72,C.dark,10);g.cyl(x,4.18,z,.72,.15,C.yellow,10);for(let r of [.58,.77,.96])g.ring(x,3.33,z+1.45,r,.065,'#a39374');}
+function ship(){let g=new Geo();hull(g,Offshore.playerHull,3.24,'#bd492a');cargoDeck(g);
+ // Visible side plate bands, bow hawse openings and welded reinforcements.
+ for(let side of [-1,1]){
+  for(let z of [-43,-32,-18,-4,10]){let x=side*9.03;g.box(x,2.92,z,.12,.15,2.4,'#d46b42');}
+  for(let z of [23,24.5]){let x=side*(8.94-(z-18)*1.84/7);g.box(x,2.66,z,.12,.59,.72,'#6d3828');g.box(x+side*.07,2.66,z,.045,.38,.52,'#252e2a');}
+ }
+ // Continuous welded bulwarks follow the actual transom contour, not the old 63 m deck.
+ for(let i=0;i<Offshore.playerHull.length;i++){let a=Offshore.playerHull[i],b=Offshore.playerHull[(i+1)%Offshore.playerHull.length];if(a[1]>10||b[1]>10){if(a[1]>10&&b[1]>10)continue;let f=(9.4-a[1])/(b[1]-a[1]);if(a[1]>10)a=[a[0]+(b[0]-a[0])*f,9.4];else b=[a[0]+(b[0]-a[0])*f,9.4]}
+ let A=[a[0]*.967,3.24,a[1]+.12],B=[b[0]*.967,3.24,b[1]+.12],U=V.add(A,[0,1.04,0]),W=V.add(B,[0,1.04,0]);g.quad(A,B,W,U,'#b84b2a');g.beam(U,W,.10,'#d06739',7);
+ let n=Math.ceil(Math.hypot(B[0]-A[0],B[2]-A[2])/2.65);for(let j=0;j<=n;j++){let P=interpolate(A,B,j/n);g.beam(P,V.add(P,[0,1.03,0]),.06,'#a1462d',5);if(Math.abs(P[0])>8.2)g.box(P[0]*.996,3.43,P[2],.10,.24,.72,'#3e4541');}}
+ for(let side of [-1,1]){rail(g,side*8.65,4.62,-19.4,55.7,'z',C.orange);
+ for(let z of [-47,-39,-31,-25,-17,-9,-1,9,20,27]){let x=side*(z>24?6.4:7.65),y=z>24?walkLevels[1]:3.30;g.box(x,y+.07,z,1.15,.14,.74,'#354344');for(let q of [-.25,.25]){g.cyl(x+q,y+.35,z,.19,.56,C.dark,12);g.cyl(x+q,y+.65,z,.28,.12,C.dark,12)}}
+ // Stern fairlead, roller chocks and aft working lamps.
+ for(let j=0;j<3;j++)g.ring(side*6.7,3.42+j*.12,-46.4,.58,.085,'#9f8d66');
+ g.box(side*6.8,3.61,-49.42,1.32,.58,.48,'#485859');g.beam([side*6.3,4,-49.4],[side*7.3,4,-49.4],.21,C.steel,12);
+ g.beam([side*8.15,4.18,-47.8],[side*8.15,6.75,-47.8],.095,'#b94d2e',7);g.box(side*8.1,6.78,-47.6,.55,.33,.38,C.dark);g.box(side*8.1,6.78,-47.38,.47,.25,.045,'#fff2d0');
+ for(let z of [-47,-39,-25,9,27])if(!builtWalkPlan){let x=side*(z>24?6.4:7.65);if(z<0)obstacleWalk(0,x-.68,x+.68,z-.55,z+.55);}
+ }
+ for(let side of [-1,1])for(let i=0;i<4;i++){let z=1+i*1.18;g.beam([side*5.4,3.7,z],[side*7.2,3.7,z],.3,['#c87932','#4c8ab0','#b75435','#878e80'][i],12);g.beam([side*6.15,3.7,z],[side*6.15,4.25,z],.1,C.steel);g.ring(side*6.15,4.33,z,.26,.06,C.rust)}for(let i=0;i<9;i++)g.ring(-6.2,3.42+i*.12,-4,1.05,.085,'#254f79');for(let z of [-25,-13,8]){let x=-6.6;g.box(x,3.38,z,1.8,.25,1.35,C.steel);g.cyl(x,3.82,z,.48,.72,C.dark,10);g.cyl(x,4.18,z,.72,.15,C.yellow,10);for(let r of [.58,.77,.96])g.ring(x,3.33,z+1.45,r,.065,'#a39374');}
  accommodation(g);
  // Mast and exhaust structures atop the deck 03 roof.
  const top=walkLevels[3]+3.05;
  for(let sg of [-1,1]){g.box(sg*5.6,top+1.12,15.3,2.1,2.24,2.6,C.orange);g.box(sg*5.6,top+2.27,15.3,2.18,.22,2.7,C.dark);rail(g,sg*7.3,top+.55,15.6,11.5);}
- g.cyl(0,top+2.0,15,.15,4,C.white);g.beam([-2.8,top+3.6,15],[2.8,top+3.6,15],.10,C.white);g.box(0,top+4.1,15,3.2,.20,.35,C.white);rail(g,0,top+.55,21.6,14,'x');
+ // Tapered communications mast with braced platforms and radar arrays.
+ g.box(0,top+.16,15.4,2.2,.30,2.4,'#cbbf98');for(let side of [-1,1]){
+  for(let z of [-.65,.65])g.beam([side*.78,top+.25,15.4+z],[side*.27,top+5.5,15.4+z*.4],.12,'#59646a',8);
+  for(let j=0;j<3;j++)g.beam([side*.70,top+.3+j*1.64,14.78],[side*.34,top+1.94+j*1.64,15.96],.065,'#737b79',5);
+ }
+ for(let y of [top+2.2,top+4.1]){g.box(0,y,15.4,2.25,.15,2.1,'#b9b397');rail(g,0,y+.55,14.42,2.2,'x','#d0c5a5');}
+ g.beam([-2.8,top+5.1,15.4],[2.8,top+5.1,15.4],.09,'#bfc2b4',8);g.box(0,top+5.35,15.4,3.2,.20,.35,'#d9dbce');g.cyl(0,top+6.4,15.4,.055,2.05,'#c9c8b6');g.box(0,top+7.4,15.4,.16,.22,.18,'#fff0c9');
+ for(let x of [-5,5]){oval(g,x,top+.80,19.2,.58,.66,.58,'#e3e2d8',12,7);g.cyl(x,top+.16,19.2,.23,.30,C.steel,9);}
+ rail(g,0,top+.55,21.6,14,'x');
  return g}
 function container(k){let g=new Geo();g.box(0,1.3,0,2.5,2.6,6.1,k);for(let s of [-1,1]){for(let z=-2.8;z<3;z+=.35)g.box(s*1.27,1.3,z,.12,2.35,.09,'#756157');for(let x=-1.1;x<=1.1;x+=.28)g.box(x,1.3,s*3.06,.07,2.4,.1,'#716354');for(let z of [-3,3])g.box(s*1.28,1.3,z,.15,2.65,.16,C.steel)}g.box(0,2.65,0,2.65,.13,6.25,k);for(let x of [-.58,.58])g.box(x,1.3,-3.15,.06,2.25,.07,C.steel);return g}
 function pipes(){let g=new Geo();g.box(0,.25,0,3.2,.5,7.4,C.steel);for(let s of [-1,1]){for(let z=-3.6;z<3.7;z+=1.2)g.beam([s*1.55,.4,z],[s*1.55,1.6,z],.08,C.yellow);g.beam([s*1.55,1.6,-3.6],[s*1.55,1.6,3.6],.065,C.yellow)}for(let x of [-.9,0,.9])for(let y of [.7,1.15])g.beam([x,y,-3.15],[x,y,3.15],.31,C.steel,12);return g}
@@ -507,7 +541,7 @@ function deckWorker(g,base,heading,reach=0,walk=0){
  for(let side of [-1,1]){oval(g,side*.048,1.525-crouch+bob,.14,.019,.017,.015,'#293239',6,4,P);oval(g,side*.13,1.49-crouch+bob,.015,.025,.038,.03,skin,7,4,P)}
  let hat=P(0,1.625-crouch+bob,.01);g.cyl(hat[0],hat[1]-.045,hat[2],.194,.04,'#e5bd38',16);oval(g,0,1.64-crouch+bob,.012,.168,.12,.174,'#f0ca4c',18,8,P);for(let side of [-1,1])limb([side*.13,1.61-crouch+bob,.07],[side*.083,1.37-crouch+bob,.10],.008,'#2f3434');
 }
-function crewCycle(t){return [[-6.18,-15+3*Math.sin(t*.27),Math.cos(t*.27)>0?0:Math.PI,t*5.6],[6.15,-8+3*Math.sin(t*.21+2),Math.cos(t*.21+2)>0?0:Math.PI,t*5.6+1.6]]}
+function crewCycle(t){return [[-6.18,-34+5*Math.sin(t*.27),Math.cos(t*.27)>0?0:Math.PI,t*5.6],[6.15,-11+4*Math.sin(t*.21+2),Math.cos(t*.21+2)>0?0:Math.PI,t*5.6+1.6]]}
 function crewMeshes(){return Array.from({length:8},(_,i)=>{let g=new Geo();deckWorker(g,[0,0,0],0,0,i*Math.PI/4);return g})}
 function mooringGeo(s,t,local){
  if(!s.mooringOp&&!s.mooringLines?.some(Boolean))return null;
@@ -599,11 +633,11 @@ function propellerWash(s,i){
 // Historical track is world-space and curves through previous actual positions.
 // Individual stern jet plumes reflect the simulated thrust vectors, not camera rotation.
 function wakeGeo(s,t){let g=new Geo(),trail=s.wakeTrail||[],last=null;
- for(let k=0;k<trail.length;k++){let a=trail[k],x=a.x-s.x,z=a.z-s.z,age=(s.navSeconds??s.seconds)-a.sec,dist=Math.hypot(x,z);if(dist<33||dist>115||age>70){last=null;continue;}let width=1.4+dist*.035,nx=Math.cos(a.h),nz=-Math.sin(a.h);if(last&&Math.hypot(last.x-x,last.z-z)<12){for(let side of [-1,1]){let w=.25+.3*(1-dist/115),x1=x+side*nx*width,z1=z+side*nz*width,x0=last.x+side*last.nx*last.width,z0=last.z+side*last.nz*last.width;g.quad([x0-last.nx*w,0,z0-last.nz*w],[x0+last.nx*w,0,z0+last.nz*w],[x1+nx*w,0,z1+nz*w],[x1-nx*w,0,z1-nz*w],dist<68?'#91b8bf':'#547e91');}}last={x,z,nx,nz,width};}
+ for(let k=0;k<trail.length;k++){let a=trail[k],x=a.x-s.x+Math.sin(a.h)*PSV.stern,z=a.z-s.z+Math.cos(a.h)*PSV.stern,age=(s.navSeconds??s.seconds)-a.sec,dist=Math.hypot(x,z),lx=x*Math.cos(s.h)-z*Math.sin(s.h),lz=x*Math.sin(s.h)+z*Math.cos(s.h);if((Math.abs(lx)<13&&lz>PSV.stern-2&&lz<PSV.bow+2)||dist>150||age>70){last=null;continue;}let width=1.4+dist*.035,nx=Math.cos(a.h),nz=-Math.sin(a.h);if(last&&Math.hypot(last.x-x,last.z-z)<12){for(let side of [-1,1]){let w=.25+.3*(1-dist/150),x1=x+side*nx*width,z1=z+side*nz*width,x0=last.x+side*last.nx*last.width,z0=last.z+side*last.nz*last.width;g.quad([x0-last.nx*w,0,z0-last.nz*w],[x0+last.nx*w,0,z0+last.nz*w],[x1+nx*w,0,z1+nz*w],[x1-nx*w,0,z1-nz*w],dist<68?'#91b8bf':'#547e91');}}last={x,z,nx,nz,width};}
  let co=Math.cos(s.h),si=Math.sin(s.h),local=(x,z)=>[co*x+si*z,0,-si*x+co*z];
- for(let i=0;i<2;i++){let j=propellerWash(s,i);if(!j)continue;let x=i===0?-4:4,z=-29,rx=j.z,rz=-j.x,len=6+22*j.p;for(let k=0;k<8;k++){let a=k/8*len,b=a+len/11,w=(.25+k*.14)*Math.sqrt(j.p),shift=.25*Math.sin(k*2.1+t*4);g.quad(local(x+j.x*a+rx*(shift-w),z+j.z*a+rz*(shift-w)),local(x+j.x*a+rx*(shift+w),z+j.z*a+rz*(shift+w)),local(x+j.x*b+rx*(shift+w*1.1),z+j.z*b+rz*(shift+w*1.1)),local(x+j.x*b+rx*(shift-w*1.1),z+j.z*b+rz*(shift-w*1.1)),k<4?'#b8d3d1':'#6598a3');}}
+ for(let i=0;i<2;i++){let j=propellerWash(s,i);if(!j)continue;let x=i===0?-4:4,z=PSV.stern,rx=j.z,rz=-j.x,len=6+22*j.p;for(let k=0;k<8;k++){let a=k/8*len,b=a+len/11,w=(.25+k*.14)*Math.sqrt(j.p),shift=.25*Math.sin(k*2.1+t*4);g.quad(local(x+j.x*a+rx*(shift-w),z+j.z*a+rz*(shift-w)),local(x+j.x*a+rx*(shift+w),z+j.z*a+rz*(shift+w)),local(x+j.x*b+rx*(shift+w*1.1),z+j.z*b+rz*(shift+w*1.1)),local(x+j.x*b+rx*(shift-w*1.1),z+j.z*b+rz*(shift-w*1.1)),k<4?'#b8d3d1':'#6598a3');}}
  // Surface turbulence exits the opposite side to the commanded vessel motion.
- for(let i=0;i<2;i++){let a=s.thrusterActual?.[i]||0,p=Math.abs(a);if(p<.025)continue;let dir=-Math.sign(a),x=dir*(i===0?6:7.7),z=i===0?24:-23,len=4+13*p;
+ for(let i=0;i<2;i++){let a=s.thrusterActual?.[i]||0,p=Math.abs(a);if(p<.025)continue;let dir=-Math.sign(a),x=dir*(i===0?6:7.7),z=i===0?24:PSV.stern+5.5,len=4+13*p;
  for(let k=0;k<8;k++){let r=k/8*len,b=r+len/11,w=(.28+k*.18)*Math.sqrt(p),j=.34*Math.sin(t*4+k*1.6);g.quad(local(x+dir*r,z+j-w),local(x+dir*r,z+j+w),local(x+dir*b,z+j+w*1.2),local(x+dir*b,z+j-w*1.2),k<4?'#c7dedd':'#6d9aa9');}}
  return g.d.length?g:null;
 }
@@ -767,7 +801,10 @@ function bridgeCabin(){
   g.quad([x,8.82,z],[x,8.82,z+1.3],[x+1.5,8.82,z+1.3],[x+1.5,8.82,z],deck);
   g.quad([x,13.05,z],[x+1.5,13.05,z],[x+1.5,13.05,z+1.3],[x,13.05,z+1.3],'#b5c2c4');
  }
- g.box(0,9.02,21.8,15.2,.42,.26,wall);g.box(0,12.87,21.8,15.2,.30,.28,wall);g.box(0,9.25,9.2,15.2,1.1,.3,wall);
+ g.box(0,9.02,21.8,15.2,.42,.26,'#d5c9a3');
+ g.box(0,13.10,15.5,15.65,.26,13.4,'#d4c9a5');
+ g.box(0,12.89,22.03,15.45,.24,.52,'#c5b88e');g.box(0,12.89,9.0,15.45,.24,.52,'#c5b88e');
+ for(let side of [-1,1]){g.box(side*7.68,12.85,15.5,.32,.26,13.0,'#d5c9a3');g.box(side*7.60,9.40,15.5,.15,.15,12.6,'#ac9c7e');}g.box(0,12.87,21.8,15.2,.30,.28,wall);g.box(0,9.25,9.2,15.2,1.1,.3,wall);
  for(let x of [-7.45,-5.0,-2.5,0,2.5,5.0,7.45])g.beam([x,9.22,21.72],[x*.97,12.72,21.18],.085,trim,4);
  for(let side of [-1,1]){if(side<0)g.box(side*7.45,9.05,15.65,.27,.65,12.4,wall);else{g.box(7.45,9.05,10.28,.27,.65,2.17,wall);g.box(7.45,9.05,17.40,.27,.65,8.74,wall);g.box(7.45,12.12,12.18,.27,.34,1.65,wall)}g.box(side*7.45,12.86,15.65,.27,.3,12.4,wall);for(let z of (side>0?[9.5,11.37,13.03,15,17.8,20.6]:[9.5,12.2,15,17.8,20.6]))g.box(side*7.45,11.05,z,.19,3.55,.17,trim);}
  // Bridge ergonomics: dark consoles with sloped faces and functional-looking screens.
@@ -857,9 +894,9 @@ function deckIllumination(s,x,y,z,day){
   let a=1/(1+((Math.abs(X)-5.65)*.22)**2+((Z-21.7)*.16)**2+((y-7.58)*.21)**2),b=1/(1+(X*.25)**2+((Z-32.35)*.22)**2+((y-7.94)*.23)**2);
   return (1-day)*Math.min(.94,.88*a+.56*b);
  }
- if(Z>8.0||Z< -35||Math.abs(X)>13||y>9.0||y<1)return 0;
+ if(Z>8.0||Z<PSV.stern||Math.abs(X)>13||y>9.0||y<1)return 0;
  let aft=Math.max(0,7.4-Z),a=1/(1+((X+5.7)*.13)**2+(aft*.045)**2),b=1/(1+((X-5.7)*.13)**2+(aft*.045)**2);
- return (1-day)*Math.min(1.1,(a+b)*.66)*Math.min(1,aft*.45);
+ let sternLamp=.78/(1+((Math.abs(X)-7.6)*.20)**2+((Z+47.8)*.15)**2+((y-6.75)*.20)**2);return (1-day)*Math.max(sternLamp,Math.min(1.1,(a+b)*.66)*Math.min(1,aft*.45));
 }
 class Render{
 constructor(canvas){this.c=canvas;let g=this.g=canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'high-performance'});if(!g)throw Error('WebGL indisponível');let precision=(g.getShaderPrecisionFormat(g.FRAGMENT_SHADER,g.HIGH_FLOAT)?.precision||0)>0?'highp':'mediump';
@@ -894,8 +931,8 @@ void main(){if(vP.y<0.)discard;vec3 n=normalize(vN),sun=uSun,view=normalize(uEye
  // Two stern-facing area projectors in floating-origin world space.
  float X=vP.x*uShip.x-vP.z*uShip.y,Z=vP.x*uShip.y+vP.z*uShip.x;float aft=max(0.,7.4-Z);
  float A=1./(1.+pow(abs((X+5.7)*.13),2.)+pow(aft*.045,2.));float B=1./(1.+pow(abs((X-5.7)*.13),2.)+pow(aft*.045,2.));
- float mask=step(Z,8.)*step(-35.,Z)*step(abs(X),13.)*step(vP.y,9.)*step(1.,vP.y);
- float flood=(1.-uDay)*min(1.1,(A+B)*.66)*min(1.,aft*.45)*mask;
+ float mask=step(Z,8.)*step(-50.73,Z)*step(abs(X),13.)*step(vP.y,9.)*step(1.,vP.y);
+ float backLight=.78/(1.+pow(abs(abs(X)-7.6)*.20,2.)+pow(abs(Z+47.8)*.15,2.)+pow(abs(vP.y-6.75)*.20,2.));float flood=(1.-uDay)*max(backLight,min(1.1,(A+B)*.66)*min(1.,aft*.45))*mask;
  vec3 lampDir=normalize(vec3((X>0.?5.7:-5.7)-X,7.65-vP.y,7.4-Z));
  float diffuse=.52+.48*abs(dot(n,vec3(lampDir.x*uShip.x+lampDir.z*uShip.y,lampDir.y,-lampDir.x*uShip.y+lampDir.z*uShip.x)));
  c+=base*flood*diffuse*vec3(1.28,1.11,.85);
@@ -919,9 +956,9 @@ void main(){if(vP.y<0.)discard;vec3 n=normalize(vN),sun=uSun,view=normalize(uEye
  c+=vec3(1.,.91,.72)*green*bowLight*wet*.48*pow(max(dot(reflect(-bowWorld,n),view),0.),15.);
 
  // Approximate soft contact shadows around cargo footprints, conditional on manifest and hoist state.
- if(abs(vP.y-3.27)<.35&&abs(X)<8.&&Z<7.&&Z> -29.&&up>.8){
+ if(abs(vP.y-3.27)<.35&&abs(X)<8.&&Z<7.&&Z> -50.73&&up>.8){
   vec2 p2=vec2(X,Z);
-  float shadow=max(max(cargoShadow(p2,vec2(4.,-.9),vec2(1.25,3.05))*uCargoA.x,cargoShadow(p2,vec2(4.,-12.),vec2(1.25,3.05))*uCargoA.y),max(cargoShadow(p2,vec2(-4.1,-12.),vec2(1.6,3.7))*uCargoA.z,max(cargoShadow(p2,vec2(4.1,-23.),vec2(1.85,2.1))*uCargoB.x,cargoShadow(p2,vec2(-4.,-.9),vec2(1.25,3.05))*uCargoB.y)));
+  float shadow=max(max(cargoShadow(p2,vec2(4.,-.9),vec2(1.25,3.05))*uCargoA.x,cargoShadow(p2,vec2(4.,-17.),vec2(1.25,3.05))*uCargoA.y),max(cargoShadow(p2,vec2(-4.1,-23.),vec2(1.6,3.7))*uCargoA.z,max(cargoShadow(p2,vec2(4.1,-40.),vec2(1.85,2.1))*uCargoB.x,cargoShadow(p2,vec2(-4.,-.9),vec2(1.25,3.05))*uCargoB.y)));
   c*=1.-shadow*.51;
  }
 
