@@ -189,7 +189,7 @@ function walkStep(p,forward,side,dt,s){
  if(!a&&!b)continue;let X=p.x+a,Z=p.z+b,q=walkDeckAt(X,Z,p.y);if(!walkCollision(q,X,Z,s)){p.x=X;p.z=Z;p.y=q.y;p.level=q.stair&&q.y>walkLevels[q.level+1]-.18?q.level+1:q.level;p.place=q.stair?q.name:walkRooms.find(r=>r.level===q.level&&within(r,X,Z))?.name||q.name;break}
  }}return p;
 }
-function walkCamera(s,p,time=0){let a=s.h,heave=Math.sin(time*1.3)*(s.rough?.29:.13),local=(x,y,z)=>[s.x+Math.cos(a)*x+Math.sin(a)*z,y+heave,s.z-Math.sin(a)*x+Math.cos(a)*z],y=p.y+1.63;return{eye:local(p.x,y,p.z),look:local(p.x+Math.sin(p.yaw)*Math.cos(p.pitch)*25,y+Math.sin(p.pitch)*25,p.z+Math.cos(p.yaw)*Math.cos(p.pitch)*25)}}
+function walkCamera(s,p,time=0){let a=s.h,heave=shipHeave(s,time),local=(x,y,z)=>[s.x+Math.cos(a)*x+Math.sin(a)*z,y+heave,s.z-Math.sin(a)*x+Math.cos(a)*z],y=p.y+1.63;return{eye:local(p.x,y,p.z),look:local(p.x+Math.sin(p.yaw)*Math.cos(p.pitch)*25,y+Math.sin(p.pitch)*25,p.z+Math.cos(p.yaw)*Math.cos(p.pitch)*25)}}
 function walkBox(g,level,x0,x1,z0,z1,h,k,base=0,collide=true){let y=walkLevels[level]+base;g.box((x0+x1)/2,y+h/2,(z0+z1)/2,x1-x0,h,z1-z0,k);if(collide)obstacleWalk(level,x0,x1,z0,z1);}
 function walkPartition(g,level,x,z0,z1,door){
  let y=walkLevels[level],h=2.30,c='#e0ddd1';
@@ -442,6 +442,39 @@ function sidePassages(g){
  for(let z of [cz-.86,cz+.86]){let peak=[cx,6.25,z];g.beam([cx-W,5.55,z],peak,.025,'#737761',5);g.beam(peak,[cx+W,5.55,z],.025,'#737761',5);g.beam(peak,[cx,5.52,z+.34],.026,'#7f8270',5)}
  return g;
 }
+// Raised rubbing strakes and painted block lettering follow the flare of the hull.
+function outfitting(g,top){
+ const type={O:[14,17,17,17,17,17,14],F:[31,16,16,30,16,16,16],S:[15,16,16,14,1,1,30],H:[17,17,17,31,17,17,17],R:[30,17,17,30,20,18,17],E:[31,16,16,30,16,16,31]};
+ for(let side of [-1,1]){
+  const point=(y,z,offset=.056)=>[side*(9.145*(.9+.1*(y-.2)/3.04)+offset),y,z];
+  for(let i=0;i<8;i++)type['OFFSHORE'[i]].forEach((bits,j)=>{
+   for(let a=0;a<5;a++)if(bits&(16>>a)){
+    let b=a+1;while(b<5&&(bits&(16>>b)))b++;
+    const start=5+side*((i*6+a)-23.5)*.223,end=start+side*(b-a)*.223,y=2.53-j*.193;
+    g.quad(point(y,start),point(y,end),point(y-.193,end),point(y-.193,start),'#f6eed9');a=b-1;
+   }
+  });
+  for(let z of [-42,-23,12])for(let j=0;j<8;j++){
+   let y=1.04+j*.195;g.beam(point(y,z),point(y,z+(j%2?.15:.36)),.032,'#eee4c9',4);
+  }
+  for(let i=0;i<Offshore.playerHull.length;i++){
+   const a=Offshore.playerHull[i],b=Offshore.playerHull[(i+1)%Offshore.playerHull.length];
+   if((a[0]+b[0])*side<=0)continue;
+   const edge=(p,y)=>[p[0]*(.9+.1*(y-.2)/3.04)+side*.035,y,p[1]*(.95+.05*(y-.2)/3.04)];
+   for(let [y,r,col] of [[2.88,.105,'#333738'],[3.08,.048,'#e4c69b']])g.beam(edge(a,y),edge(b,y),r,col,7);
+  }
+  for(let z of [-42,-15,3]){
+   const p=i=>[side*8.92,4.18+.38*Math.sin(i*Math.PI/10),z+.38*Math.cos(i*Math.PI/10)];
+   for(let i=0;i<20;i++)g.beam(p(i),p(i+1),.088,i%5===2?'#fff1c9':'#ef5b1f',6);
+  }
+  for(let z of [14.76,15.84]){
+   let x=side*5.6;
+   g.cyl(x,top+2.78,z,.32,.98,'#434b4f',12);
+   g.cyl(x,top+3.24,z,.37,.15,'#202832',12);
+   g.cyl(x,top+3.33,z,.28,.045,'#10171b',12);
+  }
+ }
+}
 function ship(){let g=new Geo();hull(g,Offshore.playerHull,3.24,'#bd492a');cargoDeck(g);
  // Visible side plate bands, bow hawse openings and welded reinforcements.
  for(let side of [-1,1]){
@@ -464,6 +497,7 @@ function ship(){let g=new Geo();hull(g,Offshore.playerHull,3.24,'#bd492a');cargo
  accommodation(g);
  // Mast and exhaust structures atop the deck 03 roof.
  const top=walkLevels[3]+3.05;
+ outfitting(g,top);
  for(let sg of [-1,1]){g.box(sg*5.6,top+1.12,15.3,2.1,2.24,2.6,C.orange);g.box(sg*5.6,top+2.27,15.3,2.18,.22,2.7,C.dark);rail(g,sg*7.3,top+.55,15.6,11.5);}
  // Tapered communications mast with braced platforms and radar arrays.
  g.box(0,top+.16,15.4,2.2,.30,2.4,'#cbbf98');for(let side of [-1,1]){
@@ -491,7 +525,7 @@ for(let id of ['a','b','c','d'])for(let side of ['leste','oeste'])for(let crane 
 function craneKey(anim){return anim.load?'port':anim.unit+'-'+(anim.side||'oeste')+'-'+(anim.crane||'vante')}
 function shoreCargo(i,unit,s){if(unit==='port')return portXYZ(-101-i%2*5,3.8,85+Math.floor(i/2)*8);let u=Offshore.unitCenter(unit),plan=s.approachPlans?.[unit],side=plan?.unitSide==='leste'?1:-1,z=plan?plan.z:u.z;
  return [u.x+side*(unit==='b'?17.8:13),unit==='b'?18.3:34.6,z+(i%3-1)*7]}
-function deckCamera(s,yaw,pitch){let local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z],eye=local(0,5.08,6.9);return{eye,look:local(Math.sin(yaw)*Math.cos(pitch)*45,5.08+Math.sin(pitch)*45,6.9+Math.cos(yaw)*Math.cos(pitch)*45)}}
+function deckCamera(s,yaw,pitch){let local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z],eye=local(0,5.08,2.72);return{eye,look:local(Math.sin(yaw)*Math.cos(pitch)*45,5.08+Math.sin(pitch)*45,2.72+Math.cos(yaw)*Math.cos(pitch)*45)}}
 const LIFT_DURATION=22;
 const liftPhase=p=>p<.16?'Descendo o gato':p<.32?'Marinheiro engatando as lingadas':p<.48?'Içando a carga':p<.72?'Girando o guindaste':p<.86?'Baixando a carga':p<.94?'Desengatando o gato':'Recolhendo o gato';
 function smooth(v){v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)}
@@ -541,7 +575,7 @@ function deckWorker(g,base,heading,reach=0,walk=0){
  for(let side of [-1,1]){oval(g,side*.048,1.525-crouch+bob,.14,.019,.017,.015,'#293239',6,4,P);oval(g,side*.13,1.49-crouch+bob,.015,.025,.038,.03,skin,7,4,P)}
  let hat=P(0,1.625-crouch+bob,.01);g.cyl(hat[0],hat[1]-.045,hat[2],.194,.04,'#e5bd38',16);oval(g,0,1.64-crouch+bob,.012,.168,.12,.174,'#f0ca4c',18,8,P);for(let side of [-1,1])limb([side*.13,1.61-crouch+bob,.07],[side*.083,1.37-crouch+bob,.10],.008,'#2f3434');
 }
-function crewCycle(t){return [[-6.18,-34+5*Math.sin(t*.27),Math.cos(t*.27)>0?0:Math.PI,t*5.6],[6.15,-11+4*Math.sin(t*.21+2),Math.cos(t*.21+2)>0?0:Math.PI,t*5.6+1.6]]}
+function crewCycle(t,s){return [[s?.stowage?-.85:-6.18,-34+5*Math.sin(t*.27),Math.cos(t*.27)>0?0:Math.PI,t*5.6],[s?.stowage ? .85 : 6.15,-11+4*Math.sin(t*.21+2),Math.cos(t*.21+2)>0?0:Math.PI,t*5.6+1.6]]}
 function crewMeshes(){return Array.from({length:8},(_,i)=>{let g=new Geo();deckWorker(g,[0,0,0],0,0,i*Math.PI/4);return g})}
 function mooringGeo(s,t,local){
  if(!s.mooringOp&&!s.mooringLines?.some(Boolean))return null;
@@ -881,6 +915,52 @@ function exteriorGlazing(s,eye,cam){
 function bridgeInterior(){return ship()}
 
 // A continuous day/night cycle follows the same simulated clock as the HUD.
+// Fictional fronts evolve on the navigation clock. Wind leads swell, which persists after rain.
+// The current selector and DP physics remain independent of visual weather.
+const skyModes={variavel:'Tempo variável',calmo:'Mar calmo',vento:'Vento e ondulação',chuva:'Chuva',temporal:'Temporal'};
+function seaWeather(s){
+ const t=s.navSeconds??s.seconds??0,clamp=x=>Math.max(0,Math.min(1,x));
+ const cycle=x=>.48-.37*Math.cos(x/139)-.14*Math.cos(x/64)+.085*Math.sin(x/42);
+ const smooth=x=>{let a=clamp(x);return a*a*(3-2*a)};
+ let front=cycle(t),swell=cycle(t-55),rain=smooth((front-.55+.058*Math.sin(t/18))/.36);
+ switch(s.sky){
+  case 'calmo':front=.035;swell=.045;rain=0;break;
+  case 'vento':front=.69;swell=.76;rain=0;break;
+  case 'chuva':front=.56;swell=.45;rain=.65+.13*Math.sin(t/21);break;
+  case 'temporal':front=.965;swell=.95;rain=.94+.055*Math.sin(t/12);break;
+ }
+ const gust=.52*Math.sin(t/6.3)+.31*Math.sin(t/2.7)+.17*Math.sin(t/13.4);
+ const wind=clamp(.092+.81*front+(.04+.115*front)*gust);
+ const sea=clamp(.09+.80*swell+.065*Math.sin(t/11)+.04*Math.sin(t/4.8)+(s.rough?.22:0));
+ const cloud=clamp(.035+.59*front+.54*rain);
+ return {wind,knots:Math.round(wind*39),sea,rain,cloud};
+}
+function shipHeave(s,t){
+ let sea=seaWeather(s).sea,open=Offshore.localMap(s.x,s.z)?.28:1;
+ return open*(.065+.36*sea)*(.72*Math.sin(t*1.09)+.38*Math.sin(t*.71+.4)+.14*Math.sin(t*1.81));
+}
+// Drops are narrow 3D streaks. Depth testing keeps them behind bulkheads and bridge instruments.
+function squall(s,t,eye,forward,right,up,detail,weather){
+ const {rain,wind}=weather;
+ if(rain<.015)return null;
+ const g=new Geo(),co=Math.cos(s.h),si=Math.sin(s.h),n=Math.ceil((detail<.5?350:780)*rain);
+ const frac=x=>x-Math.floor(x);
+ for(let i=1;i<=n;i++){
+  let depth=2.3+frac(i*.41421356)*21,phase=frac(i*.75487767+t*(.46+.53*frac(i*.28513)));
+  let x=(frac(i*.61803399)-.5)*depth*2.55,y=(.5-phase)*depth*1.6;
+  let drift=(phase-.5)*wind*depth*.92;
+  let X=eye[0]+depth*forward[0]+right[0]*x+up[0]*y+drift*.875;
+  let Y=eye[1]+depth*forward[1]+up[1]*y;
+  let Z=eye[2]+depth*forward[2]+right[2]*x+up[2]*y+drift*.485;
+  if(Y<.08)continue;
+  let lx=X*co-Z*si,lz=X*si+Z*co;
+  if(Math.abs(lx)<8&&lz>6.5&&lz<22.5&&Y<14.1)continue;
+  let length=depth*(.013+.022*frac(i*.176)),w=depth*.00094;
+  let dx=w*right[0],dz=w*right[2];
+  g.tri([X-dx,Y,Z-dz],[X+dx,Y,Z+dz],[X+length*wind*.875,Y-length,Z+length*wind*.485],i%3?'#a8c1cc':'#d5e6eb');
+ }
+ return g.d.length?g:null;
+}
 function lighting(s){
  let hour=((6.5+(s.seconds||0)/3600)%24+24)%24,angle=(hour-6)/12*Math.PI,alt=Math.sin(angle),day=Math.max(.0,Math.min(1,(alt+.12)*4.1)),dusk=Math.max(0,1-Math.abs(alt)*4.5)*day;
  let sun=day>.12?V.norm([-.95*Math.cos(angle),Math.max(.12,alt),.38]):V.norm([.40,.55,-.52]);
@@ -908,7 +988,7 @@ function bridgeInstruments(s,t,aft=false){
  for(let i=0;i<5;i++){let xx=(i-2)*.86,val=[hd/360,Offshore.groundSpeed(s)/8,Math.abs(s.throttle)/100,Math.abs(s.rudder)/35,s.dp?1:0][i];let P=(a,r)=>[xx+Math.sin(a)*r,12.48+Math.cos(a)*r,zz];for(let j=0;j<11;j++){let a=-2.2+j*.44;g.beam(P(a,.17),P(a,.21),.012,'#5cdfbf',4)}let a=-2.2+4.4*Math.min(1,val);g.beam(P(0,0),P(a,.17),.018,i===2?orange:ink,5)}
  return shiftBridge(g);
 }
-const graphicsLevels={economy:{pixel:.82,ocean:210,fps:20,detail:0},balanced:{pixel:1.18,ocean:360,fps:24,detail:1},high:{pixel:1.75,ocean:480,fps:30,detail:2}};
+const graphicsLevels={economy:{pixel:.82,ocean:210,fps:20,detail:0},balanced:{pixel:1.18,ocean:412,fps:24,detail:1},high:{pixel:1.75,ocean:640,fps:30,detail:2}};
 function graphicsConfig(mode,width){return graphicsLevels[mode]||graphicsLevels[width<750?'balanced':'high']}
 function deckIllumination(s,x,y,z,day){
  let co=Math.cos(s.h),si=Math.sin(s.h),X=(x-s.x)*co-(z-s.z)*si,Z=(x-s.x)*si+(z-s.z)*co;
@@ -926,14 +1006,76 @@ function deckIllumination(s,x,y,z,day){
  let aft=Math.max(0,7.4-Z),a=1/(1+((X+5.7)*.13)**2+(aft*.045)**2),b=1/(1+((X-5.7)*.13)**2+(aft*.045)**2);
  let sternLamp=.78/(1+((Math.abs(X)-7.6)*.20)**2+((Z+47.8)*.15)**2+((y-6.75)*.20)**2);return (1-day)*Math.max(sternLamp,Math.min(1.1,(a+b)*.66)*Math.min(1,aft*.45));
 }
+// Seamless wave slopes (RG), cloud density (B) and fine spray noise (A).
+// Both pipelines sample the same deterministic tile. No download or per-frame synthesis.
+let offshoreTile;
+function marineNoise(){
+ if(offshoreTile)return offshoreTile;
+ let n=256,count=n*n,tile=new Uint8ClampedArray(count*4),height=new Float32Array(count),cloud=new Float32Array(count),v=41821;
+ const random=()=>{v=(Math.imul(v,1664525)+1013904223)>>>0;return v/4294967296-.5};
+ for(let cells of [4,8,16,32,64,128]){
+  const field=Float32Array.from({length:cells*cells},random),m=cells-1;
+  for(let y=0;y<n;y++){let yf=y*cells/n,Y=yf|0,b=yf-Y;b=b*b*(3-2*b);
+   for(let x=0;x<n;x++){let xf=x*cells/n,X=xf|0,a=xf-X;a=a*a*(3-2*a);
+    let k=y*n+x,i=Y*cells,j=((Y+1)&m)*cells,r=(X+1)&m;
+    let f=(field[i+X]*(1-a)+field[i+r]*a)*(1-b)+(field[j+X]*(1-a)+field[j+r]*a)*b;
+    height[k]+=f*(16/cells)**.80;cloud[k]+=f*(4/cells)**.79;
+   }
+  }
+ }
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){let k=y*n+x;
+  tile[k*4]=128+275*(height[y*n+((x+1)&255)]-height[y*n+((x-1)&255)]);
+  tile[k*4+1]=128+275*(height[((y+1)&255)*n+x]-height[((y-1)&255)*n+x]);
+  tile[k*4+2]=128+cloud[k]*206;tile[k*4+3]=128+random()*225;
+ }
+ return offshoreTile=new Uint8Array(tile.buffer);
+}
+// Project the actual manifest and fixed deck structures onto a 20 × 64 m local plane.
+// A light change or lift invalidates this atlas, camera movement does not.
+function deckShadows(renderer,s,light,skip=-1){
+ let c=Math.cos(s.h),b=Math.sin(s.h),[sx,sy,sz]=light.sun;
+ let dx=Math.round((b*sz-c*sx)/Math.max(.24,sy)*24)/24,dz=Math.round((-b*sx-c*sz)/Math.max(.24,sy)*24)/24;
+ const key=[stowKey(s),skip,dx,dz].join('|');
+ if(renderer.shadowKey===key)return renderer.shadowData;
+ const w=256,h=512,mask=new Uint8Array(w*h);
+ function stamp(x,z,width,length,height,alpha){
+  let X=dx*height,Z=dz*height;
+  let bottom=z-length/2,top=z+length/2;
+  for(let i=Math.max(0,Math.floor((bottom+Math.min(0,Z)+52)*8));i<Math.min(h,Math.ceil((top+Math.max(0,Z)+52)*8));i++){
+   let v=(i+.5)/8-52,t0=0,t1=1;
+   if(Math.abs(Z)>.0001){let a=(v-top)/Z,b=(v-bottom)/Z;t0=Math.max(0,Math.min(a,b));t1=Math.min(1,Math.max(a,b));if(t0>t1)continue}
+   let l=Math.max(0,Math.floor((10+x-width/2+Math.min(t0*X,t1*X))*12.8)),r=Math.min(w,Math.ceil((10+x+width/2+Math.max(t0*X,t1*X))*12.8));
+   for(let j=l;j<r;j++){let k=i*w+j;mask[k]=Math.max(mask[k],alpha)}
+  }
+ }
+ stamp(0,14.5,15,14,10.4,230);
+ for(let side of [-1,1]){stamp(8.68*side,-19,.24,58,1.12,163);stamp(3.96*side,4.2,1.4,2.75,7.3,182)}
+ stamp(0,-50.45,16,.28,1.1,160);
+ if(s.stowage)for(let q of s.stowage)stamp(q.x,q.z,q.w-.14,q.l-.14,({tree:3.7,pipes:1.6,container:2.7,reefer:2.7})[q.type]||1.5,215);
+ else cargoPositions.forEach(([x,z],i)=>{if(i!==skip&&s.cargo[i]===1)stamp(x,z,i===3?3.7:i===2?3.2:2.68,i===3?4.2:i===2?7.4:6.24,i===3?3.7:i===2?1.65:2.7,215)});
+ let data=renderer.shadowData||new Uint8Array(w*h);data.fill(0);
+ for(let k=w+1;k<data.length-w-1;k++)data[k]=(mask[k]*4+mask[k-1]+mask[k+1]+mask[k-w]+mask[k+w])>>3;
+ renderer.shadowKey=key;renderer.shadowData=data;return data;
+}
+function marineTextures(g){
+ const texture=(slot,format,w,h,data,repeat)=>{
+  g.activeTexture(g.TEXTURE0+slot);let t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);
+  g.texImage2D(g.TEXTURE_2D,0,format,w,h,0,format,g.UNSIGNED_BYTE,data);
+  for(let wrap of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,wrap,repeat?g.REPEAT:g.CLAMP_TO_EDGE);
+  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);
+  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,repeat?g.LINEAR_MIPMAP_LINEAR:g.LINEAR);
+  if(repeat)g.generateMipmap(g.TEXTURE_2D);return t;
+ };
+ return {noise:texture(0,g.RGBA,256,256,marineNoise(),true),shadows:texture(1,g.LUMINANCE,256,512,null,false)};
+}
+
 class Render{
 constructor(canvas){this.c=canvas;let g=this.g=canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'high-performance'});if(!g)throw Error('WebGL indisponível');let precision=(g.getShaderPrecisionFormat(g.FRAGMENT_SHADER,g.HIGH_FLOAT)?.precision||0)>0?'highp':'mediump';
 this.p=this.program('attribute vec3 aP,aN,aC;uniform mat4 uVP,uM;varying vec3 vP,vN,vC,vLocal;void main(){vec4 p=uM*vec4(aP,1.);vP=p.xyz;vN=mat3(uM)*aN;vC=aC;vLocal=aP;gl_Position=uVP*p;}',`
 precision ${precision} float;
-varying vec3 vP,vN,vC,vLocal;uniform vec3 uEye,uSun,uShip,uCargoA,uCargoB;uniform float uDay,uDusk,uQuality;
+varying vec3 vP,vN,vC,vLocal;uniform vec3 uEye,uSun,uShip;uniform vec3 uWeather;uniform sampler2D uNoise,uShadows;uniform float uDay,uDusk,uQuality;
 float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+19.19);return fract((p.x+p.y)*p.z);}
 float grain(vec3 p){vec3 f=fract(p),i=floor(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),f.z),mix(mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.z),f.y);}
-float cargoShadow(vec2 p,vec2 center,vec2 halfSize){vec2 q=max(abs(p-center)-halfSize,vec2(0.));return 1.-smoothstep(.0,.43,length(q));}
 void main(){if(vP.y<0.)discard;vec3 n=normalize(vN),sun=uSun,view=normalize(uEye-vP);
  float d=max(dot(n,sun),0.),dist=length(vP-uEye);vec3 p=mod(vLocal,256.);float closeup=1.-smoothstep(18.,100.,dist);
  float dirt=grain(p*vec3(.55,.18,.55));float detail=grain(p*9.);
@@ -983,18 +1125,38 @@ void main(){if(vP.y<0.)discard;vec3 n=normalize(vN),sun=uSun,view=normalize(uEye
  vec3 bowWorld=vec3(bowLamp.x*uShip.x+bowLamp.z*uShip.y,bowLamp.y,-bowLamp.x*uShip.y+bowLamp.z*uShip.x);
  c+=vec3(1.,.91,.72)*green*bowLight*wet*.48*pow(max(dot(reflect(-bowWorld,n),view),0.),15.);
 
- // Approximate soft contact shadows around cargo footprints, conditional on manifest and hoist state.
- if(abs(vP.y-3.27)<.35&&abs(X)<8.&&Z<7.&&Z> -50.73&&up>.8){
-  vec2 p2=vec2(X,Z);
-  float shadow=max(max(cargoShadow(p2,vec2(4.,-.9),vec2(1.25,3.05))*uCargoA.x,cargoShadow(p2,vec2(4.,-17.),vec2(1.25,3.05))*uCargoA.y),max(cargoShadow(p2,vec2(-4.1,-23.),vec2(1.6,3.7))*uCargoA.z,max(cargoShadow(p2,vec2(4.1,-40.),vec2(1.85,2.1))*uCargoB.x,cargoShadow(p2,vec2(-4.,-.9),vec2(1.25,3.05))*uCargoB.y)));
-  c*=1.-shadow*.51;
+ // Soft directional deck shadows from the active stowage and steelwork.
+ if(abs(vP.y-3.27)<.36&&abs(X)<8.4&&Z<7.&&Z> -50.73&&up>.8){
+  float occlusion=texture2D(uShadows,vec2((X+10.)*.05,(Z+52.)/64.)).r;
+  vec2 uv=vec2(X*.39,Z*.064);
+  vec4 wood=texture2D(uNoise,uv);
+  float puddle=smoothstep(.36,.64,wood.b+.23*(wet-.5)+.25*uWeather.y);
+  float streak=pow(clamp(1.-abs(dot(n,view)),0.,1.),3.);
+  vec3 skyTint=mix(vec3(.15,.20,.27),vec3(.55,.72,.84),uDay);
+  c*=1.+brown*((wood.a-.5)*.16+(wood.r-.5)*.17-.21*puddle);
+  c=mix(c,skyTint,(.08+.45*streak)*puddle*max(brown,.2));
+  c*=1.-occlusion*mix(.24,.58,uDay)*(1.-.77*uWeather.x)*vec3(1.,.94,.83);
+  c+=vec3(1.,.87,.61)*flood*puddle*(.04+.28*streak);
  }
-
- c+=brown*wet*flood*.16*pow(max(0.,n.y),2.)*vec3(.95,.91,.76);
+ if(abs(X)<10.&&Z> -51.&&Z<34.&&vP.y<6.&&up<.25){
+  float patina=texture2D(uNoise,vec2((Z+X)*.26,vP.y*.09)).b;
+  c*=.73+.25*smoothstep(.0,2.2,vP.y)+.10*patina;
+  c+=vec3(.011,.047,.051)*uDay*(1.-smoothstep(.0,1.6,vP.y));
+ }
+ if(vLocal.y>10.6&&vLocal.y<13.6&&abs(vLocal.x)<7.6&&vLocal.z>9.&&vLocal.z<22.&&glass>.004){
+  float band=texture2D(uNoise,reflect(-view,n).xz*.7).b;
+  c+=vec3(.14,.26,.33)*(.34+band)*uDay;
+ }
  bool emissive=(vC.g>.85&&vC.r<.48&&vC.b>.45)||(vC.r>.97&&vC.g>.85&&vC.b>.70);
  if(emissive)c=mix(c,vC,max(.38,1.-uDay*.65));
  vec3 atmosphere=mix(vec3(.065,.11,.20),vec3(.60,.73,.80),uDay);
- float fog=1.-exp(-dist*.00021);gl_FragColor=vec4(mix(c,atmosphere,fog),1.);
+ float fog=1.-exp(-dist*(.000255+.0036*uWeather.y));
+ atmosphere=mix(atmosphere,vec3(.515,.59,.64)*(.16+.84*uDay),uWeather.x);
+ c*=1.-vec3(.31,.25,.17)*uWeather.x*uDay;
+ c+=vec3(.09,.13,.15)*uWeather.y*pow(1.-clamp(abs(dot(n,view)),0.,1.),3.)*max(up,.12);
+ c*=mix(vec3(1.),vec3(1.17,.91,.74),uDusk*d);
+ c=mix(vec3(dot(c,vec3(.23,.68,.09))),c,1.07);
+ gl_FragColor=vec4(mix(c,atmosphere,fog),1.);
 }`);
 this.w=this.program('attribute vec3 aP;varying vec2 vUV;void main(){vUV=aP.xy;gl_Position=vec4(aP,1.);}',`
 precision ${precision} float;
@@ -1002,13 +1164,29 @@ varying vec2 vUV;uniform vec3 uEye,uForward,uRight,uUp,uOffset,uSun,uPort;unifor
 float hash(vec2 p){p=fract(p*vec2(.1031,.11369));p+=dot(p,p.yx+19.19);return fract(p.x*p.y*19.19);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
 float fbm(vec2 p){return .55*noise(p)+.27*noise(p*2.03+17.)+.13*noise(p*4.1+36.)+.05*noise(p*8.2);}
+uniform vec3 uWeather;uniform sampler2D uNoise;
+uniform vec3 uVessel;
 vec3 atmosphere(vec3 ray,vec3 sun){
- vec3 horizon=vec3(.67,.79,.84),sky=mix(horizon,vec3(.14,.43,.70),smoothstep(0.,.79,ray.y));
- float glow=pow(max(dot(ray,sun),0.),13.),disk=smoothstep(.9994,.99975,dot(ray,sun));sky+=glow*vec3(.16,.12,.05)+disk*vec3(.65,.55,.37);
- vec2 p=ray.xz/(max(.0,ray.y)+.14)*4.4+vec2(uTime*.004,0.);float f=fbm(p);
- float cloud=smoothstep(.45,.67,f)*smoothstep(.006,.14,ray.y);float edge=smoothstep(.53,.72,f);vec3 shade=mix(vec3(.65,.73,.80),vec3(.98,.97,.91),edge);
- vec3 daySky=mix(sky,shade,cloud*.93);vec3 nightSky=mix(vec3(.038,.065,.108),vec3(.008,.017,.036),smoothstep(0.,.8,ray.y));nightSky+=pow(max(dot(ray,sun),0.),28.)*vec3(.14,.17,.24)+disk*vec3(.66,.73,.86);
- return mix(nightSky,daySky,uDay)+uDusk*vec3(.10,.025,-.01)*pow(1.-max(0.,ray.y),4.);
+ float y=clamp(ray.y,0.,1.),beam=clamp(dot(ray,sun),0.,1.);
+ float disk=smoothstep(.99982,.99997,beam),halo=pow(beam,20.);
+ vec3 haze=mix(vec3(.84,.90,.93),vec3(1.,.60,.335),uDusk);
+ vec3 sky=mix(haze,mix(vec3(.115,.395,.71),vec3(.19,.28,.54),uDusk),1.-exp(-y*4.8));
+ vec2 uv=ray.xz/(y+.085)*.23+vec2(-uTime*.0015,.023);
+ float puff=texture2D(uNoise,uv).b;
+ float stratus=texture2D(uNoise,uv*vec2(2.7,5.1)+vec2(.12,uTime*.00065)).b;
+ float mass=puff*.76+stratus*.24;
+ float silver=texture2D(uNoise,uv+sun.xz*.024).b;
+ float cloud=smoothstep(.45,.62,mass)*smoothstep(.006,.105,y);
+ float edge=clamp(.54+(mass-silver)*1.6+.26*halo,.0,1.);
+ vec3 clouds=mix(vec3(.44,.555,.68),vec3(1.,.995,.965),edge);
+ clouds=mix(clouds,mix(vec3(.37,.32,.44),vec3(1.,.75,.49),edge),uDusk);
+ vec3 day=mix(sky,clouds,cloud*.93);
+ day+=(halo*.30+pow(beam,240.)*.39+disk*1.45)*(1.-cloud*.77)*vec3(1.,.835,.57);
+ vec3 night=mix(vec3(.073,.119,.185),vec3(.008,.014,.048),smoothstep(0.,.57,y));
+ night+=vec3(.51,.69,.97)*(halo*.14+disk*.87+cloud*.077);
+ float stars=step(.997,hash(floor(ray.xz/(y+.08)*265.)))*smoothstep(.06,.45,y)*(1.-cloud);
+ vec3 overcast=mix(vec3(.515,.59,.64),vec3(.155,.205,.265)+.21*puff+.13*stratus,smoothstep(.0,.43,y));
+ return mix(mix(night+stars*.59,day,uDay),overcast*mix(.155,1.,uDay),uWeather.x);
 }
 // Bounded ray-height intersection with multi-scale surface waves.
 float surface(vec2 p,float r){
@@ -1018,37 +1196,84 @@ void main(){
  vec3 ray=normalize(uForward+uRight*vUV.x*uAspect*.57735+uUp*vUV.y*.57735),sun=uSun;
  if(ray.y>=0.){gl_FragColor=vec4(atmosphere(ray,sun),1.);return;}
  float flatDist=min(15000.,max(.25,uEye.y)/max(.0005,-ray.y)),dist=flatDist;
- float r=mix(.78,1.5,uRough)*mix(1.,.28,uCoast),scale=1.-smoothstep(120.,420.,flatDist);
+ float r=mix(.43,2.8,uRough)*mix(1.,.28,uCoast),scale=1.-smoothstep(120.,420.,flatDist);
  vec2 p=mod(uEye.xz+uOffset.xz+ray.xz*dist,4096.);
  if(uQuality>.5){for(int j=0;j<3;j++){float y=surface(p,r)*scale;dist=mix(dist,clamp((uEye.y-y)/max(.003,-ray.y),flatDist*.70,flatDist*1.30),.72);p=mod(uEye.xz+uOffset.xz+ray.xz*dist,4096.);}}
  float phase1=dot(p,vec2(.16,.095))-uTime*.85,phase2=dot(p,vec2(-.085,.28))+uTime*.72,phase3=dot(p,vec2(.55,.39))-uTime*1.48,phase4=dot(p,vec2(-.77,1.06))+uTime*1.91;
  float a=sin(phase1),b=sin(phase2),c=sin(phase3),d=sin(phase4);
  float fade=1.-smoothstep(80.,410.,dist);
  vec2 grad=r*(.27*cos(phase1)*vec2(.16,.095)+.16*cos(phase2)*vec2(-.085,.28)+fade*(.075*cos(phase3)*vec2(.55,.39)+.025*cos(phase4)*vec2(-.77,1.06)));
- float ripple=sin(dot(p,vec2(2.7,-1.75))+uTime*2.1+c*1.3);
- grad+=fade*r*(.021*ripple*vec2(1.,-.8)+.032*sin(dot(p,vec2(1.44,2.1))-uTime*1.8)*vec2(.6,1.));
- vec3 n=normalize(vec3(-grad.x*2.05,1.,-grad.y*2.05));
- vec2 rel=uEye.xz+ray.xz*dist-uPort.xz;vec2 dock=vec2(rel.x*.8504+rel.y*.5262,-rel.x*.5262+rel.y*.8504);
+ // Two oblique moving swell fields and short capillaries break up repeated wave bands.
+ vec2 longUV=(uEye.xz+uOffset.xz+ray.xz*dist)/64.;
+ vec4 wave=texture2D(uNoise,longUV+vec2(-.018,.004)*uTime);
+ vec4 chop=texture2D(uNoise,vec2(longUV.y+longUV.x,longUV.y-longUV.x)*3.+vec2(.009,-.023)*uTime);
+ vec2 slope=(wave.rg-.5)*.44+(chop.rg-.5)*.29;
+ if(uQuality>.5)slope+=(texture2D(uNoise,longUV*13.+vec2(.053,.017)*uTime).rg-.5)*.16;
+ grad=grad*.58+slope*mix(.76,1.55,uRough)*mix(1.,.49,uCoast)*(.20+.8*fade);
+ if(uWeather.y>.01&&dist<115.){
+  vec2 q=fract(longUV*104.)-.5;
+  float phase=fract(uTime*2.5+hash(floor(longUV*104.)));
+  float ring=1.-smoothstep(.0,.075,abs(length(q)-phase*.47));
+  grad+=q*ring*(1.-phase)*.95*uWeather.y*fade;
+ }
+ vec3 n=normalize(vec3(-grad.x,1.,-grad.y));
+ vec2 wp=uEye.xz+ray.xz*dist,rel=wp-uPort.xz;
+ vec2 dock=vec2(rel.x*.8504+rel.y*.5262,-rel.x*.5262+rel.y*.8504);
  float harbor=uCoast*(1.-smoothstep(1700.,4200.,length(rel)));
- vec3 view=-ray,ref=reflect(ray,n);float fres=.026+.974*pow(1.-max(dot(n,view),0.),4.25);
- float glint=pow(max(dot(ref,sun),0.),mix(88.,45.,uRough));
- float mottled=fbm(p*.085),rip=.5+.5*sin(phase3+c*1.25+d*.62);
- vec3 deep=mix(vec3(.018,.093,.163),vec3(.045,.24,.30),mottled*.77+rip*.12+(.5+a*.5)*.12);
+ vec3 ref=reflect(ray,n);float fres=.05+.91*pow(1.-clamp(dot(n,-ray),0.,1.),3.9);
+ float glint=pow(max(dot(ref,sun),0.),mix(300.,115.,uRough));
+ float mottled=wave.b*.66+chop.b*.34;
+ vec3 deep=mix(vec3(.012,.123,.215),vec3(.045,.365,.43),mottled*.82+.08*a);
  float bank=1.-smoothstep(22.,100.,min(abs(dock.x+14.),abs(dock.x-265.)));
- vec3 turquoise=mix(vec3(.020,.24,.245),vec3(.105,.42,.33),bank*.65+mottled*.26);
- deep=mix(deep,turquoise,harbor*.94+uCoast*.06);deep*=mix(vec3(.12,.23,.42),vec3(1.),uDay);
+ deep=mix(deep,mix(vec3(.016,.245,.265),vec3(.084,.515,.455),bank*.5+mottled*.46),harbor*.96+uCoast*.04);
+ deep*=mix(vec3(.12,.20,.32),vec3(1.),uDay);
  float cover=step(-150.,dock.x)*(1.-step(8.,dock.x))*max(step(-466.,dock.y)*(1.-step(-201.,dock.y)),step(179.,dock.y)*(1.-step(395.,dock.y)))*harbor;
- vec3 reflection=atmosphere(vec3(ref.x,max(0.,ref.y),ref.z),sun);
- vec3 color=mix(deep*(.73+.40*max(dot(n,sun),0.)),reflection,fres*.86)+glint*mix(vec3(.27,.38,.61),vec3(1.,.88,.65),uDay)*.94;color=mix(color,color*.35,cover*.86);
- float crest=a*.48+b*.28+c*.18+d*.06;
- float foam=smoothstep(.77,.97,crest)*smoothstep(.43,.71,fbm(p*.54+uTime*.08))*fade*(.20+.48*uRough)*(1.-.88*uCoast);
- float flecks=smoothstep(.76,.92,noise(p*2.4))*foam;
- color=mix(color,vec3(.82,.91,.89)*(.29+.71*uDay),foam*.68+flecks*.30);
- float fog=1.-exp(-dist*.00031);gl_FragColor=vec4(mix(color,mix(vec3(.06,.11,.19),vec3(.62,.75,.82),uDay),fog),1.);
+ vec3 reflection=mix(vec3(.08,.12,.19),mix(vec3(.79,.87,.93),vec3(.28,.57,.83),smoothstep(.0,.72,ref.y)),uDay);
+ reflection=mix(reflection,vec3(1.,.60,.35),uDusk*(1.-smoothstep(.0,.60,ref.y))*.84);
+ vec3 color=mix(deep*(.76+.34*max(dot(n,sun),0.)),reflection,fres)+glint*mix(vec3(.30,.46,.77),vec3(1.,.88,.65),uDay)*1.70;
+ color=mix(color,mix(vec3(.06,.135,.16),vec3(.45,.54,.59),fres)*(.19+.81*uDay)*(.70+.53*mottled+.30*n.y),.86*uWeather.x);
+ color*=1.-.57*cover;
+ vec2 pos=vec2(dot(wp,vec2(uVessel.x,-uVessel.y)),dot(wp,uVessel.yx));
+ float ax=abs(pos.x),z=pos.y,vel=uVessel.z;
+ float span=8.42-8.42*pow(clamp((z-12.)/21.,0.,1.),2.)-1.2*smoothstep(45.,51.,-z);
+ float shipDist=length(max(vec2(ax-span,max(z-33.,-50.-z)),vec2(0.)));
+ float broken=chop.r*.55+wave.g*.45;
+ float trough=1.-smoothstep(.0,5.+broken*5.,shipDist);
+ color*=1.-.58*trough;
+ float shine=trough*smoothstep(.26,.76,broken);
+ color=mix(color,vec3(.45,.17,.072)*(.21+.79*uDay),shine*.42);
+ float wakeWidth=8.3+max(0.,-z-10.)*.16;
+ float white=1.-smoothstep(.2,1.8+wave.b*2.,abs(ax-wakeWidth+broken*2.3));
+ float bow=(1.-smoothstep(.0,2.4,shipDist))*smoothstep(-46.,23.,z);
+ float turbulence=max(bow,white*(1.-smoothstep(-16.,24.,z))*(1.-smoothstep(50.,130.,-z)))*abs(vel);
+ float prop=(1.-smoothstep(2.,8.+broken*3.,ax))*smoothstep(48.,56.,-z)*(1.-smoothstep(56.,125.,-z))*max(0.,vel);
+ float foam=smoothstep(.56,.84,mottled)*smoothstep(.37,.8,chop.g)*fade*(.19+.60*uRough)*(1.-.88*uCoast);
+ float breaking=smoothstep(.15,.88,uRough)*smoothstep(.48,.73,mottled)*smoothstep(.11,.39,length(grad))*fade;
+ foam+=breaking*(.36+.62*uWeather.z)*(1.-.84*uCoast);
+ foam+=max(turbulence,prop)*(.27+.73*smoothstep(.24,.68,chop.b+chop.a*.17));
+ color=mix(color,vec3(.80,.94,.94)*(.23+.77*uDay),clamp(foam,0.,.94));
+ float fog=1.-exp(-dist*(.00046+.0036*uWeather.y));
+ vec3 horizon=mix(vec3(.073,.119,.185),mix(vec3(.84,.90,.93),vec3(1.,.60,.335),uDusk),uDay);
+ horizon=mix(horizon,vec3(.515,.59,.64)*mix(.155,1.,uDay),uWeather.x);
+ gl_FragColor=vec4(mix(color,horizon,fog),1.);
 }`);
+this.marine=marineTextures(g);
+for(let program of [this.p,this.w]){
+ g.useProgram(program);g.uniform1i(g.getUniformLocation(program,'uNoise'),0);
+}
+g.useProgram(this.p);g.uniform1i(g.getUniformLocation(this.p,'uShadows'),1);
 this.wbuf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,this.wbuf);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,0,1,-1,0,-1,1,0,-1,1,0,1,-1,0,1,1,0]),g.STATIC_DRAW);g.enable(g.DEPTH_TEST);g.clearColor(.53,.69,.79,1);let shared=new Map();this.objects=worldObjects().map(o=>{if(!shared.has(o.geo))shared.set(o.geo,this.mesh(o.geo));return {x:o.x,z:o.z,range:o.range,mesh:shared.get(o.geo),low:o.low?this.mesh(o.low):null}});this.fleet=Object.fromEntries(["support","merchant","tug"].map(k=>[k,this.mesh(fleetShip(k))]));this.farFleet=this.mesh(fleetFar());this.cranes=Object.fromEntries(Object.keys(craneBases).map(id=>[id,this.mesh(idleCrane(id))]));this.ship=this.mesh(ship());this.bridge=this.ship;this.glazing=this.mesh(bridgeGlazing());this.crew=crewMeshes().map(b=>this.mesh(b));this.cargo=offshoreCargo().map(b=>this.mesh(b));this.marker=this.mesh(new Geo().ring(0,.3,0,11,.32,'#51ffac'));this.pos=cargoPositions;this.hook=this.mesh(new Geo().cyl(0,0,0,.22,.55,C.dark).ring(0,-.4,0,.23,.1,C.yellow))}
 program(v,f){let g=this.g,shader=(s,k)=>{let h=g.createShader(k);g.shaderSource(h,s);g.compileShader(h);if(!g.getShaderParameter(h,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(h));return h},p=g.createProgram();g.attachShader(p,shader(v,g.VERTEX_SHADER));g.attachShader(p,shader(f,g.FRAGMENT_SHADER));g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));return p}mesh(b){let g=this.g,buf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,buf);g.bufferData(g.ARRAY_BUFFER,new Float32Array(b.d),g.STATIC_DRAW);return{buf,count:b.d.length/9}}att(p,n,stride,off){let g=this.g,l=g.getAttribLocation(p,n);if(l>=0){g.enableVertexAttribArray(l);g.vertexAttribPointer(l,3,g.FLOAT,false,stride,off)}}uni(p,k,v){let g=this.g,l=g.getUniformLocation(p,k);if(v.length===16)g.uniformMatrix4fv(l,false,v);else g.uniform3fv(l,v)}draw(o,m=M.pose()){let g=this.g;g.bindBuffer(g.ARRAY_BUFFER,o.buf);this.att(this.p,'aP',36,0);this.att(this.p,'aN',36,12);this.att(this.p,'aC',36,24);m[12]-=this.ox||0;m[14]-=this.oz||0;this.uni(this.p,'uM',m);g.drawArrays(g.TRIANGLES,0,o.count)}
-frame(s,eye,look,t,anim,cam=0,nav=null){let g=this.g,c=this.c,quality=graphicsConfig(this.quality,c.clientWidth),d=Math.min(devicePixelRatio||1,quality.pixel),w=Math.floor(c.clientWidth*d),h=Math.floor(c.clientHeight*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}g.viewport(0,0,w,h);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);this.ox=s.x;this.oz=s.z;let realEye=eye;eye=[eye[0]-s.x,eye[1],eye[2]-s.z];look=[look[0]-s.x,look[1],look[2]-s.z];let vp=M.mul(M.persp(w/Math.max(1,h)),M.look(eye,look));let forward=V.norm(V.sub(look,eye)),right=V.norm(V.cross([0,1,0],forward)),up=V.cross(forward,right);g.disable(g.DEPTH_TEST);g.depthMask(false);let lightingNow=lighting(s),uniformLight=p=>{this.uni(p,'uSun',lightingNow.sun);g.uniform1f(g.getUniformLocation(p,'uDay'),lightingNow.day);g.uniform1f(g.getUniformLocation(p,'uDusk'),lightingNow.dusk);g.uniform1f(g.getUniformLocation(p,'uQuality'),quality.detail)};g.useProgram(this.w);uniformLight(this.w);this.uni(this.w,'uPort',[Offshore.ports.port.x-s.x,0,Offshore.ports.port.z-s.z]);g.bindBuffer(g.ARRAY_BUFFER,this.wbuf);this.att(this.w,'aP',0,0);this.uni(this.w,'uEye',eye);this.uni(this.w,'uForward',forward);this.uni(this.w,'uRight',right);this.uni(this.w,'uUp',up);this.uni(this.w,'uOffset',[s.x%4096,0,s.z%4096]);g.uniform1f(g.getUniformLocation(this.w,'uTime'),t%10000);g.uniform1f(g.getUniformLocation(this.w,'uAspect'),w/Math.max(1,h));g.uniform1f(g.getUniformLocation(this.w,'uCoast'),Offshore.localMap(s.x,s.z)?1:0);g.uniform1f(g.getUniformLocation(this.w,'uRough'),s.rough?1:0);g.drawArrays(g.TRIANGLES,0,6);g.depthMask(true);g.enable(g.DEPTH_TEST);g.useProgram(this.p);uniformLight(this.p);this.uni(this.p,'uVP',vp);this.uni(this.p,'uEye',eye);this.uni(this.p,'uShip',[Math.cos(s.h),Math.sin(s.h),0]);let aboard=s.cargo.map((v,i)=>v===1&&anim?.i!==i?1:0);this.uni(this.p,'uCargoA',aboard.slice(0,3));this.uni(this.p,'uCargoB',[aboard[3],aboard[4],0]);const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range||12000))this.draw(o.low&&eye[1]>110?o.low:o.mesh,M.pose(o.x,0,o.z));for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))this.draw(this.cranes[id],M.pose(b[0],0,b[2]));for(let t of Offshore.nearbyTraffic(s,12000))this.draw(near(t.x,t.z,1200)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,M.pose(t.x,0,t.z,t.h));let target=Offshore.target(s),heave=Math.sin(t*1.3)*(s.rough?.29:.13),local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y+heave,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z];let mark=Offshore.workMarker(s);if(mark&&Offshore.dist(s,mark)<2600)this.draw(this.marker,M.pose(mark.x,0,mark.z));let wake=wakeGeo(s,t);if(wake){let obj=this.mesh(wake);this.draw(obj,M.pose(s.x,.12,s.z));g.deleteBuffer(obj.buf)}this.draw((cam===1||cam===6)?this.bridge:this.ship,M.pose(s.x,heave,s.z,s.h));if(exteriorGlazing(s,realEye,cam))this.draw(this.glazing,M.pose(s.x,heave,s.z,s.h));let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){if(this.lashMesh)g.deleteBuffer(this.lashMesh.buf);this.lashMesh=this.mesh(s.stowage?stowageGeo(s):cargoLashings(s,anim?.i));this.lashKey=lashKey}this.draw(this.lashMesh,M.pose(s.x,heave,s.z,s.h));if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3]){let instruments=this.mesh(bridgeInstruments(s,t,cam===6));this.draw(instruments,M.pose(s.x,0,s.z,s.h));g.deleteBuffer(instruments.buf)}if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(t))this.draw(this.crew[walkFrame(ph)],M.pose(...local(x,3.32,z),s.h+a));let life=this.mesh(wildlifeGeo(s,t));this.draw(life,M.pose(s.x,0,s.z));g.deleteBuffer(life.buf);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)this.draw(this.cargo[i],M.pose(...local(x,3.28,z),s.h));else {let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))this.draw(this.cargo[i],M.pose(...p))}}if(anim){let lift=lifting(s,anim,t,local,this.pos);this.draw(this.cargo[anim.i],M.pose(...lift.pos,lift.heading));let obj=this.mesh(shiftGeo(lift.geo,s.x,s.z));this.draw(obj,M.pose(s.x,0,s.z));g.deleteBuffer(obj.buf)}let ropes=mooringGeo(s,t,local);if(ropes){let obj=this.mesh(shiftGeo(ropes,s.x,s.z));this.draw(obj,M.pose(s.x,0,s.z));g.deleteBuffer(obj.buf)}if(s.hose){let [from,end]=hosePoints(s,local),geo=new Geo(),prev=from;for(let i=1;i<=10;i++){let p=i/10,pt=from.map((v,j)=>v+(end[j]-v)*p);pt[1]-=Math.sin(p*Math.PI)*2;geo.beam(prev,pt,.18,C.black,5);prev=pt}let obj=this.mesh(shiftGeo(geo,s.x,s.z));this.draw(obj,M.pose(s.x,0,s.z));g.deleteBuffer(obj.buf)}}
+frame(s,eye,look,t,anim,cam=0,nav=null){let g=this.g,c=this.c,quality=graphicsConfig(this.quality,c.clientWidth),d=Math.min(devicePixelRatio||1,quality.pixel),w=Math.floor(c.clientWidth*d),h=Math.floor(c.clientHeight*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}g.viewport(0,0,w,h);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);this.ox=s.x;this.oz=s.z;let realEye=eye;eye=[eye[0]-s.x,eye[1],eye[2]-s.z];look=[look[0]-s.x,look[1],look[2]-s.z];let vp=M.mul(M.persp(w/Math.max(1,h)),M.look(eye,look));let forward=V.norm(V.sub(look,eye)),right=V.norm(V.cross([0,1,0],forward)),up=V.cross(forward,right);g.disable(g.DEPTH_TEST);g.depthMask(false);let lightingNow=lighting(s),weather=seaWeather(s),uniformLight=p=>{this.uni(p,'uWeather',[weather.cloud,weather.rain,weather.wind]);this.uni(p,'uSun',lightingNow.sun);g.uniform1f(g.getUniformLocation(p,'uDay'),lightingNow.day);g.uniform1f(g.getUniformLocation(p,'uDusk'),lightingNow.dusk);g.uniform1f(g.getUniformLocation(p,'uQuality'),quality.detail)};let oldKey=this.shadowKey,atlas=deckShadows(this,s,lightingNow,anim?.i??-1);
+if(this.shadowKey!==oldKey){g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,this.marine.shadows);g.texSubImage2D(g.TEXTURE_2D,0,0,0,256,512,g.LUMINANCE,g.UNSIGNED_BYTE,atlas)}
+g.useProgram(this.w);uniformLight(this.w);
+this.uni(this.w,'uVessel',[Math.cos(s.h),Math.sin(s.h),Math.max(-1,Math.min(1,Offshore.bodyMotion(s).long/6.8))]);this.uni(this.w,'uPort',[Offshore.ports.port.x-s.x,0,Offshore.ports.port.z-s.z]);g.bindBuffer(g.ARRAY_BUFFER,this.wbuf);this.att(this.w,'aP',0,0);this.uni(this.w,'uEye',eye);this.uni(this.w,'uForward',forward);this.uni(this.w,'uRight',right);this.uni(this.w,'uUp',up);this.uni(this.w,'uOffset',[s.x%4096,0,s.z%4096]);g.uniform1f(g.getUniformLocation(this.w,'uTime'),t%10000);g.uniform1f(g.getUniformLocation(this.w,'uAspect'),w/Math.max(1,h));g.uniform1f(g.getUniformLocation(this.w,'uCoast'),Offshore.localMap(s.x,s.z)?1:0);g.uniform1f(g.getUniformLocation(this.w,'uRough'),weather.sea);g.drawArrays(g.TRIANGLES,0,6);g.depthMask(true);g.enable(g.DEPTH_TEST);g.useProgram(this.p);uniformLight(this.p);this.uni(this.p,'uVP',vp);this.uni(this.p,'uEye',eye);this.uni(this.p,'uShip',[Math.cos(s.h),Math.sin(s.h),0]);const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range||12000))this.draw(o.low&&eye[1]>110?o.low:o.mesh,M.pose(o.x,0,o.z));for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))this.draw(this.cranes[id],M.pose(b[0],0,b[2]));for(let t of Offshore.nearbyTraffic(s,12000))this.draw(near(t.x,t.z,1200)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,M.pose(t.x,0,t.z,t.h));let target=Offshore.target(s),heave=shipHeave(s,t),local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y+heave,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z];let mark=Offshore.workMarker(s);if(mark&&Offshore.dist(s,mark)<2600)this.draw(this.marker,M.pose(mark.x,0,mark.z));let wake=wakeGeo(s,t);if(wake){let obj=this.mesh(wake);this.draw(obj,M.pose(s.x,.12,s.z));g.deleteBuffer(obj.buf)}this.draw((cam===1||cam===6)?this.bridge:this.ship,M.pose(s.x,heave,s.z,s.h));if(exteriorGlazing(s,realEye,cam))this.draw(this.glazing,M.pose(s.x,heave,s.z,s.h));let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){if(this.lashMesh)g.deleteBuffer(this.lashMesh.buf);this.lashMesh=this.mesh(s.stowage?stowageGeo(s):cargoLashings(s,anim?.i));this.lashKey=lashKey}this.draw(this.lashMesh,M.pose(s.x,heave,s.z,s.h));if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3]){let instruments=this.mesh(bridgeInstruments(s,t,cam===6));this.draw(instruments,M.pose(s.x,heave,s.z,s.h));g.deleteBuffer(instruments.buf)}if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(t,s))this.draw(this.crew[walkFrame(ph)],M.pose(...local(x,3.32,z),s.h+a));let life=this.mesh(wildlifeGeo(s,t));this.draw(life,M.pose(s.x,0,s.z));g.deleteBuffer(life.buf);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)this.draw(this.cargo[i],M.pose(...local(x,3.28,z),s.h));else {let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))this.draw(this.cargo[i],M.pose(...p))}}if(anim){let lift=lifting(s,anim,t,local,this.pos);this.draw(this.cargo[anim.i],M.pose(...lift.pos,lift.heading));let obj=this.mesh(shiftGeo(lift.geo,s.x,s.z));this.draw(obj,M.pose(s.x,0,s.z));g.deleteBuffer(obj.buf)}let ropes=mooringGeo(s,t,local);if(ropes){let obj=this.mesh(shiftGeo(ropes,s.x,s.z));this.draw(obj,M.pose(s.x,0,s.z));g.deleteBuffer(obj.buf)}if(s.hose){let [from,end]=hosePoints(s,local),geo=new Geo(),prev=from;for(let i=1;i<=10;i++){let p=i/10,pt=from.map((v,j)=>v+(end[j]-v)*p);pt[1]-=Math.sin(p*Math.PI)*2;geo.beam(prev,pt,.18,C.black,5);prev=pt}let obj=this.mesh(shiftGeo(geo,s.x,s.z));this.draw(obj,M.pose(s.x,0,s.z));g.deleteBuffer(obj.buf)}
+ let drops=squall(s,t,eye,forward,right,up,quality.detail,weather);
+ if(drops){
+  let obj=this.mesh(drops);g.enable(g.BLEND);g.blendColor(0,0,0,.46);g.blendFunc(g.CONSTANT_ALPHA,g.ONE_MINUS_CONSTANT_ALPHA);
+  this.draw(obj,M.pose(s.x,0,s.z));g.disable(g.BLEND);g.deleteBuffer(obj.buf);
+ }
+}
 }
 
 // Software 3D rasterization fallback: perspective projection, view frustum clipping,
@@ -1056,16 +1281,60 @@ frame(s,eye,look,t,anim,cam=0,nav=null){let g=this.g,c=this.c,quality=graphicsCo
 function softOcean(renderer,g,W,H,eye,forward,right,up,time,s){
  if(typeof document.createElement!=='function')return;
  try{
- let c=renderer.ocean||(renderer.ocean=document.createElement('canvas')),w=Math.min(graphicsConfig(renderer.quality,W).ocean,W),h=Math.max(1,Math.min(380,Math.round(w*H/W)));
+ let c=renderer.ocean||(renderer.ocean=document.createElement('canvas')),w=Math.min(graphicsConfig(renderer.quality,W).ocean,W),h=Math.max(1,Math.min(506,Math.round(w*H/W)));
  if(c.width!==w||c.height!==h){c.width=w;c.height=h;renderer.oceanPixels=null}
  let q=c.getContext('2d');if(!q||!q.createImageData)return;let img=renderer.oceanPixels||(renderer.oceanPixels=q.createImageData(w,h)),data=img.data,light=lighting(s),sun=light.sun,coast=Offshore.localMap(s.x,s.z)?1:0;
  let clamp=(a)=>Math.max(0,Math.min(1,a)),detail=graphicsConfig(renderer.quality,W).detail;
+ // Sample the same periodic data as WebGL. Integer addressing keeps the CPU fallback light.
+ const tile=marineNoise(),co=Math.cos(s.h),si=Math.sin(s.h),speed=clamp(Offshore.bodyMotion(s).long/6.8);
+ const sample=(x,z)=>(((z&255)<<8)|(x&255))*4;
+ const t=time%10000,dt=light.dusk,weather=seaWeather(s),{sea,rain,cloud}=weather;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  let u=(2*(x+.5)/w-1)*W/H*.57735,v=(1-2*(y+.5)/h)*.57735,rx=forward[0]+right[0]*u+up[0]*v,ry=forward[1]+right[1]*u+up[1]*v,rz=forward[2]+right[2]*u+up[2]*v,len=Math.hypot(rx,ry,rz);rx/=len;ry/=len;rz/=len;let r,b,gg;
-  if(ry>=0){let k=clamp(ry*1.7),cloudX=rx/(ry+.14)*4.5+time*.015,cloudZ=rz/(ry+.14)*4.5,value=Math.sin(cloudX*.8+Math.sin(cloudZ*1.7))*.54+Math.sin(cloudZ*2.3+cloudX)*.25+Math.sin(cloudZ*6.1-cloudX*3.7)*.12;let cloud=clamp((value-.18)*2.1)*clamp(ry*9);let sd=Math.pow(Math.max(0,rx*sun[0]+ry*sun[1]+rz*sun[2]),16);r=(174-106*k)*(1-cloud)+229*cloud+sd*35;gg=(200-65*k)*(1-cloud)+234*cloud+sd*24;b=(216-23*k)*(1-cloud)+237*cloud;}
-  else{let d=Math.min(15000,Math.max(.25,eye[1])/-ry),px=(eye[0]%4096+rx*d),pz=(eye[2]%4096+rz*d);if(d<270&&detail>0){let wave=(.27*Math.sin(px*.16+pz*.095-time*.85)+.16*Math.sin(pz*.28-px*.085+time*.72)+.075*Math.sin(px*.55+pz*.39-time*1.48))*(s.rough?1.5:.78)*(coast?.28:1);d=Math.max(d*.70,Math.min(d*1.30,(eye[1]-wave*(1-d/270))/-ry));px=eye[0]%4096+rx*d;pz=eye[2]%4096+rz*d}let a=Math.sin(px*.16+pz*.095-time*.85),bb=Math.sin(pz*.28-px*.085+time*.72),fade=clamp(1-d/620),cc=Math.sin(px*.79+pz*.45-time*1.8),dd=Math.sin(pz*1.42-px*.49+time*1.42),nx=(.13*a+fade*.11*cc)*(1-coast*.68),nz=(.11*bb+fade*.1*dd)*(1-coast*.68),inv=1/Math.hypot(nx,1,nz);nx*=inv;nz*=inv;let cos=Math.max(0,-rx*nx-ry*inv-rz*nz),fres=.025+.8*(1-cos)**4.2,refx=rx+2*cos*nx,refy=ry+2*cos*inv,refz=rz+2*cos*nz,glint=180*Math.max(0,refx*sun[0]+refy*sun[1]+refz*sun[2])**46,m=.5+.5*Math.sin(px*.095+pz*.06+cc*.35),fog=1-Math.exp(-d*.00043),foam=clamp((a*.6+bb*.25+cc*.15-.86)*4)*fade*(s.rough?.35:.15);r=((7+8*m+8*coast)*(1-fres)+151*fres+glint)*(1-foam)+205*foam;gg=((38+24*m+30*coast)*(1-fres)+184*fres+glint*.89)*(1-foam)+224*foam;b=((61+22*m+8*coast)*(1-fres)+202*fres+glint*.63)*(1-foam)+228*foam;r=r*(1-fog)+159*fog;gg=gg*(1-fog)+191*fog;b=b*(1-fog)+209*fog;}
-  let k=(y*w+x)*4;let d=light.day;let skyNight=ry>=0?.48:1;data[k]=r*(.14*skyNight+(1-.14*skyNight)*d)+light.dusk*15;data[k+1]=gg*(.24*skyNight+(1-.24*skyNight)*d);data[k+2]=b*(.42*skyNight+(1-.42*skyNight)*d);data[k+3]=255;
- }q.putImageData(img,0,0);g.imageSmoothingEnabled=true;g.drawImage(c,0,0,W,H);
+  let u=(2*(x+.5)/w-1)*W/H*.57735,v=(1-2*(y+.5)/h)*.57735,rx=forward[0]+right[0]*u+up[0]*v,ry=forward[1]+right[1]*u+up[1]*v,rz=forward[2]+right[2]*u+up[2]*v,len=Math.sqrt(rx*rx+ry*ry+rz*rz);rx/=len;ry/=len;rz/=len;let r,b,gg;
+  if(ry>=0){
+   let k=1-Math.exp(-ry*4.8),cx=rx/(ry+.085)*59-t*.38+4096,cz=rz/(ry+.085)*59+4096;
+   let cloudAt=tile[sample(cx,cz)+2]/255,fine=tile[sample(cx*2.7,cz*5.1+t*.16)+2]/255,mass=cloudAt*.76+fine*.24;
+   let cl=clamp((mass-.445)*5.4)*clamp(ry*12),edge=clamp(.54+(mass-tile[sample(cx+sun[0]*6,cz+sun[2]*6)+2]/255)*1.6);
+   let sd=Math.max(0,rx*sun[0]+ry*sun[1]+rz*sun[2]),glow=(sd**20*74+sd**240*110+(sd>.99984?270:0))*(1-cl*.72);
+   r=(212-181*k+dt*(43-21*k))*(1-cl)+(116+138*edge)*cl+glow;
+   gg=(229-130*k-dt*(76-47*k))*(1-cl)+(143+107*edge-dt*57)*cl+glow*.83;
+   b=(237-53*k-dt*(142-96*k))*(1-cl)+(174+71*edge-dt*103)*cl+glow*.59;
+   let storm=clamp(ry*2.5)*(90*mass-78);
+   r+=(132+storm-r)*cloud;gg+=(150+storm-gg)*cloud;b+=(163+storm-b)*cloud;
+   if(cloud<.46&&light.day<.5&&ry>.095&&tile[sample(rx*460/(ry+.1),rz*460/(ry+.1))+3]>238&&cl<.15){r+=780;gg+=610;b+=400}
+  }else{
+   let d=Math.min(15000,Math.max(.25,eye[1])/-ry),px=eye[0]+rx*d,pz=eye[2]+rz*d;
+   let m=sample(px*4-t*4.6,pz*4+t),n=sample((px+pz)*12+t*2.3,(pz-px)*12-t*5.9),f=sample(px*52+t*13.57,pz*52+t*4.35);
+   let fade=clamp(1-d/560),strength=(.54+1.43*sea)*(coast?.56:1)*(.24+.76*fade);
+   let nx=((tile[m]-128)*.0019+(tile[n]-128)*.00112+(tile[f]-128)*.00061)*strength;
+   let nz=((tile[m+1]-128)*.0019+(tile[n+1]-128)*.00112+(tile[f+1]-128)*.00061)*strength;
+   let inv=1/Math.sqrt(1+nx*nx+nz*nz),cos=clamp((-rx*nx-ry-rz*nz)*inv),fres=.055+.92*(1-cos)**3.7;
+   let spec=Math.max(0,rx*sun[0]+ry*sun[1]+rz*sun[2]+2*cos*inv*(sun[0]*nx+sun[1]+sun[2]*nz));
+   let glint=spec>.91?395*spec**220:0,swirl=(tile[m+2]+tile[n+2]*.52)/388,fo=clamp((swirl-.61)*4)*fade*(.035+.49*sea),fog=1-Math.exp(-d*(.00048+.0036*rain));
+   r=(5+11*swirl)*(1-fres)+(187+dt*66)*fres+glint;
+   gg=(30+60*swirl+coast*34)*(1-fres)+(213-dt*58)*fres+glint*.89;
+   b=(57+55*swirl+coast*8)*(1-fres)+(233-dt*129)*fres+glint*.68;
+   let mist=(1-cloud*.82);
+   r=r*mist+cloud*(15+78*fres);gg=gg*mist+cloud*(28+85*fres);b=b*mist+cloud*(37+88*fres);
+   fo+=clamp((Math.abs(nx)+Math.abs(nz)-.20)*4)*clamp((swirl-.50)*4)*sea*fade*(coast?.15:1);
+   if(d<360){
+    let ax=Math.abs((px-s.x)*co-(pz-s.z)*si),z=(px-s.x)*si+(pz-s.z)*co;
+    let span=8.42-8.42*clamp((z-12)/21)**2-1.2*clamp((-z-45)/6);
+    let dist=Math.max(0,ax-span,z-33,-50-z),broken=(tile[n]*.55+tile[m+1]*.45)/255;
+    let trough=clamp(1-dist/(5+broken*5)),shade=1-.68*trough;
+    r=r*shade+88*trough*clamp((broken-.28)*2);gg=gg*shade+22*trough*broken;b=b*shade;
+    let bow=clamp(1-dist/2.4)*clamp((z+46)/69);
+    let wv=clamp(1-Math.abs(ax-8.3-Math.max(0,-z-10)*.16+broken*2.3)/(2+swirl*2))*clamp((23-z)/36)*clamp((130+z)/80);
+    let prop=clamp(1-(ax-2)/(7+broken*3))*clamp((-z-48)/8)*clamp((125+z)/69);
+    fo+=Math.max(bow,wv,prop)*speed*(.23+.77*clamp((tile[n+2]/255-.2)*2.3));
+   }
+   fo=Math.min(.96,fo);r=(r*(1-fo)+205*fo)*(1-fog)+(212+dt*43)*fog;gg=(gg*(1-fo)+231*fo)*(1-fog)+(229-dt*76)*fog;b=(b*(1-fo)+237*fo)*(1-fog)+(237-dt*142)*fog;
+   r+=cloud*fog*(132-212-dt*43);gg+=cloud*fog*(150-229+dt*76);b+=cloud*fog*(163-237+dt*142);
+  }
+  let k=(y*w+x)*4,day=light.day,night=ry>=0?.48:1;
+  data[k]=r*(.14*night+(1-.14*night)*day);data[k+1]=gg*(.24*night+(1-.24*night)*day);data[k+2]=b*(.42*night+(1-.42*night)*day);data[k+3]=255;
+ }
+q.putImageData(img,0,0);g.imageSmoothingEnabled=true;g.drawImage(c,0,0,W,H);
  }catch(e){/* Retain gradient fallback on limited devices. */}
 }
 // Software z-buffer: depth tested triangles, not painter ordering. This prevents long
@@ -1078,7 +1347,7 @@ function rasterFaces(renderer,ctx,W,H,faces){
   let canvas=renderer.depthCanvas||(renderer.depthCanvas=document.createElement('canvas'));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;renderer.depthImage=null;renderer.depthBuffer=null}
   let c=canvas.getContext('2d');if(!c||!c.createImageData||!c.putImageData)return false;
   let img=renderer.depthImage||(renderer.depthImage=c.createImageData(w,h)),px=img.data,dep=renderer.depthBuffer||(renderer.depthBuffer=new Float32Array(w*h));px.fill(0);dep.fill(0);
-  let sx=w/W,sy=h/H;
+  let sx=w/W,sy=h/H,view=renderer.surfaceView,noise=marineNoise();
   for(let face of faces){let pts=face.points,depth=face.depths,color=face.color;
    for(let j=1;j<pts.length-1;j++){
     let a=pts[0],b=pts[j],cc=pts[j+1],ax=a[0]*sx,ay=a[1]*sy,bx=b[0]*sx,by=b[1]*sy,cx=cc[0]*sx,cy=cc[1]*sy;
@@ -1090,6 +1359,17 @@ function rasterFaces(renderer,ctx,W,H,faces){
      for(let x=loX;x<=hiX;x++,k++,u+=ua,v+=va,z+=dz){
       if(u<-.00006||v<-.00006||u+v>1.00006||z<=dep[k])continue;
       dep[k]=z;let p=k*4;px[p]=color[0];px[p+1]=color[1];px[p+2]=color[2];px[p+3]=255;
+      if(face.onDeck&&view&&z>.006){
+       let a=((x+.5)/sx-W*.5)/view.f,b=(H*.5-(y+.5)/sy)/view.f;
+       let xx=view.eye[0]-view.x+(view.forward[0]+a*view.right[0]+b*view.up[0])/z,zz=view.eye[2]-view.z+(view.forward[2]+a*view.right[2]+b*view.up[2])/z;
+       let lx=xx*view.co-zz*view.si,lz=xx*view.si+zz*view.co;
+       let dim=renderer.deckMask[Math.floor((lz+52)*8)*256+Math.floor((lx+10)*12.8)]||0;
+       let j=(((Math.floor(lz*16)&255)<<8)|(Math.floor(lx*100)&255))*4;
+       let wet=Math.min(1,Math.max(0,(noise[j+2]-87)*.013+view.rain*.51));
+       let shade=(.97+(noise[j+3]-128)*.00064+(noise[j]-128)*.0005-.16*wet)*(1-dim*(.001+.00143*view.day)*(1-.77*view.cloud));
+       let reflection=wet*(.5+.5*view.day)*Math.min(1,.092/z);
+       px[p]=color[0]*shade+26*reflection;px[p+1]=color[1]*shade+33*reflection;px[p+2]=color[2]*shade+39*reflection;
+      }
      }
     }
    }
@@ -1103,10 +1383,16 @@ frame(s,eye,look,time,anim,cam=0,nav=null){if(time-this.last<1/graphicsConfig(th
 function view(x,y,z){let a=x-eye[0],b=y-eye[1],d=z-eye[2];return[a*right[0]+b*right[1]+d*right[2],a*up[0]+b*up[1]+d*up[2],a*forward[0]+b*forward[1]+d*forward[2]]}
 function screen(p){return[W/2+p[0]*f/p[2],H/2-p[1]*f/p[2]]}
 g.lineWidth=.45;for(let i=0;i<(Offshore.localMap(s.x,s.z)?0:this.wave.length);i+=5){let [a,b,l]=this.wave[i],xx=((a*700-eye[0]+350)%700+700)%700+eye[0]-350,zz=((b*700-eye[2]+350)%700+700)%700+eye[2]-350,p=view(xx,0,zz),q=view(xx+l,0,zz+Math.sin(time+i)*2);if(p[2]<1||q[2]<1)continue;let A=screen(p),B=screen(q);g.strokeStyle=i%7===0?'#e5f4e85b':i%3===0?'#123e5470':'#9dc6d145';g.beginPath();g.moveTo(...A);g.lineTo(...B);g.stroke()}
-let faces=[],illum=lighting(s),deckBase=(cam===1||cam===6)?this.bridge:this.ship;function mesh(geo,x=0,y=0,z=0,ang=0){let co=Math.cos(ang),si=Math.sin(ang),d=geo.d;for(let i=0;i<d.length;i+=27){if(d[i+1]+y<0&&d[i+10]+y<0&&d[i+19]+y<0)continue;let p=[],distance=0,cx=0,cy=0,cz=0;for(let j=0;j<3;j++){let k=i+j*9,xx=d[k]*co+d[k+2]*si+x,zz=-d[k]*si+d[k+2]*co+z,yy=d[k+1]+y;p.push(view(xx,yy,zz));distance+=p[j][2]/3;cx+=xx/3;cy+=yy/3;cz+=zz/3}if(distance<.2||p.every(q=>q[2]<.4))continue;
-let nx=d[i+3]*co+d[i+5]*si,nz=-d[i+3]*si+d[i+5]*co,ny=d[i+4];let light=.60+Math.max(0,nx*illum.sun[0]+ny*illum.sun[1]+nz*illum.sun[2])*.57;
-let clip=[];for(let j=0;j<p.length;j++){let a=p[j],b=p[(j+1)%p.length],A=a[2]>=.4,B=b[2]>=.4;if(A)clip.push(a);if(A!==B){let t=(.4-a[2])/(b[2]-a[2]);clip.push(a.map((v,k)=>v+(b[k]-v)*t))}}if(clip.length<3)continue;let points=clip.map(screen);if(points.every(q=>q[0]<-10)||points.every(q=>q[0]>W+10)||points.every(q=>q[1]<-10)||points.every(q=>q[1]>H+10))continue;let ar=0;for(let j=0;j<points.length;j++){let a=points[j],b=points[(j+1)%points.length];ar+=a[0]*b[1]-b[0]*a[1]}if(Math.abs(ar)<.12)continue;let fog=1-Math.exp(-Math.max(0,distance)*.00028),emissive=(d[i+7]>.85&&d[i+6]<.48&&d[i+8]>.45)||(d[i+6]>.97&&d[i+7]>.85&&d[i+8]>.70),flood=illum.day<.98?deckIllumination(s,cx,cy,cz,illum.day):0,color=[0,1,2].map(k=>Math.round(Math.min(1,(emissive?Math.max(.72,light)*d[i+6+k]:d[i+6+k]*(light*illum.ambient[k]+flood*[1.03,.92,.74][k]))*(1-fog)+[.57,.68,.74][k]*illum.ambient[k]*fog)*255));let sortDepth=distance;if(geo===deckBase&&Math.abs(ny)>.9&&Math.abs(d[i])<8.0&&d[i+2]<8.8&&d[i+2]>PSV.stern){if(Math.abs(d[i+1]-3)<.015)sortDepth+=4;else if(d[i+1]>3.27&&d[i+1]<3.32)sortDepth-=.40}faces.push({points,depths:clip.map(q=>1/q[2]),color,distance:sortDepth,fill:'rgb('+color.join(',')+')'})}}
-let h=Math.sin(time*1.3)*(s.rough?.29:.13),local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y+h,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z];const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range===2800?1600:o.range||12000))mesh(o.low&&eye[1]>110?o.low:o.geo,o.x,0,o.z);for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))mesh(this.cranes[id],b[0],0,b[2]);for(let t of Offshore.nearbyTraffic(s,12000))mesh(near(t.x,t.z,550)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,t.x,0,t.z,t.h);let t=Offshore.target(s);let mark=Offshore.workMarker(s);if(mark&&Offshore.dist(s,mark)<2600)mesh(this.marker,mark.x,0,mark.z);let wake=wakeGeo(s,time);if(wake)mesh(wake,s.x,.12,s.z);mesh((cam===1||cam===6)?this.bridge:this.ship,s.x,h,s.z,s.h);if(exteriorGlazing(s,eye,cam))mesh(this.glazing,s.x,h,s.z,s.h);let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){this.lashGeo=s.stowage?stowageGeo(s):cargoLashings(s,anim?.i);this.lashKey=lashKey}mesh(this.lashGeo,s.x,h,s.z,s.h);if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])mesh(bridgeInstruments(s,time,cam===6),s.x,0,s.z,s.h);if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(time))mesh(this.crew[walkFrame(ph)],...local(x,3.32,z),s.h+a);mesh(wildlifeGeo(s,time),s.x,0,s.z);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)mesh(this.cargo[i],...local(x,3.28,z),s.h);else{let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))mesh(this.cargo[i],...p)}}if(anim){let lift=lifting(s,anim,time,local,this.pos);mesh(this.cargo[anim.i],...lift.pos,lift.heading);mesh(lift.geo,0,0,0)}if(!rasterFaces(this,g,W,H,faces)){faces.sort((a,b)=>b.distance-a.distance);for(let a of faces){g.fillStyle=a.fill;g.strokeStyle=a.fill;g.beginPath();g.moveTo(...a.points[0]);for(let j=1;j<a.points.length;j++)g.lineTo(...a.points[j]);g.closePath();g.fill()}}
+let faces=[],illum=lighting(s),weather=seaWeather(s);
+this.deckMask=deckShadows(this,s,illum,anim?.i??-1);
+this.surfaceView={eye,forward,right,up,f,co:Math.cos(s.h),si:Math.sin(s.h),x:s.x,z:s.z,day:illum.day,rain:weather.rain,cloud:weather.cloud};
+let deckBase=(cam===1||cam===6)?this.bridge:this.ship;function mesh(geo,x=0,y=0,z=0,ang=0){let co=Math.cos(ang),si=Math.sin(ang),d=geo.d;for(let i=0;i<d.length;i+=27){if(d[i+1]+y<0&&d[i+10]+y<0&&d[i+19]+y<0)continue;let p=[],distance=0,cx=0,cy=0,cz=0;for(let j=0;j<3;j++){let k=i+j*9,xx=d[k]*co+d[k+2]*si+x,zz=-d[k]*si+d[k+2]*co+z,yy=d[k+1]+y;p.push(view(xx,yy,zz));distance+=p[j][2]/3;cx+=xx/3;cy+=yy/3;cz+=zz/3}if(distance<.2||p.every(q=>q[2]<.4))continue;
+let nx=d[i+3]*co+d[i+5]*si,nz=-d[i+3]*si+d[i+5]*co,ny=d[i+4];let light=.54+.14*Math.max(0,ny)+Math.max(0,nx*illum.sun[0]+ny*illum.sun[1]+nz*illum.sun[2])*.58*(1-weather.cloud*.86);
+if(geo===deckBase&&cy<3.2)light*=.69+.31*Math.min(1,Math.max(0,cy/2.4));
+let clip=[];for(let j=0;j<p.length;j++){let a=p[j],b=p[(j+1)%p.length],A=a[2]>=.4,B=b[2]>=.4;if(A)clip.push(a);if(A!==B){let t=(.4-a[2])/(b[2]-a[2]);clip.push(a.map((v,k)=>v+(b[k]-v)*t))}}if(clip.length<3)continue;let points=clip.map(screen);if(points.every(q=>q[0]<-10)||points.every(q=>q[0]>W+10)||points.every(q=>q[1]<-10)||points.every(q=>q[1]>H+10))continue;let ar=0;for(let j=0;j<points.length;j++){let a=points[j],b=points[(j+1)%points.length];ar+=a[0]*b[1]-b[0]*a[1]}if(Math.abs(ar)<.12)continue;let fog=1-Math.exp(-Math.max(0,distance)*(.00028+.0036*weather.rain)),emissive=(d[i+7]>.85&&d[i+6]<.48&&d[i+8]>.45)||(d[i+6]>.97&&d[i+7]>.85&&d[i+8]>.70),flood=illum.day<.98?deckIllumination(s,cx,cy,cz,illum.day):0,color=[0,1,2].map(k=>Math.round(Math.min(1,(emissive?Math.max(.72,light)*d[i+6+k]:d[i+6+k]*(light*illum.ambient[k]+flood*[1.03,.92,.74][k]))*(1-fog)+[.57,.68,.74][k]*illum.ambient[k]*fog)*255));let sortDepth=distance;if(geo===deckBase&&Math.abs(ny)>.9&&Math.abs(d[i])<8.0&&d[i+2]<8.8&&d[i+2]>PSV.stern){if(Math.abs(d[i+1]-3)<.015)sortDepth+=4;else if(d[i+1]>3.27&&d[i+1]<3.32)sortDepth-=.40}faces.push({points,depths:clip.map(q=>1/q[2]),color,onDeck:geo===deckBase&&Math.abs(ny)>.85&&d[i+1]>3.24&&d[i+1]<3.32&&d[i+2]<7.52,distance:sortDepth,fill:'rgb('+color.join(',')+')'})}}
+let h=shipHeave(s,time),local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y+h,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z];const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range===2800?1600:o.range||12000))mesh(o.low&&eye[1]>110?o.low:o.geo,o.x,0,o.z);for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))mesh(this.cranes[id],b[0],0,b[2]);for(let t of Offshore.nearbyTraffic(s,12000))mesh(near(t.x,t.z,550)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,t.x,0,t.z,t.h);let t=Offshore.target(s);let mark=Offshore.workMarker(s);if(mark&&Offshore.dist(s,mark)<2600)mesh(this.marker,mark.x,0,mark.z);let wake=wakeGeo(s,time);if(wake)mesh(wake,s.x,.12,s.z);mesh((cam===1||cam===6)?this.bridge:this.ship,s.x,h,s.z,s.h);if(exteriorGlazing(s,eye,cam))mesh(this.glazing,s.x,h,s.z,s.h);let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){this.lashGeo=s.stowage?stowageGeo(s):cargoLashings(s,anim?.i);this.lashKey=lashKey}mesh(this.lashGeo,s.x,h,s.z,s.h);if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])mesh(bridgeInstruments(s,time,cam===6),s.x,h,s.z,s.h);if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(time,s))mesh(this.crew[walkFrame(ph)],...local(x,3.32,z),s.h+a);mesh(wildlifeGeo(s,time),s.x,0,s.z);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)mesh(this.cargo[i],...local(x,3.28,z),s.h);else{let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))mesh(this.cargo[i],...p)}}if(anim){let lift=lifting(s,anim,time,local,this.pos);mesh(this.cargo[anim.i],...lift.pos,lift.heading);mesh(lift.geo,0,0,0)}let drops=squall(s,time,[eye[0]-s.x,eye[1],eye[2]-s.z],forward,right,up,graphicsConfig(this.quality,W).detail,weather);
+if(drops)mesh(drops,s.x,0,s.z);
+if(!rasterFaces(this,g,W,H,faces)){faces.sort((a,b)=>b.distance-a.distance);for(let a of faces){g.fillStyle=a.fill;g.strokeStyle=a.fill;g.beginPath();g.moveTo(...a.points[0]);for(let j=1;j<a.points.length;j++)g.lineTo(...a.points[j]);g.closePath();g.fill()}}
 if(s.hose){let [a,b]=hosePoints(s,local),p=view(...a),q=view(...b);if(p[2]>.4&&q[2]>.4){let A=screen(p),B=screen(q);g.strokeStyle='#23323b';g.lineWidth=3;g.beginPath();g.moveTo(...A);g.quadraticCurveTo((A[0]+B[0])/2,(A[1]+B[1])/2+8,...B);g.stroke()}}}
 }
 

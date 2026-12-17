@@ -172,3 +172,29 @@ console.log('PASS — novo convés caminhável até a popa, luz de trabalho e mo
 const glass090=vm.runInContext(`(()=>{let s={...Offshore.fresh(),x:0,z:0,h:0};return {geometry:bridgeGlazing().d.every(Number.isFinite),external:exteriorGlazing(s,[80,15,10],0),inside:exteriorGlazing(s,[0,12,15],1),walking:exteriorGlazing(s,[0,12,15],10)}})()`,c);
 assert.ok(glass090.geometry&&glass090.external&&!glass090.inside&&!glass090.walking);
 console.log('PASS — vidros externos sem bloquear navegação nem circulação no passadiço');
+
+const marine091=vm.runInContext(`(()=>{
+ const q=S.fresh(),renderer={},l=lighting({...q,seconds:19800});
+ q.cargo.fill(1);
+ const at=(x,z,skip)=>deckShadows(renderer,q,l,skip)[Math.floor((52+z)*8)*256+Math.floor((10+x)*12.8)];
+ const shadow=at(4,-.9),empty=at(4,-.9,0);
+ q.stowage=S.generateService('full',()=>.14).stowage;
+ const load=q.stowage[0],loaded=at(load.x,load.z);
+ q.stowage=[];const removed=at(load.x,load.z);
+ const sample=Array.from({length:1501},(_,navSeconds)=>seaWeather({...q,navSeconds}));
+ let storm=seaWeather({...q,sky:'temporal'}),calm=seaWeather({...q,sky:'calmo'});
+ const drops=w=>squall(q,2,[0,8,-8],[0,0,-1],[1,0,0],[0,1,0],1,w);
+ if(campaign)togglePractice();
+ const original=s,stage=s.stage;inspectPSV('temporal');
+ const demo=cam===0&&s.sky==='temporal'&&s.throttle===65&&s.stowage.length>5&&clearView;
+ const portrait=sceneCamera(s,orbit,pitch,zoom,390/844);
+ const fit=Math.hypot(portrait.eye[0]-s.x,portrait.eye[2]-s.z)>180;
+ togglePractice();
+ return {shadow,empty,loaded,removed,demo,fit,restore:original===s&&s.stage===stage&&!clearView,
+  cache:marineNoise()===marineNoise()&&marineNoise().length===262144,
+  dynamic:sample.some(a=>a.rain>.8)&&sample.some(a=>a.rain===0)&&sample.every((a,i)=>!i||Math.abs(a.sea-sample[i-1].sea)<.03),
+  rain:drops(calm)===null&&drops(storm).d.every(Number.isFinite)&&storm.sea>calm.sea&&storm.knots>calm.knots}
+})()`,c);
+assert.ok(marine091.shadow>120&&marine091.empty===0&&marine091.loaded>120&&marine091.removed===0,JSON.stringify(marine091));
+assert.ok(marine091.demo&&marine091.fit&&marine091.restore&&marine091.dynamic&&marine091.cache&&marine091.rain,JSON.stringify(marine091));
+console.log('PASS — ondas, rajadas, chuva 3D, sombras de estiva, enquadramento móvel e retomada da campanha');

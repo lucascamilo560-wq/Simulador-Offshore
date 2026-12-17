@@ -161,3 +161,10 @@ A derrota sugerida verifica segmentos contra o casco e os polígonos costeiros d
 - Casco sólido e zonas de colisão atualizados; gavetas, cabos, câmeras, iluminação e esteiras revistos para as novas dimensões. Não é plano de construção, cálculo de estabilidade ou réplica certificada.
 - Inspeção isolada da campanha: `?casco=1` (vista lateral), `?casco=1&cheio=1` (convés cheio), `?conves=1&noite=1` (convés noturno). Os modelos e a versão HTML offline continuam independentes de serviços e texturas externas.
 - 0.9.0a: vidros externos inclinados com reflexos estilizados, omitidos no interior para preservar os campos de visão; inspeção exterior mais próxima.
+
+### Alpha 0.9.1 — tempo variável e visibilidade
+
+- Em **Configurações → Tempo e mar**, escolha tempo variável, mar calmo, vento e ondulação, chuva ou temporal. As frentes fictícias seguem o relógio de navegação. A ondulação continua depois da chuva. As rajadas alteram a inclinação das gotas e a espuma. O vento em nós é ilustrativo e não altera a física da deriva, o DP ou a corrente selecionada.
+- Água, nuvens e sombras são geradas localmente. O modelo de iluminação aproxima reflexos, sombras da carga e superfície molhada. O modo por software usa uma versão simplificada dos efeitos.
+- **PSV em navegação · entardecer** inicia um treino independente a 65% avante com carga variável. Toque em **Controles** para manobrar. Use **Voltar à viagem** para retomar a campanha. A câmera de convés fica à ré da escada.
+- Atalhos de inspeção em navegador e no HTML offline — `?paisagem=1`, `?paisagem=1&clima=temporal`, `?conves=1&noite=1&clima=chuva`.
