@@ -330,7 +330,17 @@ function accommodation(g){
    for(let z of [7.40,21.60])for(let x of [sg*3.1,sg*5.6]){g.box(x,y+1.55,z,1.10,.79,.09,'#88806d');g.box(x,y+1.55,z+(z<8?-.06:.06),.94,.61,.045,'#2d4650');}
    // Interior divisions and open room doorways.
    for(let room of roomsFor(level).filter(r=>r.side===sg)){let X=sg*1.20;walkPartition(g,level,X,room.z0,room.z1,room.door);if(room.z0>7.53)walkBox(g,level,Math.min(X,sg*7.38),Math.max(X,sg*7.38),room.z0-.06,room.z0+.06,2.30,wall);
-    cabinFurniture(g,level,room);walkRooms.push({...BOX(Math.min(X,sg*7.38),Math.max(X,sg*7.38),room.z0,room.z1),level,name:room.name});
+    cabinFurniture(g,level,room);
+    // Interior finishing: ceiling lighting, skirting and furnished cabin details.
+    {let y=walkLevels[level],sg=room.side,z=(room.z0+room.z1)/2;
+    g.box(sg*4.6,y+2.26,z,1.15,.045,.32,'#eaf0e5');
+    g.box(sg*7.25,y+.075,z,.055,.15,Math.max(.1,room.z1-room.z0-.2),'#52645c');
+    if(room.kind==='bath'){g.box(sg*5.07,y+1.45,room.z1-.27,.63,.65,.035,'#a5c2c5');g.beam([sg*5.07,y+.9,room.z1-.37],[sg*5.07,y+1.02,room.z1-.37],.023,'#aebbb9',10);}
+    if(room.kind==='commander'||!['mess','galley','lounge','store','medical','bath','laundry','office'].includes(room.kind)){
+      let a=room.z0+.25;g.box(sg*6.35,y+.58,a+.21,1.05,.13,.40,'#eeeae0');g.box(sg*6.35,y+.565,a+1.10,1.12,.07,1.15,'#486c79');
+      g.box(sg*7.12,y+1.28,a+.45,.07,.30,.38,'#d7d9cc');
+    }}
+walkRooms.push({...BOX(Math.min(X,sg*7.38),Math.max(X,sg*7.38),room.z0,room.z1),level,name:room.name});
     g.box(sg*1.115,y+1.66,room.door+.83,.034,.21,.68,'#527367');
     // Graphic room-identification strip, no proprietary plan textures.
     for(let j=0;j<Math.min(room.name.length,12);j++)g.box(sg*1.09,y+1.66,room.door+.56+j*.047,.025,.045+(j%3)*.014,.028,'#d8e3d2');
@@ -586,6 +596,10 @@ function deckWorker(g,base,heading,reach=0,walk=0,grip=null){
  limb([0,1.28-crouch+bob,0],[0,1.39-crouch+bob,0],.09,skin);
  oval(g,0,1.49-crouch+bob,.027,.128,.164,.126,skin,24,14,P);oval(g,0,1.505-crouch+bob,.152,.035,.04,.035,skin,8,4,P);
  for(let side of [-1,1]){oval(g,side*.048,1.525-crouch+bob,.14,.019,.017,.015,'#293239',6,4,P);oval(g,side*.13,1.49-crouch+bob,.015,.025,.038,.03,skin,7,4,P)}
+ // Face and PPE finishing, kept lightweight for mobile.
+ for(let side of [-1,1]){limb([side*.025,1.548-crouch+bob,.147],[side*.071,1.55-crouch+bob,.139],.009,'#594337');limb([side*.10,.91-crouch+bob,.145],[side*.17,.86-crouch+bob,.13],.012,dark);}
+ limb([-.032,1.455-crouch+bob,.145],[.032,1.455-crouch+bob,.145],.008,'#805b49');
+ for(let side of [-1,1]){limb([side*.14,.10,.15],[side*.14,.10,.21],.078,'#20282d');}
  let hat=P(0,1.625-crouch+bob,.01);g.cyl(hat[0],hat[1]-.045,hat[2],.194,.035,'#d5d9d5',28);oval(g,0,1.64-crouch+bob,.012,.168,.12,.174,'#f4f4ed',28,14,P);for(let side of [-1,1])limb([side*.13,1.61-crouch+bob,.07],[side*.083,1.37-crouch+bob,.10],.008,'#2f3434');
 }
 function crewCycle(t,s){return [[s?.stowage?-.85:-6.18,-34+5*Math.sin(t*.27),Math.cos(t*.27)>0?0:Math.PI,t*5.6],[s?.stowage ? .85 : 6.15,-11+4*Math.sin(t*.21+2),Math.cos(t*.21+2)>0?0:Math.PI,t*5.6+1.6]]}
