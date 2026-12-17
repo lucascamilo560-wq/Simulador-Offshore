@@ -144,7 +144,17 @@ const within=(r,x,z,m=0)=>x>=r.x0+m&&x<=r.x1-m&&z>=r.z0+m&&z<=r.z1-m;
 function area(level,x0,x1,z0,z1,name){walkSurfaces.push({...BOX(x0,x1,z0,z1),level,y:walkLevels[level],name});}
 function obstacleWalk(level,x0,x1,z0,z1){walkBlocks.push({...BOX(x0,x1,z0,z1),level});}
 const passages=[{name:'Refeitório',side:-1,z0:7.52,z1:14.1,door:10.1,kind:'mess'},{name:'Cozinha',side:1,z0:7.52,z1:14.1,door:10.1,kind:'galley'},{name:'Sala de convivência',side:-1,z0:14.1,z1:21.48,door:17.0,kind:'lounge'},{name:'Paiol de serviço',side:1,z0:14.1,z1:21.48,door:17.0,kind:'store'}];
-function roomsFor(level){if(level===0)return passages;return [-1,1].flatMap(side=>[0,1,2].map((n,i)=>({side,z0:7.52+i*4.653,z1:7.52+(i+1)*4.653,door:9.6+i*4.653,name:level===1?'Camarote da tripulação '+(side<0?'BB':'BE')+' '+(i+1):'Camarote dos oficiais '+(side<0?'BB':'BE')+' '+(i+1),kind:'cabin'})));}
+function roomsFor(level){
+ if(level===0)return passages;
+ if(level===2)return [
+ {side:-1,z0:7.52,z1:14.5,door:10.3,name:'Camarote do comandante',kind:'commander'},
+ {side:-1,z0:14.5,z1:21.48,door:17.6,name:'Camarote oficial BB',kind:'cabin'},
+ {side:1,z0:7.52,z1:13.5,door:10.1,name:'Camarote oficial BE',kind:'cabin'},
+ {side:1,z0:13.5,z1:16.15,door:14.8,name:'Enfermaria',kind:'medical'},
+ {side:1,z0:16.15,z1:18.8,door:17.45,name:'Banheiro do corredor',kind:'bath'},
+ {side:1,z0:18.8,z1:21.48,door:20.1,name:'Paiol de materiais',kind:'store'}];
+ return [-1,1].flatMap(side=>[0,1,2].map((n,i)=>({side,z0:7.52+i*4.653,z1:7.52+(i+1)*4.653,door:9.6+i*4.653,name:'Camarote da tripulação '+(side<0?'BB':'BE')+' '+(i+1),kind:'cabin'})));
+}
 function walkStair(i){let from=i%2===0?-3.25:3.25,to=-from;return {...BOX(-3.25,3.25,i%2?3.01:4.28,i%2?4.02:5.29),level:i,name:'Escada '+String(i).padStart(2,'0')+' → '+String(i+1).padStart(2,'0'),from,to,stair:true};}
 for(let i=0;i<walkLevels.length;i++){
  let y=walkLevels[i];
@@ -207,6 +217,9 @@ function cabinFurniture(g,level,r){
   box(2.15,3.55,Z-1.0,Z,.90,'#c4c9bc');g.box(xx(2.85),y+.96,Z-.48,1,.045,.57,'#73858b');box(5.85,7.05,Z-1.0,Z,1.05,'#b5c3bf',.9);
  }else if(r.kind==='lounge'){box(5.65,7.03,z+.5,Z-.5,.48,'#5e807c');box(6.78,7.05,z+.5,Z-.5,.70,'#496965',.48,false);box(3.15,4.6,m-.65,m+.65,.49,'#987e58');box(2.1,2.6,Z-.2,Z,.70,'#4f6265');g.box(xx(2.35),y+1.19,Z-.16,.42,.60,.07,'#172d35');}
  else if(r.kind==='store'){for(let z0 of [z+.3,Z-.55]){box(4.9,7.04,z0,z0+.44,1.94,'#84928d');for(let h of [.45,.95,1.42])box(4.85,7.06,z0,z0+.44,.065,'#a6ada2',h,false);}}
+ else if(r.kind==='medical'){box(5.75,7.03,z,Z,.48,'#b8c7bd');box(5.79,6.99,z+.03,Z-.03,.16,'#e3e9df',.48,false);box(2.2,3.0,z,z+.45,1.65,'#c8d2c9');g.box(xx(2.6),y+1.3,z+.23,.40,.35,.04,'#a34742');}
+ else if(r.kind==='bath'){box(6.1,6.85,z,z+.65,.43,'#e2e5dc');g.cyl(xx(6.48),y+.46,z+.32,.28,.10,'#e9ede5',16);box(4.7,5.45,Z-.48,Z,.84,'#c4d1ca');g.box(xx(5.07),y+.87,Z-.24,.65,.07,.40,'#edf0e9');}
+ else if(r.kind==='commander'){box(5.5,7.03,z+.12,z+2.20,.35,'#b4bdac');box(5.54,6.99,z+.15,z+2.17,.19,'#d5ddcf',.35,false);box(2.2,3.3,z,z+.65,.78,'#b4a487');let b=r.z1-2.35;walkBox(g,level,-7.38,-4.2,b-.06,b+.06,2.30,'#e0ddd1');walkPartition(g,level,-4.2,b,r.z1,b+1.15);box(6.1,6.85,b+.22,b+.87,.43,'#e2e5dc');g.cyl(xx(6.48),y+.46,b+.55,.28,.10,'#e9ede5',16);box(5.0,5.75,Z-.48,Z,.84,'#c4d1ca');walkRooms.push({...BOX(-7.38,-4.2,b,r.z1),level,name:'Banheiro privativo do comandante'});}
  else if(r.kind==='laundry'){for(let j=0;j<3;j++){let a=z+j*.82;box(6.21,7.02,a,a+.72,.93,'#b9c3c0');g.beam([xx(6.16),y+.51,a+.36],[xx(6.23),y+.51,a+.36],.255,'#40565b',16)}box(2.3,3.65,Z-.61,Z,.82,'#adbeb7');}
  else if(r.kind==='office'){box(4.6,7.05,z,z+.70,.78,'#a29a82');g.box(xx(5.65),y+1.04,z+.32,.78,.47,.11,'#243d44');box(5.4,6.07,z+.86,z+1.48,.50,'#546974');box(6.5,7.05,Z-.80,Z,1.6,'#bcc3b6');}
  else{box(5.75,7.03,z+.12,z+2.20,.35,'#b4bdac');box(5.79,6.99,z+.15,z+2.17,.19,'#d5ddcf',.35,false);box(5.82,6.96,z+.18,z+.57,.12,'#f0efdf',.54,false);box(2.2,2.95,Z-.80,Z,1.75,'#a6b4aa');box(5.64,7.03,Z-.60,Z,.73,'#b4a487');box(5.35,5.95,Z-1.28,Z-.70,.46,'#5f7a7d');}
