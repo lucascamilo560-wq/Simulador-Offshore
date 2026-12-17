@@ -1,7 +1,8 @@
 /* Original WebGL models and rendering. No external dependencies. */
 'use strict';
 const V={sub:(a,b)=>a.map((v,i)=>v-b[i]),add:(a,b)=>a.map((v,i)=>v+b[i]),mul:(a,s)=>a.map(v=>v*s),dot:(a,b)=>a.reduce((t,v,i)=>t+v*b[i],0),cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm:a=>a.map(v=>v/(Math.hypot(...a)||1))};
-const M={pose:(x=0,y=0,z=0,a=0)=>[Math.cos(a),0,-Math.sin(a),0,0,1,0,0,Math.sin(a),0,Math.cos(a),0,x,y,z,1],mul:(a,b)=>{let o=[];for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[r+4]*b[c*4+1]+a[r+8]*b[c*4+2]+a[r+12]*b[c*4+3];return o},look:(e,t)=>{let z=V.norm(V.sub(e,t)),x=V.norm(V.cross([0,1,0],z)),y=V.cross(z,x);return[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-V.dot(x,e),-V.dot(y,e),-V.dot(z,e),1]},persp:(a)=>{let q=1/Math.tan(Math.PI/6),n=.25,f=16000;return[-q/a,0,0,0,0,q,0,0,0,0,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0]}};
+let viewHalfTan=Math.tan(40*Math.PI/180);
+const M={pose:(x=0,y=0,z=0,a=0)=>[Math.cos(a),0,-Math.sin(a),0,0,1,0,0,Math.sin(a),0,Math.cos(a),0,x,y,z,1],mul:(a,b)=>{let o=[];for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[r+4]*b[c*4+1]+a[r+8]*b[c*4+2]+a[r+12]*b[c*4+3];return o},look:(e,t)=>{let z=V.norm(V.sub(e,t)),x=V.norm(V.cross([0,1,0],z)),y=V.cross(z,x);return[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-V.dot(x,e),-V.dot(y,e),-V.dot(z,e),1]},persp:(a)=>{let q=1/viewHalfTan,n=.25,f=16000;return[-q/a,0,0,0,0,q,0,0,0,0,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0]}};
 const col=c=>[parseInt(c.slice(1,3),16)/255,parseInt(c.slice(3,5),16)/255,parseInt(c.slice(5,7),16)/255];
 class Geo{constructor(){this.d=[]}tri(a,b,c,k){let n=V.norm(V.cross(V.sub(b,a),V.sub(c,a))),co=col(k);for(let p of[a,b,c])this.d.push(...p,...n,...co);return this}quad(a,b,c,d,k){return this.tri(a,b,c,k).tri(a,c,d,k)}box(x,y,z,w,h,d,k){let p=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(a=>[x+a[0]*w/2,y+a[1]*h/2,z+a[2]*d/2]);for(let f of [[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[3,7,6,2],[0,1,5,4]])this.quad(...f.map(i=>p[i]),k);return this}beam(a,b,r,k,n=7){let v=V.norm(V.sub(b,a)),u=V.norm(V.cross(v,Math.abs(v[1])>.9?[1,0,0]:[0,1,0])),w=V.cross(v,u),ring=(p,i)=>V.add(p,V.add(V.mul(u,Math.cos(i*Math.PI*2/n)*r),V.mul(w,Math.sin(i*Math.PI*2/n)*r)));for(let i=0;i<n;i++){let p=ring(a,i),q=ring(a,i+1),s=ring(b,i),t=ring(b,i+1);this.quad(p,s,t,q,k).tri(a,p,q,k).tri(b,t,s,k)}return this}cyl(x,y,z,r,h,k,n=12){return this.beam([x,y-h/2,z],[x,y+h/2,z],r,k,n)}ring(x,y,z,r,t,k){for(let i=0;i<20;i++){let a=i*Math.PI/10,b=(i+1)*Math.PI/10;this.beam([x+Math.cos(a)*r,y,z+Math.sin(a)*r],[x+Math.cos(b)*r,y,z+Math.sin(b)*r],t,k,4)}return this}poly(p,y,k){for(let i=1;i<p.length-1;i++)this.tri([p[0][0],y,p[0][1]],[p[i+1][0],y,p[i+1][1]],[p[i][0],y,p[i][1]],k);return this}append(b,x=0,y=0,z=0){for(let i=0;i<b.d.length;i+=9)this.d.push(b.d[i]+x,b.d[i+1]+y,b.d[i+2]+z,...b.d.slice(i+3,i+9));return this}}
 function oval(g,x,y,z,rx,ry,rz,k,steps=10,rows=6,transform=null){
@@ -839,7 +840,7 @@ function semiPlatform(){
 }
 function worldObjects(){let models={fpso:fpso(),fixed:platform(),semi:semiPlatform(),tlp:platform()};return [...acuObjects(),...Offshore.allUnits.map(u=>({geo:models[u.type]||models.fixed,x:u.x,z:u.z,range:12000}))]}
 function bridgeCamera(s,aft,yaw,pitch){
- let local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z],z=aft?13.5:16.25,y=walkLevels[3]+1.65,dy=Math.sin(pitch)*45,f=Math.cos(pitch)*45;
+ let local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z],z=aft?10.2:20.4,y=walkLevels[3]+1.72,dy=Math.sin(pitch)*45,f=Math.cos(pitch)*45;
  let a=yaw+(aft?Math.PI:0);return {eye:local(0,y,z),look:local(Math.sin(a)*f,y+dy,z+Math.cos(a)*f)}
 }
 // A screen-space neon marker is projected from the actual structure's world position.
@@ -855,7 +856,7 @@ function projectTarget(mark,eye,look,width,height){
  if(!mark||width<=0||height<=0)return null;
  let forward=V.norm(V.sub(look,eye)),right=V.norm(V.cross([0,1,0],forward)),up=V.cross(forward,right),d=V.sub([mark.x,mark.y,mark.z],eye),depth=V.dot(d,forward);
  if(depth<.5)return null;
- let f=height/(2*Math.tan(Math.PI/6)),x=width/2+V.dot(d,right)*f/depth,y=height/2-V.dot(d,up)*f/depth;
+ let f=height/(2*viewHalfTan),x=width/2+V.dot(d,right)*f/depth,y=height/2-V.dot(d,up)*f/depth;
  if(x<16||x>width-16||y<22||y>height-12)return null;
  return {x,y};
 }
@@ -1199,7 +1200,7 @@ void main(){if(vP.y<0.)discard;vec3 n=normalize(vN),sun=uSun,view=normalize(uEye
 }`);
 this.w=this.program('attribute vec3 aP;varying vec2 vUV;void main(){vUV=aP.xy;gl_Position=vec4(aP,1.);}',`
 precision ${precision} float;
-varying vec2 vUV;uniform vec3 uEye,uForward,uRight,uUp,uOffset,uSun,uPort;uniform float uTime,uAspect,uCoast,uRough,uDay,uDusk,uQuality;
+varying vec2 vUV;uniform vec3 uEye,uForward,uRight,uUp,uOffset,uSun,uPort;uniform float uTime,uAspect,uFov,uCoast,uRough,uDay,uDusk,uQuality;
 float hash(vec2 p){p=fract(p*vec2(.1031,.11369));p+=dot(p,p.yx+19.19);return fract(p.x*p.y*19.19);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
 float fbm(vec2 p){return .55*noise(p)+.27*noise(p*2.03+17.)+.13*noise(p*4.1+36.)+.05*noise(p*8.2);}
@@ -1232,7 +1233,7 @@ float surface(vec2 p,float r){
  return r*(.27*sin(dot(p,vec2(.16,.095))-uTime*.85)+.16*sin(dot(p,vec2(-.085,.28))+uTime*.72)+.075*sin(dot(p,vec2(.55,.39))-uTime*1.48)+.025*sin(dot(p,vec2(-.77,1.06))+uTime*1.91));
 }
 void main(){
- vec3 ray=normalize(uForward+uRight*vUV.x*uAspect*.57735+uUp*vUV.y*.57735),sun=uSun;
+ vec3 ray=normalize(uForward+uRight*vUV.x*uAspect*uFov+uUp*vUV.y*uFov),sun=uSun;
  if(ray.y>=0.){gl_FragColor=vec4(atmosphere(ray,sun),1.);return;}
  float flatDist=min(15000.,max(.25,uEye.y)/max(.0005,-ray.y)),dist=flatDist;
  float r=mix(.43,2.8,uRough)*mix(1.,.28,uCoast),scale=1.-smoothstep(120.,420.,flatDist);
@@ -1326,7 +1327,7 @@ if(this.shadowKey!==oldKey){g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_
 g.disableVertexAttribArray(1);
 g.disableVertexAttribArray(2);
 g.useProgram(this.w);uniformLight(this.w);
-this.uni(this.w,'uVessel',[Math.cos(s.h),Math.sin(s.h),Math.max(-1,Math.min(1,Offshore.bodyMotion(s).long/6.8))]);this.uni(this.w,'uPort',[Offshore.ports.port.x-s.x,0,Offshore.ports.port.z-s.z]);g.bindBuffer(g.ARRAY_BUFFER,this.wbuf);this.att(this.w,'aP',0,0);this.uni(this.w,'uEye',eye);this.uni(this.w,'uForward',forward);this.uni(this.w,'uRight',right);this.uni(this.w,'uUp',up);this.uni(this.w,'uOffset',[s.x%4096,0,s.z%4096]);g.uniform1f(g.getUniformLocation(this.w,'uTime'),t%10000);g.uniform1f(g.getUniformLocation(this.w,'uAspect'),w/Math.max(1,h));g.uniform1f(g.getUniformLocation(this.w,'uCoast'),Offshore.localMap(s.x,s.z)?1:0);g.uniform1f(g.getUniformLocation(this.w,'uRough'),weather.sea);g.drawArrays(g.TRIANGLES,0,6);
+this.uni(this.w,'uVessel',[Math.cos(s.h),Math.sin(s.h),Math.max(-1,Math.min(1,Offshore.bodyMotion(s).long/6.8))]);this.uni(this.w,'uPort',[Offshore.ports.port.x-s.x,0,Offshore.ports.port.z-s.z]);g.bindBuffer(g.ARRAY_BUFFER,this.wbuf);this.att(this.w,'aP',0,0);this.uni(this.w,'uEye',eye);this.uni(this.w,'uForward',forward);this.uni(this.w,'uRight',right);this.uni(this.w,'uUp',up);this.uni(this.w,'uOffset',[s.x%4096,0,s.z%4096]);g.uniform1f(g.getUniformLocation(this.w,'uTime'),t%10000);g.uniform1f(g.getUniformLocation(this.w,'uAspect'),w/Math.max(1,h));g.uniform1f(g.getUniformLocation(this.w,'uFov'),viewHalfTan);g.uniform1f(g.getUniformLocation(this.w,'uCoast'),Offshore.localMap(s.x,s.z)?1:0);g.uniform1f(g.getUniformLocation(this.w,'uRough'),weather.sea);g.drawArrays(g.TRIANGLES,0,6);
 // GL errors don't normally throw. Sample infrequently to avoid stalling mobile GPUs.
 // The existing frame error handler switches to software without resetting the trip.
 if(this.nextCheck===undefined||t>=this.nextCheck){
@@ -1357,7 +1358,7 @@ function softOcean(renderer,g,W,H,eye,forward,right,up,time,s){
  const sample=(x,z)=>(((z&255)<<8)|(x&255))*4;
  const t=time%10000,dt=light.dusk,weather=seaWeather(s),{sea,rain,cloud}=weather;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  let u=(2*(x+.5)/w-1)*W/H*.57735,v=(1-2*(y+.5)/h)*.57735,rx=forward[0]+right[0]*u+up[0]*v,ry=forward[1]+right[1]*u+up[1]*v,rz=forward[2]+right[2]*u+up[2]*v,len=Math.sqrt(rx*rx+ry*ry+rz*rz);rx/=len;ry/=len;rz/=len;let r,b,gg;
+  let u=(2*(x+.5)/w-1)*W/H*viewHalfTan,v=(1-2*(y+.5)/h)*viewHalfTan,rx=forward[0]+right[0]*u+up[0]*v,ry=forward[1]+right[1]*u+up[1]*v,rz=forward[2]+right[2]*u+up[2]*v,len=Math.sqrt(rx*rx+ry*ry+rz*rz);rx/=len;ry/=len;rz/=len;let r,b,gg;
   if(ry>=0){
    let k=1-Math.exp(-ry*4.8),cx=rx/(ry+.085)*59-t*.38+4096,cz=rz/(ry+.085)*59+4096;
    let cloudAt=tile[sample(cx,cz)+2]/255,fine=tile[sample(cx*2.7,cz*5.1+t*.16)+2]/255,mass=cloudAt*.76+fine*.24;
@@ -1453,7 +1454,7 @@ function rasterFaces(renderer,ctx,W,H,faces){
 }
 class SoftRender{
 constructor(c){this.c=c;this.ctx=c.getContext('2d');if(!this.ctx)throw Error('Canvas indisponível');this.objects=worldObjects();this.fleet=Object.fromEntries(["support","merchant","tug"].map(k=>[k,fleetShip(k)]));this.farFleet=fleetFar();this.cranes=Object.fromEntries(Object.keys(craneBases).map(id=>[id,idleCrane(id)]));this.ship=ship();this.bridge=this.ship;this.glazing=bridgeGlazing();this.crew=crewMeshes();this.cargo=offshoreCargo();this.pos=cargoPositions;this.marker=new Geo().ring(0,.25,0,11,.32,'#51ffac');this.hook=new Geo().cyl(0,0,0,.25,.6,C.dark);this.last=0;this.wave=[];for(let i=0;i<520;i++)this.wave.push([Math.sin(i*12.31)*.5+.5,Math.cos(i*3.71)*.5+.5,3+(i%9)]);}
-frame(s,eye,look,time,anim,cam=0,nav=null){if(time-this.last<1/graphicsConfig(this.quality,this.c.clientWidth).fps)return;this.last=time;let c=this.c,g=this.ctx,W=Math.round(c.clientWidth),H=Math.round(c.clientHeight);if(!W||!H)return;if(c.width!==W||c.height!==H){c.width=W;c.height=H}let forward=V.norm(V.sub(look,eye)),right=V.norm(V.cross([0,1,0],forward)),up=V.cross(forward,right),f=H/(2*Math.tan(Math.PI/6)),horizon=H*.5+f*forward[1]/Math.max(.1,Math.sqrt(1-forward[1]*forward[1]));let sky=g.createLinearGradient(0,0,0,Math.max(1,H*.75));sky.addColorStop(0,'#4a8dc0');sky.addColorStop(.8,'#bfd8df');sky.addColorStop(1,'#d6e3e3');g.fillStyle=sky;g.fillRect(0,0,W,H);let hy=Math.max(0,Math.min(H,horizon)),sea=g.createLinearGradient(0,hy,0,Math.max(hy+1,H));sea.addColorStop(0,'#7b9fae');sea.addColorStop(.3,'#275d71');sea.addColorStop(1,'#10394d');g.fillStyle=sea;g.fillRect(0,hy,W,H-hy);softOcean(this,g,W,H,eye,forward,right,up,time,s);
+frame(s,eye,look,time,anim,cam=0,nav=null){if(time-this.last<1/graphicsConfig(this.quality,this.c.clientWidth).fps)return;this.last=time;let c=this.c,g=this.ctx,W=Math.round(c.clientWidth),H=Math.round(c.clientHeight);if(!W||!H)return;if(c.width!==W||c.height!==H){c.width=W;c.height=H}let forward=V.norm(V.sub(look,eye)),right=V.norm(V.cross([0,1,0],forward)),up=V.cross(forward,right),f=H/(2*viewHalfTan),horizon=H*.5+f*forward[1]/Math.max(.1,Math.sqrt(1-forward[1]*forward[1]));let sky=g.createLinearGradient(0,0,0,Math.max(1,H*.75));sky.addColorStop(0,'#4a8dc0');sky.addColorStop(.8,'#bfd8df');sky.addColorStop(1,'#d6e3e3');g.fillStyle=sky;g.fillRect(0,0,W,H);let hy=Math.max(0,Math.min(H,horizon)),sea=g.createLinearGradient(0,hy,0,Math.max(hy+1,H));sea.addColorStop(0,'#7b9fae');sea.addColorStop(.3,'#275d71');sea.addColorStop(1,'#10394d');g.fillStyle=sea;g.fillRect(0,hy,W,H-hy);softOcean(this,g,W,H,eye,forward,right,up,time,s);
 function view(x,y,z){let a=x-eye[0],b=y-eye[1],d=z-eye[2];return[a*right[0]+b*right[1]+d*right[2],a*up[0]+b*up[1]+d*up[2],a*forward[0]+b*forward[1]+d*forward[2]]}
 function screen(p){return[W/2+p[0]*f/p[2],H/2-p[1]*f/p[2]]}
 g.lineWidth=.45;for(let i=0;i<(Offshore.localMap(s.x,s.z)?0:this.wave.length);i+=5){let [a,b,l]=this.wave[i],xx=((a*700-eye[0]+350)%700+700)%700+eye[0]-350,zz=((b*700-eye[2]+350)%700+700)%700+eye[2]-350,p=view(xx,0,zz),q=view(xx+l,0,zz+Math.sin(time+i)*2);if(p[2]<1||q[2]<1)continue;let A=screen(p),B=screen(q);g.strokeStyle=i%7===0?'#e5f4e85b':i%3===0?'#123e5470':'#9dc6d145';g.beginPath();g.moveTo(...A);g.lineTo(...B);g.stroke()}
