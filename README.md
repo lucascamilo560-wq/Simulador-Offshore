@@ -115,3 +115,11 @@ A derrota sugerida verifica segmentos contra o casco e os polígonos costeiros d
 - Ciclo de dia/noite acompanha relógio simulado, água costeira mais abrigada e verde/azulada, sombra aproximada nas gavetas em WebGL; mostradores do passadiço respondem à proa, SOG, potência, thrusters e alvos do radar de jogo.
 - Vista aérea: `?porto=4`. Treino de ré no slip 6 por BB: `?slip=6`; no slip 8 por BE: `?slip=8`; inspeção dentro da gaveta: `?slip=6&dentro=1`; turno noturno no passadiço: `?slip=6&noite=1&vista=re`; berço convencional BE: `?porto=2&bordo=BE`.
 - Referências: B-Port, https://bport.com.br/servicos/; Porto do Açu, https://portodoacu.com.br/wp-content/uploads/2018/02/Porto_do_Acu_T-Mult.pdf. As ordens e números do jogo não são instruções operacionais reais. Render original procedural, sem modelos de GTA ou de outros simuladores.
+
+### Alpha 0.8.5 — convés de trabalho e materiais
+
+- Convés original inspirado nas fotos a bordo: tábuas escuras, juntas, áreas de aço, seis círculos numerados e marcas transversais; proa/convés/passadiço usam a mesma geometria de trabalho.
+- Cargas offshore com corrugações, postes, ferragens, lingadas, contêiner refrigerado estilizado e cintas de amarração em 3D. Cintas aparecem somente enquanto a carga está a bordo e não está suspensa.
+- Guarda-corpos, boias circulares, cabos, projetores e equipamentos no convés; modelo de tráfego tipo AHTS com guincho e rolete de popa. Marinheiros com detalhes de EPI.
+- Materiais procedurais WebGL com grão, desgaste e reflexo; superfície de mar visual com alturas de onda, cristas e espuma. Iluminação do convés à noite também no modo de software.
+- Qualidade automática, econômica, equilibrada ou alta; configuração local independente do progresso e da física. A cena de inspeção : `?conves=1` ou `?conves=1&noite=1`. É um modelo original estilizado, não uma réplica exata ou treinamento homologado.

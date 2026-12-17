@@ -96,3 +96,16 @@ const slipVisual=vm.runInContext(`(()=>{
 vm.runInContext('campaign=null;s=Offshore.fresh();startSlip(6)',c);assert.match(nodes.title.textContent,/Slip 6/);assert.equal(vm.runInContext('s.slipId',c),6);assert.equal(vm.runInContext('s.throttle',c),0);assert.equal(vm.runInContext('startSlip(1)',c),false);
 vm.runInContext('portOverview()',c);assert.match(nodes.title.textContent,/visão aérea/);
 console.log('PASS — modelos das gavetas, luz diurna/noturna, instrumentos e treino independente');
+
+// Photo-inspired deck materials, original cargo models, light and quality setting.
+let g085=vm.runInContext(`(()=>{
+ let state=Offshore.fresh();state.cargo=state.cargo.map(()=>1);state.x=1000;state.z=2000;state.h=Math.PI/2;
+ let deck=new Geo();cargoDeck(deck);let models=offshoreCargo();
+ let light=deckIllumination(state,990,3.3,2000,0),day=deckIllumination(state,990,3.3,2000,1),away=deckIllumination(state,50,3.3,2000,0);
+ return {valid:[deck,...models,cargoLashings(state),fleetShip('tug')].every(g=>g.d.length>0&&g.d.every(Number.isFinite)),lash:cargoLashings(state).d.length,skip:cargoLashings(state,0).d.length,clear:cargoPositions.every(p=>Math.abs(p[0])>=3.9),light,day,away,low:graphicsConfig('economy',400).pixel,high:graphicsConfig('high',400).pixel}
+})()`,c);
+assert.ok(g085.valid&&g085.clear&&g085.lash>g085.skip&&g085.light>0&&g085.day===0&&g085.away===0&&g085.low<g085.high);
+vm.runInContext("campaign=null;s=Offshore.fresh();s.xp=87;inspectDeck(true);setGraphics('economy')",c);
+assert.equal(nodes.camera.textContent,'◉ Convés');assert.equal(vm.runInContext("s.cargo.every(x=>x===1)",c),true);assert.equal(vm.runInContext("lighting(s).day",c),0);assert.equal(vm.runInContext("r.quality",c),'economy');assert.equal(vm.runInContext("campaign.xp",c),87);
+vm.runInContext("inspectDeck(false)",c);assert.equal(vm.runInContext("lighting(s).day",c),1);assert.equal(vm.runInContext("campaign.xp",c),87);
+console.log('PASS — convés numerado, modelos de carga, cintas condicionais, luz local, qualidade e inspeção isolada');

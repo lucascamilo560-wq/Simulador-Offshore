@@ -44,12 +44,89 @@ function bowDetails(g){
  g.beam([-1.8,3.36,30.6],[1.8,3.36,30.6],.055,'#d8cb86',4);
  for(let i=0;i<32;i++){let z=18+(i%13)*.95,x=Math.sin(i*2.73)*Math.max(.2,8-(z-18)*.58);g.box(x,3.335,z,.12+(i%4)*.1,.01,.48,'#59786b')}
 }
-function ship(){let g=new Geo();hull(g,Offshore.playerHull,3,C.orange);g.box(0,3.12,-9,15.6,.22,36,C.deck);for(let x=-7.3;x<7.5;x+=.65)g.box(x,3.25,-10,.025,.012,34,'#534835');for(let z=-24;z<7;z+=5.7){g.box(0,3.27,z,3.1,.018,.20,C.yellow);g.ring(0,3.28,z,1.05,.06,C.yellow)}for(let s of [-1,1]){g.box(s*8.4,3.65,-9,.72,1.2,37,C.orange);rail(g,s*8.55,4.6,-7,35,'z',C.orange);rail(g,s*6.8,3.75,21,15);for(let z of [-25,-17,-9,-1,9,20]){g.cyl(s*7.25,3.5,z,.34,.55,C.dark);g.box(s*7.25,3.85,z,.85,.17,.55,C.dark)}}bowDetails(g);g.box(0,5.55,14.5,15,4.5,14,C.white);g.box(0,8.2,15,14.4,1,13.3,C.white);g.box(0,9.75,15.7,15.2,2.3,11.8,C.white);g.box(0,11.15,15.7,15.9,.45,12.5,C.orange);for(let x=-6.5;x<=6.6;x+=1.56){g.box(x,9.99,21.65,1.28,1.35,.12,'#16384c');g.box(x,9.99,9.72,1.28,1.35,.12,'#203e50')}for(let s of [-1,1]){for(let z=11;z<21;z+=1.55)g.box(s*7.65,10,z,.13,1.34,1.28,'#173b50');for(let z=10;z<20;z+=2.2)g.box(s*7.54,6.6,z,.12,.62,.85,'#2e4e5b');g.box(s*5.6,13,15.3,2.5,3.3,3.4,C.orange);g.box(s*5.6,14.85,15.3,2.6,.6,3.5,C.dark);rail(g,s*7.4,11.9,15,11)}g.cyl(0,14,15,.16,6,C.white);g.beam([-3,15.5,15],[3,15.5,15],.1,C.white);g.box(0,17.1,15,4.2,.2,.35,C.white);rail(g,0,11.9,9.7,14,'x');rail(g,0,11.9,21.6,14,'x');g.box(0,3.5,-28.8,15,.75,.55,C.orange);for(let side of [-1,1])for(let i=0;i<4;i++){let z=1+i*1.18;g.beam([side*5.4,3.7,z],[side*7.2,3.7,z],.3,['#c87932','#4c8ab0','#b75435','#878e80'][i],12);g.beam([side*6.15,3.7,z],[side*6.15,4.25,z],.1,C.steel);g.ring(side*6.15,4.33,z,.26,.06,C.rust)}for(let i=0;i<9;i++)g.ring(-6.2,3.42+i*.12,-4,1.05,.085,'#254f79');for(let i=0;i<11;i++)g.box(-6.6,3.8+i*.33,7.5+i*.25,1.15,.11,.4,C.steel);for(let z of [-25,-13,8,27]){let x=z===27?-5.2:-6.6;g.box(x,3.38,z,1.8,.25,1.35,C.steel);g.cyl(x,3.82,z,.48,.72,C.dark,10);g.cyl(x,4.18,z,.72,.15,C.yellow,10);for(let r of [.58,.77,.96])g.ring(x,3.33,z+1.45,r,.065,'#a39374');}
+// Deck coordinates are metric. These original details are inspired by working-deck photographs.
+// Build the paint and timber as shallow surface geometry as well as WebGL materials:
+// the software renderer retains the numbered lanes even with no GPU.
+const cargoPositions=[[4.0,-.9],[4.0,-12.0],[-4.1,-12.0],[4.1,-23.0],[-4.0,-.9]];
+const deckPaint='#e8ba32',timber='#4d4840';
+function flatRect(g,x,y,z,w,l,k){
+ return g.quad([x-w/2,y,z-l/2],[x-w/2,y,z+l/2],[x+w/2,y,z+l/2],[x+w/2,y,z-l/2],k)
+}
+function deckNumber(g,n,x,y,z){
+ const radius=1.12;
+ for(let j=0;j<40;j++){let a=j*Math.PI/20,b=(j+1)*Math.PI/20,r1=radius*(.97+.045*seed(n*91+j)),r2=radius*(.97+.045*seed(n*91+(j+1)%40));g.tri([x,y,z],[x+Math.cos(b)*r2,y,z+Math.sin(b)*r2],[x+Math.cos(a)*r1,y,z+Math.sin(a)*r1],deckPaint)}
+ // Oriented for someone looking toward the stern from the accommodation.
+ // Thick painted stencil glyphs. They face the accommodation like the reference deck.
+ const paths={1:[[[-.31,.57],[.02,.81],[.02,-.77]],[[-.32,-.77],[.37,-.77]]],2:[[[-.42,.52],[-.24,.78],[.25,.78],[.42,.52],[.30,.23],[-.37,-.44],[-.42,-.75],[.44,-.75]]],3:[[[-.42,.70],[-.19,.79],[.22,.79],[.41,.60],[.31,.28],[.06,.04],[.31,-.08],[.43,-.38],[.22,-.73],[-.20,-.78],[-.42,-.64]]],4:[[[-.39,.77],[-.44,-.11],[.48,-.11]],[[.23,.77],[.23,-.78]]],5:[[[.40,.77],[-.36,.77],[-.40,.10],[.12,.13],[.37,-.05],[.42,-.43],[.24,-.73],[-.24,-.77],[-.43,-.59]]],6:[[[.30,.69],[.04,.79],[-.26,.66],[-.43,.23],[-.41,-.43],[-.23,-.72],[.24,-.75],[.43,-.52],[.42,-.17],[.20,.07],[-.21,.11],[-.40,-.04]]]};
+ for(let path of paths[n])for(let i=1;i<path.length;i++){let a=path[i-1],b=path[i],A=[x-a[0]*.85,y+.012,z-a[1]*.85],B=[x-b[0]*.85,y+.012,z-b[1]*.85],dx=B[0]-A[0],dz=B[2]-A[2],len=Math.hypot(dx,dz),w=.115,nx=dz/len*w,nz=-dx/len*w;g.quad([A[0]+nx,A[1],A[2]+nz],[B[0]+nx,B[1],B[2]+nz],[B[0]-nx,B[1],B[2]-nz],[A[0]-nx,A[1],A[2]-nz],'#272b28');flatRect(g,B[0],B[1]+.001,B[2],.18,.18,'#272b28')}
+ // Chips and faded paint, outside the central stencil.
+ for(let j=0;j<35;j++){let a=seed(j+70*n)*Math.PI*2,r=.88+.22*seed(j*2+n);flatRect(g,x+Math.sin(a)*r,y+.009,z+Math.cos(a)*r,.014+seed(j+10)*.045,.025+seed(j+20)*.085,tint(timber,.85+.28*seed(j+n)))}
+}
+function cargoDeck(g){
+ // Timber boards, separate shorter faces to avoid sorting a single giant deck polygon.
+ const cols=24,dx=15.6/cols;
+ for(let i=0;i<cols;i++){let x=-7.8+(i+.5)*dx,z=-28.05;let n=0;
+ while(z<8.75){let L=Math.min(8.75-z,2.8+2.4*seed(i*92+n*11+25));let tone=tint(timber,.79+.46*seed(i*23+n*3+4));flatRect(g,x,3.258,z+L/2,dx-.022,L-.025,tone);flatRect(g,x-dx*.44,3.262,z+L/2,.022,L-.06,'#292c2b');if((i+n)%3===0)flatRect(g,x+.13,3.263,z+L*.55,.025,L*.68,tint(tone,1.32));z+=L;n++}
+ }
+ // Short sections of patched steel, safety zones, continuous centre working lane.
+ for(let x=-7.6;x<7.65;x+=.6)flatRect(g,x,3.265,7.0,.57,3.35,'#505c60');
+ for(let i=0;i<14;i++)flatRect(g,-6.8+i*1.04,3.281,5.23,1.03,.32,i%2?'#292d2a':deckPaint);
+ for(let n=1;n<=6;n++){let z=2.9-(n-1)*5.35;deckNumber(g,n,0,3.284,z);for(let side of [-1,1]){flatRect(g,side*4.68,3.277,z-2.75,6.15,.102,'#ac4e2c');for(let k=0;k<3;k++)flatRect(g,side*(1.7+k*.22),3.28,z-1.95,.14,.55,'#bc952c')}}
+ for(let side of [-1,1]){for(let z=-27;z<5;z+=2.8){let x=side*7.54;g.box(x,3.286,z,.58,.045,.48,'#384341');g.beam([x,3.32,z-.17],[x,3.47,z],.042,'#9da39a',6);g.beam([x,3.47,z],[x,3.32,z+.17],.042,'#9da39a',6); // welded padeyes
+ g.box(side*8.02,3.64,z,.075,.75,.18,'#b0492d');g.beam([side*7.73,3.35,z],[side*8.15,4.13,z],.07,'#b74e2b',4)}
+ // Steel tubular passage protection, reflective life ring, coiled blue line.
+ for(let z of [4.7,7.15]){let x=side*7.13;g.beam([x,3.29,z],[x,4.73,z],.112,C.orange,12);g.beam([x,3.32,z],[x,3.79,z],.119,deckPaint,12);g.beam([x,4.73,z],[side*8.14,4.73,z],.112,C.orange,12);g.beam([side*8.14,4.73,z],[side*8.14,4.19,z],.11,C.orange,12)}
+ let x=side*8.04,z=5.8,y=4.28;
+ for(let k=0;k<32;k++){let a=k*Math.PI/16,b=(k+1)*Math.PI/16,P=t=>[x,y+Math.sin(t)*.36,z+Math.cos(t)*.36];g.beam(P(a),P(b),.085,k%8<=1?'#e3e3db':'#d15d29',8)}
+ if(side<0){for(let j=0;j<4;j++)g.ring(-6.96,3.34+j*.08,4.15,.40+j*.025,.047,'#235b87')}
+ // Flush floodlights illuminate the working area in the renderer.
+ g.box(side*6.1,7.65,7.54,.63,.38,.40,'#31383a');g.box(side*6.1,7.65,7.31,.54,.29,.055,'#fff2d0');
+ }
+}
+function riggingLine(g,pts,r,k,n=7){for(let i=1;i<pts.length;i++)g.beam(pts[i-1],pts[i],r,k,n)}
+function cargoContainer(k,reefer=false){
+ let g=new Geo(),frame=tint(k,.78),rib=tint(k,1.16);
+ // Steel corrugations with inset panels, cast posts and realistic door locking rods.
+ g.box(0,1.29,0,2.38,2.53,5.97,k);
+ for(let side of [-1,1]){for(let j=0;j<18;j++){let z=-2.79+j*.328;g.box(side*1.224,1.31,z,.13,2.31,.135,tint(rib,.88+.18*seed(j+side*24)))}
+  for(let y of [.09,2.55])g.box(side*1.257,y,0,.17,.16,6.07,frame);
+  for(let end of [-1,1]){let z=end*3.03;g.box(side*1.24,1.3,z,.21,2.66,.22,frame);for(let y of [.13,2.53]){g.box(side*1.25,y,z,.26,.23,.29,'#c6c96b');g.box(side*1.386,y,z,.018,.10,.12,'#333e35')}}
+ }
+ g.box(0,2.62,0,2.55,.115,6.20,frame);for(let j=0;j<15;j++)g.box(0,2.69,-2.80+j*.40,2.34,.035,.10,tint(k,.86));
+ for(let side of [-1,1]){g.box(side*.61,1.30,-3.045,1.14,2.32,.105,tint(k,1.07));for(let j=0;j<4;j++)g.box(side*.61,1.30,-3.12,1.10,.035,.065,tint(k,.77));
+ for(let x of [side*.2,side*.98]){g.beam([x,.18,-3.15],[x,2.45,-3.15],.028,'#6c6f68',8);g.box(x,.91,-3.19,.20,.08,.11,'#92988d');for(let y of [.28,2.36])g.box(x,y,-3.16,.13,.16,.075,'#636d65')}
+ for(let y of [.44,1.17,2.22])g.box(side*1.14,y,-3.14,.17,.13,.13,'#777b71')}
+ if(reefer){
+  g.box(0,1.31,3.035,2.22,2.38,.20,'#cbc9bd');g.box(0,1.8,3.17,1.94,1.24,.095,'#23454e');
+  for(let j=0;j<14;j++)g.box(0,1.23+j*.085,3.22,1.85,.041,.038,'#778f90');
+  g.box(-.70,.65,3.19,.42,.32,.08,'#3c657d');g.box(.62,.67,3.19,.46,.38,.08,'#e1dfcf');g.box(.62,.69,3.245,.27,.13,.035,'#44574b');
+ }else{for(let j=0;j<8;j++)g.box(-.88+j*.25,1.3,3.028,.10,2.28,.10,tint(k,.89));}
+ // Original IDs are fictional. Small inspection labels, not actual company marks.
+ for(let side of [-1,1]){g.box(side*1.295,2.18,2.10,.012,.28,.65,'#d8d5c4');for(let j=0;j<4;j++)g.box(side*1.303,2.08+j*.05,2.10,.012,.015,.50,'#61655c');}
+ // Loose wire-rope slings draped over both sides and green master links.
+ for(let side of [-1,1])for(let j=0;j<2;j++){let z=.65+j*.29,x=side*1.34;
+ riggingLine(g,[[side*.76,2.75,z-.2],[side*1.13,2.79,z],[x,2.64,z+.075],[x+side*.075,2.25,z+.15],[x+side*.11,1.86,z+.22],[x+side*.06,1.61,z+.10]],.025,'#455354',7);
+ let yy=1.57,zz=z+.1;for(let i=0;i<16;i++){let a=i*Math.PI/8,b=(i+1)*Math.PI/8,P=t=>[x+side*.095,yy+Math.sin(t)*.19,zz+Math.cos(t)*.115];g.beam(P(a),P(b),.038,'#397e61',7)}
+ }
+ // Chipped coating concentrated at the foot of posts and corrugations.
+ for(let j=0;j<72;j++){let side=j%2?1:-1,z=-2.77+seed(j*2+8)*5.54,y=.13+seed(j+438)*2.15,w=.025+.075*seed(j+14),l=.015+.09*seed(j+26);g.box(side*1.31,y,z,.008,w,l,seed(j+1)>.65?'#8f583e':tint(k,.79))}
+ return g
+}
+function cargoLashings(s,skip=-1){
+ let g=new Geo();for(let i=0;i<s.cargo.length;i++){if(s.cargo[i]!==1||i===skip)continue;let [x,z]=cargoPositions[i],side=Math.sign(x)||1,top=i===2?1.15:i===3?1.65:1.55;
+ for(let end of [-1,1]){let zz=z+end*(i===3?1.65:2.45),a=[x+side*1.30,3.28+top,zz],b=[side*7.5,3.33,zz+end*.48],mid=interpolate(a,b,.52);
+ // Tensioned fabric webbing has an actual flat ribbon profile.
+ let w=.075;g.quad([a[0],a[1],a[2]-w],[b[0],b[1],b[2]-w],[b[0],b[1],b[2]+w],[a[0],a[1],a[2]+w],'#b9a371');g.box(mid[0],mid[1],mid[2],.22,.075,.22,'#817e6c');
+ }}
+ return g;
+}
+function offshoreCargo(){return [cargoContainer('#b84a32'),cargoContainer('#526d71'),pipes(),tree(),cargoContainer('#c2c0ac',true)]}
+function ship(){let g=new Geo();hull(g,Offshore.playerHull,3,C.orange);cargoDeck(g);for(let s of [-1,1]){g.box(s*8.4,3.65,-9,.72,1.2,37,C.orange);rail(g,s*8.55,4.6,-7,35,'z',C.orange);rail(g,s*6.8,3.75,21,15);for(let z of [-25,-17,-9,-1,9,20]){g.cyl(s*7.25,3.5,z,.34,.55,C.dark);g.box(s*7.25,3.85,z,.85,.17,.55,C.dark)}}bowDetails(g);g.box(0,5.55,14.5,15,4.5,14,C.white);g.box(0,8.2,15,14.4,1,13.3,C.white);g.box(0,9.75,15.7,15.2,2.3,11.8,C.white);g.box(0,11.15,15.7,15.9,.45,12.5,C.orange);for(let x=-6.5;x<=6.6;x+=1.56){g.box(x,9.99,21.65,1.28,1.35,.12,'#16384c');g.box(x,9.99,9.72,1.28,1.35,.12,'#203e50')}for(let s of [-1,1]){for(let z=11;z<21;z+=1.55)g.box(s*7.65,10,z,.13,1.34,1.28,'#173b50');for(let z=10;z<20;z+=2.2)g.box(s*7.54,6.6,z,.12,.62,.85,'#2e4e5b');g.box(s*5.6,13,15.3,2.5,3.3,3.4,C.orange);g.box(s*5.6,14.85,15.3,2.6,.6,3.5,C.dark);rail(g,s*7.4,11.9,15,11)}g.cyl(0,14,15,.16,6,C.white);g.beam([-3,15.5,15],[3,15.5,15],.1,C.white);g.box(0,17.1,15,4.2,.2,.35,C.white);rail(g,0,11.9,9.7,14,'x');rail(g,0,11.9,21.6,14,'x');g.box(0,3.5,-28.8,15,.75,.55,C.orange);for(let side of [-1,1])for(let i=0;i<4;i++){let z=1+i*1.18;g.beam([side*5.4,3.7,z],[side*7.2,3.7,z],.3,['#c87932','#4c8ab0','#b75435','#878e80'][i],12);g.beam([side*6.15,3.7,z],[side*6.15,4.25,z],.1,C.steel);g.ring(side*6.15,4.33,z,.26,.06,C.rust)}for(let i=0;i<9;i++)g.ring(-6.2,3.42+i*.12,-4,1.05,.085,'#254f79');for(let i=0;i<11;i++)g.box(-6.6,3.8+i*.33,7.5+i*.25,1.15,.11,.4,C.steel);for(let z of [-25,-13,8,27]){let x=z===27?-5.2:-6.6;g.box(x,3.38,z,1.8,.25,1.35,C.steel);g.cyl(x,3.82,z,.48,.72,C.dark,10);g.cyl(x,4.18,z,.72,.15,C.yellow,10);for(let r of [.58,.77,.96])g.ring(x,3.33,z+1.45,r,.065,'#a39374');}
  for(let side of [-1,1]){for(let z of [12,15.5,19]){g.box(side*7.58,6.4,z,.10,2.1,1.05,'#8c9c9b');g.box(side*7.65,6.48,z,.055,.22,.10,'#d7c5a3');}for(let z of [13,18]){g.box(side*7.6,8.1,z,.19,.45,1.7,'#536d70');for(let i=0;i<5;i++)g.box(side*7.72,7.94+i*.067,z,.06,.028,1.56,'#202e36');}for(let z=-25;z<6;z+=3)g.box(side*8.09,3.99,z,.19,.33,.46,'#e7a24f');}
  for(let x=-6.3;x<=6.3;x+=1.55){g.box(x,10.75,21.72,1.28,.06,.045,'#d5dcd2');g.box(x,10.75,9.65,1.28,.06,.045,'#cdd5cf');}
  for(let x of [-4.5,4.5]){g.cyl(x,11.7,17.5,.62,.75,'#e0e1d7',12);g.cyl(x,12.10,17.5,.80,.10,C.steel,12);} 
  // Painted deck scuffs, lashings, drains, equipment hatches and surface details.
- for(let i=0;i<75;i++){let x=-7+14*seed(i+31),z=-26+31*seed(i+83),w=.04+.15*seed(i+27),l=.35+1.4*seed(i+110);g.box(x,3.271,z,w,.006,l,tint(C.deck,.65+.64*seed(i+11)))}
+ 
  for(let side of [-1,1]){for(let z of [-23,-17,-11,-5,1,7]){g.box(side*7.45,3.29,z,.72,.05,.52,'#454b45');for(let j=0;j<4;j++)g.box(side*7.45,3.325,z-.15+j*.10,.64,.012,.037,'#969482')}
   g.box(side*7.38,4.1,10,.75,1.15,2.20,'#324854');g.box(side*7.38,4.73,10,.83,.12,2.27,'#e0e1d8');
   for(let j=0;j<12;j++)g.box(side*7.78,3.56+j*.37,8.7+j*.14,.34,.11,.75,'#6e858a');
@@ -80,7 +157,7 @@ for(let id of ['a','b','c','d'])for(let side of ['leste','oeste'])for(let crane 
 function craneKey(anim){return anim.load?'port':anim.unit+'-'+(anim.side||'oeste')+'-'+(anim.crane||'vante')}
 function shoreCargo(i,unit,s){if(unit==='port')return portXYZ(-101-i%2*5,3.8,85+Math.floor(i/2)*8);let u=Offshore.unitCenter(unit),plan=s.approachPlans?.[unit],side=plan?.unitSide==='leste'?1:-1,z=plan?plan.z:u.z;
  return [u.x+side*(unit==='b'?17.8:13),unit==='b'?18.3:34.6,z+(i%3-1)*7]}
-function deckCamera(s,yaw,pitch){let local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z],eye=local(-.8,6.4,6.2);return{eye,look:local(-.8+Math.sin(yaw)*Math.cos(pitch)*45,6.4+Math.sin(pitch)*45,6.2+Math.cos(yaw)*Math.cos(pitch)*45)}}
+function deckCamera(s,yaw,pitch){let local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z],eye=local(0,5.08,6.9);return{eye,look:local(Math.sin(yaw)*Math.cos(pitch)*45,5.08+Math.sin(pitch)*45,6.9+Math.cos(yaw)*Math.cos(pitch)*45)}}
 const LIFT_DURATION=22;
 const liftPhase=p=>p<.16?'Descendo o gato':p<.32?'Marinheiro engatando as lingadas':p<.48?'Içando a carga':p<.72?'Girando o guindaste':p<.86?'Baixando a carga':p<.94?'Desengatando o gato':'Recolhendo o gato';
 function smooth(v){v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)}
@@ -93,13 +170,15 @@ function deckWorker(g,base,heading,reach=0,walk=0){
  let bob=Math.abs(Math.sin(walk))*.026;
  for(let side of [-1,1]){let w=Math.sin(walk)*.21*side;limb([side*.13,.84-crouch+bob,0],[side*.15,.45-crouch*.5,w],.119,orange);limb([side*.15,.45-crouch*.5,w],[side*.15,.13,w*1.5],.098,orange);limb([side*.15,.25,w*1.4],[side*.15,.18,w*1.45],.105,reflect);oval(g,side*.15,.095,w*1.5+.055,.119,.10,.19,boot,8,4,P)}
  oval(g,0,1.07-crouch+bob,.015,.244,.33,.164,orange,10,6,P);
- limb([-.18,1.00-crouch+bob,.153],[.18,1.00-crouch+bob,.153],.042,reflect);
+ limb([-.18,1.00-crouch+bob,.153],[.18,1.00-crouch+bob,.153],.038,reflect);
+ for(let side of [-1,1]){let p=P(side*.11,1.16-crouch+bob,.166);g.box(...p,.105,.11,.034,'#a74625');limb([side*.12,1.24-crouch+bob,.151],[side*.12,1.20-crouch+bob,.176],.024,'#d89453')}
+ limb([0,.86-crouch+bob,.155],[0,1.30-crouch+bob,.155],.009,dark);
  for(let side of [-1,1]){limb([side*.15,1.26-crouch+bob,.134],[side*.135,1.04-crouch+bob,.158],.025,reflect);limb([side*.13,1.15-crouch+bob,.172],[side*.13,1.15-crouch+bob,.192],.033,dark);
  let armSwing=Math.sin(walk)*side*.18*(1-reach),e=[side*.295,1.04-crouch+.19*reach+bob,.05+.24*reach-armSwing],hand=[side*.24,.86-crouch+.55*reach+bob,.12+.47*reach-armSwing*1.4];limb([side*.20,1.26-crouch+bob,0],e,.098,orange);limb(e,hand,.076,orange);limb(interpolate(e,hand,.60),interpolate(e,hand,.75),.083,reflect);oval(g,...hand,.077,.10,.072,boot,8,4,P);}
  limb([0,1.28-crouch+bob,0],[0,1.39-crouch+bob,0],.09,skin);
  oval(g,0,1.49-crouch+bob,.027,.128,.164,.126,skin,12,7,P);oval(g,0,1.505-crouch+bob,.152,.035,.04,.035,skin,8,4,P);
  for(let side of [-1,1]){oval(g,side*.048,1.525-crouch+bob,.14,.019,.017,.015,'#293239',6,4,P);oval(g,side*.13,1.49-crouch+bob,.015,.025,.038,.03,skin,7,4,P)}
- let hat=P(0,1.625-crouch+bob,.01);g.cyl(hat[0],hat[1]-.045,hat[2],.194,.04,'#e5bd38',12);oval(g,0,1.64-crouch+bob,.012,.168,.12,.174,'#f0ca4c',14,6,P);
+ let hat=P(0,1.625-crouch+bob,.01);g.cyl(hat[0],hat[1]-.045,hat[2],.194,.04,'#e5bd38',16);oval(g,0,1.64-crouch+bob,.012,.168,.12,.174,'#f0ca4c',18,8,P);for(let side of [-1,1])limb([side*.13,1.61-crouch+bob,.07],[side*.083,1.37-crouch+bob,.10],.008,'#2f3434');
 }
 function crewCycle(t){return [[-6.18,-15+3*Math.sin(t*.27),Math.cos(t*.27)>0?0:Math.PI,t*5.6],[6.15,-8+3*Math.sin(t*.21+2),Math.cos(t*.21+2)>0?0:Math.PI,t*5.6+1.6]]}
 function crewMeshes(){return Array.from({length:8},(_,i)=>{let g=new Geo();deckWorker(g,[0,0,0],0,0,i*Math.PI/4);return g})}
@@ -156,6 +235,13 @@ function fleetShip(kind='support',color=null){
  g.cyl(0,16.0,21,.16,7,'#dbe0d5',9);g.beam([-3,17.5,21],[3,17.5,21],.09,'#d2dcd9');g.box(0,19.55,21,3.7,.19,.27,'#e6e5dc');
  if(kind==='merchant'){for(let z of [-23,-16,-9,-2])for(let x of [-5.1,-1.7,1.7,5.1]){let c=container(['#9b4f3c','#507b79','#ac925c','#7d8788'][Math.floor(seed(x*4+z)*4)]);g.append(c,x,4.24,z);if(seed(z+x*7)>.48)g.box(x,8.10,z,2.5,2.6,6.1,['#59787b','#ae694b','#c1b08b'][Math.floor(seed(z*3+x)*3)])}}
  else{for(let x of [-5.0,5.0]){g.box(x,4.46,-2,2.5,.6,7.3,'#656c66');for(let i=0;i<3;i++)g.ring(x,4.85+i*.12,-2,1.23,.08,'#294d61')}g.box(0,4.9,-24,9,1.5,3.4,paint);for(let side of [-1,1])for(let z of [-27,-18,-9])g.cyl(side*8.4,3.9,z,.65,1.12,C.black,10)}
+ if(kind==='tug'){
+  // AHTS stern roller, winch drum and protective towing pins.
+  g.beam([-5.4,4.2,-28.65],[5.4,4.2,-28.65],.73,'#58666a',18);
+  g.box(0,4.47,3,9.5,.55,5.5,'#3b484a');
+  for(let x of [-2.7,2.7]){g.beam([x-1.6,5.52,3],[x+1.6,5.52,3],.86,'#54656c',14);for(let j of [-1.65,1.65])g.beam([x+j,5.52,3],[x+j+.19,5.52,3],1.12,'#343f42',14);for(let j=0;j<13;j++)g.beam([x-1.45+j*.24,5.52,3.81],[x-1.45+j*.24,5.93,3.73],.035,'#9b9f8e',5)}
+  for(let x of [-2.25,2.25]){g.cyl(x,4.7,-22.75,.40,1.35,'#bd8d40',12);g.cyl(x,5.4,-22.75,.51,.14,'#c8a14a',12)}
+ }
  return g;
 }
 function fleetFar(){let g=new Geo();let p=Offshore.trafficHull;for(let i=0;i<p.length;i++){let a=p[i],b=p[(i+1)%p.length];g.quad([a[0],0,a[1]],[b[0],0,b[1]],[b[0],4,b[1]],[a[0],4,a[1]],'#38576d')}g.poly(p,4,'#898777');g.box(0,8,19,16,8,15,'#e2e3dc');g.box(0,11.3,26.56,14,1.4,.15,'#264755');g.box(0,12.25,19,16,.55,15,'#324d60');g.cyl(0,15,19,.14,6,'#dce1d9',5);return g}
@@ -351,8 +437,7 @@ function bridgeInterior(){
  hull(g,Offshore.playerHull,3,C.orange);
  bowDetails(g);
  // Aft working deck visible from the rear station, including cargo lanes and bulwarks.
- g.box(0,3.12,-10,15.6,.22,36,C.deck);for(let x=-7.3;x<7.5;x+=.8)g.box(x,3.25,-10,.028,.016,34,'#534835');
- for(let z=-24;z<6;z+=5.7){g.ring(0,3.28,z,1.05,.075,C.yellow);g.box(0,3.29,z,3.2,.025,.15,C.yellow)}
+ cargoDeck(g);
  for(let side of [-1,1]){g.box(side*8.4,3.65,-9,.72,1.2,37,C.orange);rail(g,side*8.55,4.6,-7,35,'z',C.orange);for(let z of [-25,-17,-9,-1])g.cyl(side*7.25,3.6,z,.35,.7,C.dark);}
  g.box(0,3.5,-28.8,15,.75,.55,C.orange);
  // Tiled floor/ceiling prevent broad surfaces from sorting over the instrument panels in CPU mode.
@@ -434,26 +519,67 @@ function bridgeInstruments(s,t,aft=false){
  for(let i=0;i<5;i++){let xx=(i-2)*.86,val=[hd/360,Offshore.groundSpeed(s)/8,Math.abs(s.throttle)/100,Math.abs(s.rudder)/35,s.dp?1:0][i];let P=(a,r)=>[xx+Math.sin(a)*r,12.48+Math.cos(a)*r,zz];for(let j=0;j<11;j++){let a=-2.2+j*.44;g.beam(P(a,.17),P(a,.21),.012,'#5cdfbf',4)}let a=-2.2+4.4*Math.min(1,val);g.beam(P(0,0),P(a,.17),.018,i===2?orange:ink,5)}
  return g;
 }
+const graphicsLevels={economy:{pixel:.82,ocean:210,fps:20,detail:0},balanced:{pixel:1.18,ocean:360,fps:24,detail:1},high:{pixel:1.75,ocean:480,fps:30,detail:2}};
+function graphicsConfig(mode,width){return graphicsLevels[mode]||graphicsLevels[width<750?'balanced':'high']}
+function deckIllumination(s,x,y,z,day){
+ let co=Math.cos(s.h),si=Math.sin(s.h),X=(x-s.x)*co-(z-s.z)*si,Z=(x-s.x)*si+(z-s.z)*co;
+ if(Z>8.0||Z< -35||Math.abs(X)>13||y>9.0||y<1)return 0;
+ let aft=Math.max(0,7.4-Z),a=1/(1+((X+5.7)*.13)**2+(aft*.045)**2),b=1/(1+((X-5.7)*.13)**2+(aft*.045)**2);
+ return (1-day)*Math.min(1.1,(a+b)*.66)*Math.min(1,aft*.45);
+}
 class Render{
 constructor(canvas){this.c=canvas;let g=this.g=canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'high-performance'});if(!g)throw Error('WebGL indisponível');let precision=(g.getShaderPrecisionFormat(g.FRAGMENT_SHADER,g.HIGH_FLOAT)?.precision||0)>0?'highp':'mediump';
 this.p=this.program('attribute vec3 aP,aN,aC;uniform mat4 uVP,uM;varying vec3 vP,vN,vC,vLocal;void main(){vec4 p=uM*vec4(aP,1.);vP=p.xyz;vN=mat3(uM)*aN;vC=aC;vLocal=aP;gl_Position=uVP*p;}',`
 precision ${precision} float;
-varying vec3 vP,vN,vC,vLocal;uniform vec3 uEye,uSun;uniform float uDay,uDusk;
+varying vec3 vP,vN,vC,vLocal;uniform vec3 uEye,uSun,uShip,uCargoA,uCargoB;uniform float uDay,uDusk,uQuality;
 float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+19.19);return fract((p.x+p.y)*p.z);}
 float grain(vec3 p){vec3 f=fract(p),i=floor(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),f.z),mix(mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.z),f.y);}
+float cargoShadow(vec2 p,vec2 center,vec2 halfSize){vec2 q=max(abs(p-center)-halfSize,vec2(0.));return 1.-smoothstep(.0,.43,length(q));}
 void main(){if(vP.y<0.)discard;vec3 n=normalize(vN),sun=uSun,view=normalize(uEye-vP);
- float d=max(dot(n,sun),0.),dist=length(vP-uEye);vec3 p=vLocal;float dirt=grain(p*vec3(.55,.18,.55)),detail=grain(p*9.);float closeup=1.-smoothstep(45.,220.,dist);
- vec3 base=vC*(.91+.17*dirt+(detail-.5)*.14*closeup);float metal=1.-smoothstep(.04,.28,abs(vC.r-vC.b));float gloss=pow(max(dot(reflect(-sun,n),view),0.),30.)*.20*metal;
- vec3 c=base*(.59+d*.56)+gloss*vec3(1.,.92,.75);c+=base*vec3(.05,.07,.10)*max(0.,n.y);
+ float d=max(dot(n,sun),0.),dist=length(vP-uEye);vec3 p=mod(vLocal,256.);float closeup=1.-smoothstep(18.,100.,dist);
+ float dirt=grain(p*vec3(.55,.18,.55));float detail=grain(p*9.);
+ vec3 base=vC*(.88+.24*dirt+(detail-.5)*.17*closeup);
+ float up=abs(n.y),brown=smoothstep(.0,.08,vC.r-vC.b)*(1.-smoothstep(.36,.55,vC.r))*smoothstep(.75,.94,up);
+ float green=smoothstep(.015,.095,vC.g-vC.r)*smoothstep(.025,.19,vC.g-vC.b)*up;
+ float steel=smoothstep(.08,.32,vC.r-vC.g)*(1.-smoothstep(.47,.72,vC.g))*(1.-brown);
+ float timber=grain(p*vec3(34.,2.,1.5)),wet=smoothstep(.37,.66,grain(p*vec3(1.4,.8,.31)));
+ if(uQuality>.5&&closeup>.01){
+  float fibers=grain(p*vec3(84.,2.,4.));base*=1.+brown*((timber-.48)*.46+(fibers-.5)*.23-wet*.23);
+  float rust=steel*smoothstep(.59,.82,grain(p*vec3(2.7,.42,2.7)))*(.38+.62*detail);
+  base=mix(base,vec3(.28,.16,.10),rust*.70*closeup);
+  float chip=smoothstep(.77,.91,grain(p*vec3(24.,5.,24.)))*steel*closeup;
+  base=mix(base,vec3(.38,.39,.35),chip*.66);
+ }
+ float foliage=grain(p*.20)*.70+grain(p*.95)*.30;base=mix(base,base*(.65+foliage*.70),green*.9);
+ float glass=(1.-smoothstep(.12,.24,vC.r))*smoothstep(.015,.12,vC.b-vC.g)*(1.-up);
+ float metal=1.-smoothstep(.06,.26,abs(vC.r-vC.b));float reflected=pow(max(dot(reflect(-sun,n),view),0.),mix(24.,52.,glass));
+ float gloss=reflected*(.08+.20*metal+.26*glass+.23*brown*wet);
+ vec3 c=base*(.63+d*.62)+gloss*vec3(1.,.93,.78);c+=base*vec3(.08,.10,.13)*max(0.,n.y);
+ c*=mix(vec3(.19,.28,.45),vec3(1.),uDay);c+=uDusk*base*vec3(.10,.012,-.018);
+ // Two stern-facing area projectors in floating-origin world space.
+ float X=vP.x*uShip.x-vP.z*uShip.y,Z=vP.x*uShip.y+vP.z*uShip.x;float aft=max(0.,7.4-Z);
+ float A=1./(1.+pow(abs((X+5.7)*.13),2.)+pow(aft*.045,2.));float B=1./(1.+pow(abs((X-5.7)*.13),2.)+pow(aft*.045,2.));
+ float mask=step(Z,8.)*step(-35.,Z)*step(abs(X),13.)*step(vP.y,9.)*step(1.,vP.y);
+ float flood=(1.-uDay)*min(1.1,(A+B)*.66)*min(1.,aft*.45)*mask;
+ vec3 lampDir=normalize(vec3((X>0.?5.7:-5.7)-X,7.65-vP.y,7.4-Z));
+ float diffuse=.52+.48*abs(dot(n,vec3(lampDir.x*uShip.x+lampDir.z*uShip.y,lampDir.y,-lampDir.x*uShip.y+lampDir.z*uShip.x)));
+ c+=base*flood*diffuse*vec3(1.28,1.11,.85);
+ // Approximate soft contact shadows around cargo footprints, conditional on manifest and hoist state.
+ if(abs(vP.y-3.27)<.35&&abs(X)<8.&&Z<7.&&Z> -29.&&up>.8){
+  vec2 p2=vec2(X,Z);
+  float shadow=max(max(cargoShadow(p2,vec2(4.,-.9),vec2(1.25,3.05))*uCargoA.x,cargoShadow(p2,vec2(4.,-12.),vec2(1.25,3.05))*uCargoA.y),max(cargoShadow(p2,vec2(-4.1,-12.),vec2(1.6,3.7))*uCargoA.z,max(cargoShadow(p2,vec2(4.1,-23.),vec2(1.85,2.1))*uCargoB.x,cargoShadow(p2,vec2(-4.,-.9),vec2(1.25,3.05))*uCargoB.y)));
+  c*=1.-shadow*.51;
+ }
+
+ c+=brown*wet*flood*.16*pow(max(0.,n.y),2.)*vec3(.95,.91,.76);
+ bool emissive=(vC.g>.85&&vC.r<.48&&vC.b>.45)||(vC.r>.97&&vC.g>.85&&vC.b>.70);
+ if(emissive)c=mix(c,vC,max(.38,1.-uDay*.65));
  vec3 atmosphere=mix(vec3(.065,.11,.20),vec3(.60,.73,.80),uDay);
- c*=mix(vec3(.24,.36,.57),vec3(1.),uDay);c+=uDusk*base*vec3(.08,.012,-.018);
- bool lamp=vC.g>.85&&vC.r<.48&&vC.b>.45||vC.r>.97&&vC.g>.64&&vC.b<.71||vC.r>.84&&vC.g>.84&&vC.b>.72&&vC.b<.88;
- if(lamp)c=mix(c,vC,max(.38,1.-uDay*.65));float fog=1.-exp(-dist*.00044);
- gl_FragColor=vec4(mix(c,atmosphere,fog),1.);
+ float fog=1.-exp(-dist*.00021);gl_FragColor=vec4(mix(c,atmosphere,fog),1.);
 }`);
 this.w=this.program('attribute vec3 aP;varying vec2 vUV;void main(){vUV=aP.xy;gl_Position=vec4(aP,1.);}',`
 precision ${precision} float;
-varying vec2 vUV;uniform vec3 uEye,uForward,uRight,uUp,uOffset,uSun,uPort;uniform float uTime,uAspect,uCoast,uRough,uDay,uDusk;
+varying vec2 vUV;uniform vec3 uEye,uForward,uRight,uUp,uOffset,uSun,uPort;uniform float uTime,uAspect,uCoast,uRough,uDay,uDusk,uQuality;
 float hash(vec2 p){p=fract(p*vec2(.1031,.11369));p+=dot(p,p.yx+19.19);return fract(p.x*p.y*19.19);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
 float fbm(vec2 p){return .55*noise(p)+.27*noise(p*2.03+17.)+.13*noise(p*4.1+36.)+.05*noise(p*8.2);}
@@ -462,32 +588,48 @@ vec3 atmosphere(vec3 ray,vec3 sun){
  float glow=pow(max(dot(ray,sun),0.),13.),disk=smoothstep(.9994,.99975,dot(ray,sun));sky+=glow*vec3(.16,.12,.05)+disk*vec3(.65,.55,.37);
  vec2 p=ray.xz/(max(.0,ray.y)+.14)*4.4+vec2(uTime*.004,0.);float f=fbm(p);
  float cloud=smoothstep(.45,.67,f)*smoothstep(.006,.14,ray.y);float edge=smoothstep(.53,.72,f);vec3 shade=mix(vec3(.65,.73,.80),vec3(.98,.97,.91),edge);
- vec3 daySky=mix(sky,shade,cloud*.93);vec3 nightSky=mix(vec3(.10,.17,.27),vec3(.028,.055,.12),smoothstep(0.,.8,ray.y));nightSky+=pow(max(dot(ray,sun),0.),28.)*vec3(.14,.17,.24)+disk*vec3(.66,.73,.86);
+ vec3 daySky=mix(sky,shade,cloud*.93);vec3 nightSky=mix(vec3(.038,.065,.108),vec3(.008,.017,.036),smoothstep(0.,.8,ray.y));nightSky+=pow(max(dot(ray,sun),0.),28.)*vec3(.14,.17,.24)+disk*vec3(.66,.73,.86);
  return mix(nightSky,daySky,uDay)+uDusk*vec3(.10,.025,-.01)*pow(1.-max(0.,ray.y),4.);
+}
+// Bounded ray-height intersection with multi-scale surface waves.
+float surface(vec2 p,float r){
+ return r*(.27*sin(dot(p,vec2(.16,.095))-uTime*.85)+.16*sin(dot(p,vec2(-.085,.28))+uTime*.72)+.075*sin(dot(p,vec2(.55,.39))-uTime*1.48)+.025*sin(dot(p,vec2(-.77,1.06))+uTime*1.91));
 }
 void main(){
  vec3 ray=normalize(uForward+uRight*vUV.x*uAspect*.57735+uUp*vUV.y*.57735),sun=uSun;
  if(ray.y>=0.){gl_FragColor=vec4(atmosphere(ray,sun),1.);return;}
- float dist=min(15000.,max(.25,uEye.y)/max(.0005,-ray.y));vec2 p=mod(uEye.xz+uOffset.xz+ray.xz*dist,4096.);
- float a=sin(p.x*.16+p.y*.095-uTime*.85),b=sin(p.y*.28-p.x*.085+uTime*.72),c=sin(p.x*.79+p.y*.45-uTime*1.8),d=sin(p.y*1.42-p.x*.49+uTime*1.42),e=sin(p.x*2.3-p.y*1.06+uTime*2.1);
- float fade=1.-smoothstep(100.,650.,dist),r=mix(.72,1.25,uRough)*mix(1.,.38,uCoast);
- vec2 rel=uEye.xz+ray.xz*dist-uPort.xz;vec2 dock=vec2(rel.x*.8504+rel.y*.5262,-rel.x*.5262+rel.y*.8504);float harbor=uCoast*(1.-smoothstep(1700.,4200.,length(rel)));
- vec3 n=normalize(vec3((.15*a+.055*b+fade*(.11*c+.025*e))*r,1.,(.11*b+.05*a+fade*(.1*d+.027*e))*r));
- vec3 view=-ray,ref=reflect(ray,n);float fres=.025+.975*pow(1.-max(dot(n,view),0.),4.5);
- float glint=pow(max(dot(ref,sun),0.),mix(100.,45.,uRough));
- float mottled=fbm(p*.09),rip=.5+.5*sin(p.x*.81+p.y*.54+c*1.8+d*.8);vec3 deep=mix(vec3(.022,.125,.20),vec3(.035,.27,.33),mottled*.9+rip*.08);
+ float flatDist=min(15000.,max(.25,uEye.y)/max(.0005,-ray.y)),dist=flatDist;
+ float r=mix(.78,1.5,uRough)*mix(1.,.28,uCoast),scale=1.-smoothstep(120.,420.,flatDist);
+ vec2 p=mod(uEye.xz+uOffset.xz+ray.xz*dist,4096.);
+ if(uQuality>.5){for(int j=0;j<3;j++){float y=surface(p,r)*scale;dist=mix(dist,clamp((uEye.y-y)/max(.003,-ray.y),flatDist*.70,flatDist*1.30),.72);p=mod(uEye.xz+uOffset.xz+ray.xz*dist,4096.);}}
+ float phase1=dot(p,vec2(.16,.095))-uTime*.85,phase2=dot(p,vec2(-.085,.28))+uTime*.72,phase3=dot(p,vec2(.55,.39))-uTime*1.48,phase4=dot(p,vec2(-.77,1.06))+uTime*1.91;
+ float a=sin(phase1),b=sin(phase2),c=sin(phase3),d=sin(phase4);
+ float fade=1.-smoothstep(80.,410.,dist);
+ vec2 grad=r*(.27*cos(phase1)*vec2(.16,.095)+.16*cos(phase2)*vec2(-.085,.28)+fade*(.075*cos(phase3)*vec2(.55,.39)+.025*cos(phase4)*vec2(-.77,1.06)));
+ float ripple=sin(dot(p,vec2(2.7,-1.75))+uTime*2.1+c*1.3);
+ grad+=fade*r*(.021*ripple*vec2(1.,-.8)+.032*sin(dot(p,vec2(1.44,2.1))-uTime*1.8)*vec2(.6,1.));
+ vec3 n=normalize(vec3(-grad.x*2.05,1.,-grad.y*2.05));
+ vec2 rel=uEye.xz+ray.xz*dist-uPort.xz;vec2 dock=vec2(rel.x*.8504+rel.y*.5262,-rel.x*.5262+rel.y*.8504);
+ float harbor=uCoast*(1.-smoothstep(1700.,4200.,length(rel)));
+ vec3 view=-ray,ref=reflect(ray,n);float fres=.026+.974*pow(1.-max(dot(n,view),0.),4.25);
+ float glint=pow(max(dot(ref,sun),0.),mix(88.,45.,uRough));
+ float mottled=fbm(p*.085),rip=.5+.5*sin(phase3+c*1.25+d*.62);
+ vec3 deep=mix(vec3(.018,.093,.163),vec3(.045,.24,.30),mottled*.77+rip*.12+(.5+a*.5)*.12);
  float bank=1.-smoothstep(22.,100.,min(abs(dock.x+14.),abs(dock.x-265.)));
- vec3 turquoise=mix(vec3(.023,.30,.32),vec3(.11,.43,.37),bank*.65+mottled*.18);
- deep=mix(deep,turquoise,harbor*.9+uCoast*.1);deep*=mix(vec3(.14,.26,.48),vec3(1.),uDay);
+ vec3 turquoise=mix(vec3(.020,.24,.245),vec3(.105,.42,.33),bank*.65+mottled*.26);
+ deep=mix(deep,turquoise,harbor*.94+uCoast*.06);deep*=mix(vec3(.12,.23,.42),vec3(1.),uDay);
  float cover=step(-150.,dock.x)*(1.-step(8.,dock.x))*max(step(-466.,dock.y)*(1.-step(-201.,dock.y)),step(179.,dock.y)*(1.-step(395.,dock.y)))*harbor;
  vec3 reflection=atmosphere(vec3(ref.x,max(0.,ref.y),ref.z),sun);
- vec3 color=mix(deep*(.80+.32*max(dot(n,sun),0.)),reflection,fres*.82)+glint*mix(vec3(.42,.56,.83),vec3(.95,.85,.64),uDay)*.78;color=mix(color,color*.38,cover*.85);
- float foam=smoothstep(.85,1.,a*.54+b*.29+c*.10+d*.07)*(.12+.27*uRough)*fade;foam*=smoothstep(.4,.69,mottled);
- color=mix(color,vec3(.83,.92,.92),foam);float fog=1.-exp(-dist*.00043);gl_FragColor=vec4(mix(color,mix(vec3(.06,.11,.19),vec3(.62,.75,.82),uDay),fog),1.);
+ vec3 color=mix(deep*(.73+.40*max(dot(n,sun),0.)),reflection,fres*.86)+glint*mix(vec3(.27,.38,.61),vec3(1.,.88,.65),uDay)*.94;color=mix(color,color*.35,cover*.86);
+ float crest=a*.48+b*.28+c*.18+d*.06;
+ float foam=smoothstep(.77,.97,crest)*smoothstep(.43,.71,fbm(p*.54+uTime*.08))*fade*(.20+.48*uRough)*(1.-.88*uCoast);
+ float flecks=smoothstep(.76,.92,noise(p*2.4))*foam;
+ color=mix(color,vec3(.82,.91,.89)*(.29+.71*uDay),foam*.68+flecks*.30);
+ float fog=1.-exp(-dist*.00031);gl_FragColor=vec4(mix(color,mix(vec3(.06,.11,.19),vec3(.62,.75,.82),uDay),fog),1.);
 }`);
-this.wbuf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,this.wbuf);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,0,1,-1,0,-1,1,0,-1,1,0,1,-1,0,1,1,0]),g.STATIC_DRAW);g.enable(g.DEPTH_TEST);g.clearColor(.53,.69,.79,1);let shared=new Map();this.objects=worldObjects().map(o=>{if(!shared.has(o.geo))shared.set(o.geo,this.mesh(o.geo));return {x:o.x,z:o.z,range:o.range,mesh:shared.get(o.geo)}});this.fleet=Object.fromEntries(["support","merchant","tug"].map(k=>[k,this.mesh(fleetShip(k))]));this.farFleet=this.mesh(fleetFar());this.cranes=Object.fromEntries(Object.keys(craneBases).map(id=>[id,this.mesh(idleCrane(id))]));this.ship=this.mesh(ship());this.bridge=this.mesh(bridgeInterior());this.crew=crewMeshes().map(b=>this.mesh(b));this.cargo=[container('#a7573e'),container('#557f7c'),pipes(),tree(),container('#b3a580')].map(b=>this.mesh(b));this.marker=this.mesh(new Geo().ring(0,.3,0,11,.32,'#51ffac'));this.pos=[[-4,-17],[4,-17],[-4,-7],[4,-7],[0,-24]];this.hook=this.mesh(new Geo().cyl(0,0,0,.22,.55,C.dark).ring(0,-.4,0,.23,.1,C.yellow))}
+this.wbuf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,this.wbuf);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,0,1,-1,0,-1,1,0,-1,1,0,1,-1,0,1,1,0]),g.STATIC_DRAW);g.enable(g.DEPTH_TEST);g.clearColor(.53,.69,.79,1);let shared=new Map();this.objects=worldObjects().map(o=>{if(!shared.has(o.geo))shared.set(o.geo,this.mesh(o.geo));return {x:o.x,z:o.z,range:o.range,mesh:shared.get(o.geo),low:o.low?this.mesh(o.low):null}});this.fleet=Object.fromEntries(["support","merchant","tug"].map(k=>[k,this.mesh(fleetShip(k))]));this.farFleet=this.mesh(fleetFar());this.cranes=Object.fromEntries(Object.keys(craneBases).map(id=>[id,this.mesh(idleCrane(id))]));this.ship=this.mesh(ship());this.bridge=this.mesh(bridgeInterior());this.crew=crewMeshes().map(b=>this.mesh(b));this.cargo=offshoreCargo().map(b=>this.mesh(b));this.marker=this.mesh(new Geo().ring(0,.3,0,11,.32,'#51ffac'));this.pos=cargoPositions;this.hook=this.mesh(new Geo().cyl(0,0,0,.22,.55,C.dark).ring(0,-.4,0,.23,.1,C.yellow))}
 program(v,f){let g=this.g,shader=(s,k)=>{let h=g.createShader(k);g.shaderSource(h,s);g.compileShader(h);if(!g.getShaderParameter(h,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(h));return h},p=g.createProgram();g.attachShader(p,shader(v,g.VERTEX_SHADER));g.attachShader(p,shader(f,g.FRAGMENT_SHADER));g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));return p}mesh(b){let g=this.g,buf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,buf);g.bufferData(g.ARRAY_BUFFER,new Float32Array(b.d),g.STATIC_DRAW);return{buf,count:b.d.length/9}}att(p,n,stride,off){let g=this.g,l=g.getAttribLocation(p,n);if(l>=0){g.enableVertexAttribArray(l);g.vertexAttribPointer(l,3,g.FLOAT,false,stride,off)}}uni(p,k,v){let g=this.g,l=g.getUniformLocation(p,k);if(v.length===16)g.uniformMatrix4fv(l,false,v);else g.uniform3fv(l,v)}draw(o,m=M.pose()){let g=this.g;g.bindBuffer(g.ARRAY_BUFFER,o.buf);this.att(this.p,'aP',36,0);this.att(this.p,'aN',36,12);this.att(this.p,'aC',36,24);m[12]-=this.ox||0;m[14]-=this.oz||0;this.uni(this.p,'uM',m);g.drawArrays(g.TRIANGLES,0,o.count)}
-frame(s,eye,look,t,anim,cam=0,nav=null){let g=this.g,c=this.c,d=Math.min(devicePixelRatio||1,c.clientWidth<750?1.15:1.5),w=Math.floor(c.clientWidth*d),h=Math.floor(c.clientHeight*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}g.viewport(0,0,w,h);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);this.ox=s.x;this.oz=s.z;let realEye=eye;eye=[eye[0]-s.x,eye[1],eye[2]-s.z];look=[look[0]-s.x,look[1],look[2]-s.z];let vp=M.mul(M.persp(w/Math.max(1,h)),M.look(eye,look));let forward=V.norm(V.sub(look,eye)),right=V.norm(V.cross([0,1,0],forward)),up=V.cross(forward,right);g.disable(g.DEPTH_TEST);g.depthMask(false);let lightingNow=lighting(s),uniformLight=p=>{this.uni(p,'uSun',lightingNow.sun);g.uniform1f(g.getUniformLocation(p,'uDay'),lightingNow.day);g.uniform1f(g.getUniformLocation(p,'uDusk'),lightingNow.dusk)};g.useProgram(this.w);uniformLight(this.w);this.uni(this.w,'uPort',[Offshore.ports.port.x-s.x,0,Offshore.ports.port.z-s.z]);g.bindBuffer(g.ARRAY_BUFFER,this.wbuf);this.att(this.w,'aP',0,0);this.uni(this.w,'uEye',eye);this.uni(this.w,'uForward',forward);this.uni(this.w,'uRight',right);this.uni(this.w,'uUp',up);this.uni(this.w,'uOffset',[s.x%4096,0,s.z%4096]);g.uniform1f(g.getUniformLocation(this.w,'uTime'),t%10000);g.uniform1f(g.getUniformLocation(this.w,'uAspect'),w/Math.max(1,h));g.uniform1f(g.getUniformLocation(this.w,'uCoast'),Offshore.localMap(s.x,s.z)?1:0);g.uniform1f(g.getUniformLocation(this.w,'uRough'),s.rough?1:0);g.drawArrays(g.TRIANGLES,0,6);g.depthMask(true);g.enable(g.DEPTH_TEST);g.useProgram(this.p);uniformLight(this.p);this.uni(this.p,'uVP',vp);this.uni(this.p,'uEye',eye);const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range||12000))this.draw(o.mesh,M.pose(o.x,0,o.z));for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))this.draw(this.cranes[id],M.pose(b[0],0,b[2]));for(let t of Offshore.nearbyTraffic(s,12000))this.draw(near(t.x,t.z,1200)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,M.pose(t.x,0,t.z,t.h));let target=Offshore.target(s),heave=Math.sin(t*1.3)*(s.rough?.29:.13),local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y+heave,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z];let mark=Offshore.workMarker(s);if(mark&&Offshore.dist(s,mark)<2600)this.draw(this.marker,M.pose(mark.x,0,mark.z));let wake=wakeGeo(s,t);if(wake){let obj=this.mesh(wake);this.draw(obj,M.pose(s.x,.12,s.z));g.deleteBuffer(obj.buf)}this.draw((cam===1||cam===6)?this.bridge:this.ship,M.pose(s.x,heave,s.z,s.h));if(cam===1||cam===6){let instruments=this.mesh(bridgeInstruments(s,t,cam===6));this.draw(instruments,M.pose(s.x,0,s.z,s.h));g.deleteBuffer(instruments.buf)}if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(t))this.draw(this.crew[walkFrame(ph)],M.pose(...local(x,3.32,z),s.h+a));let life=this.mesh(wildlifeGeo(s,t));this.draw(life,M.pose(s.x,0,s.z));g.deleteBuffer(life.buf);for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)this.draw(this.cargo[i],M.pose(...local(x,3.28,z),s.h));else {let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))this.draw(this.cargo[i],M.pose(...p))}}if(anim){let lift=lifting(s,anim,t,local,this.pos);this.draw(this.cargo[anim.i],M.pose(...lift.pos,lift.heading));let obj=this.mesh(shiftGeo(lift.geo,s.x,s.z));this.draw(obj,M.pose(s.x,0,s.z));g.deleteBuffer(obj.buf)}let ropes=mooringGeo(s,t,local);if(ropes){let obj=this.mesh(shiftGeo(ropes,s.x,s.z));this.draw(obj,M.pose(s.x,0,s.z));g.deleteBuffer(obj.buf)}if(s.hose){let [from,end]=hosePoints(s,local),geo=new Geo(),prev=from;for(let i=1;i<=10;i++){let p=i/10,pt=from.map((v,j)=>v+(end[j]-v)*p);pt[1]-=Math.sin(p*Math.PI)*2;geo.beam(prev,pt,.18,C.black,5);prev=pt}let obj=this.mesh(shiftGeo(geo,s.x,s.z));this.draw(obj,M.pose(s.x,0,s.z));g.deleteBuffer(obj.buf)}}
+frame(s,eye,look,t,anim,cam=0,nav=null){let g=this.g,c=this.c,quality=graphicsConfig(this.quality,c.clientWidth),d=Math.min(devicePixelRatio||1,quality.pixel),w=Math.floor(c.clientWidth*d),h=Math.floor(c.clientHeight*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}g.viewport(0,0,w,h);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);this.ox=s.x;this.oz=s.z;let realEye=eye;eye=[eye[0]-s.x,eye[1],eye[2]-s.z];look=[look[0]-s.x,look[1],look[2]-s.z];let vp=M.mul(M.persp(w/Math.max(1,h)),M.look(eye,look));let forward=V.norm(V.sub(look,eye)),right=V.norm(V.cross([0,1,0],forward)),up=V.cross(forward,right);g.disable(g.DEPTH_TEST);g.depthMask(false);let lightingNow=lighting(s),uniformLight=p=>{this.uni(p,'uSun',lightingNow.sun);g.uniform1f(g.getUniformLocation(p,'uDay'),lightingNow.day);g.uniform1f(g.getUniformLocation(p,'uDusk'),lightingNow.dusk);g.uniform1f(g.getUniformLocation(p,'uQuality'),quality.detail)};g.useProgram(this.w);uniformLight(this.w);this.uni(this.w,'uPort',[Offshore.ports.port.x-s.x,0,Offshore.ports.port.z-s.z]);g.bindBuffer(g.ARRAY_BUFFER,this.wbuf);this.att(this.w,'aP',0,0);this.uni(this.w,'uEye',eye);this.uni(this.w,'uForward',forward);this.uni(this.w,'uRight',right);this.uni(this.w,'uUp',up);this.uni(this.w,'uOffset',[s.x%4096,0,s.z%4096]);g.uniform1f(g.getUniformLocation(this.w,'uTime'),t%10000);g.uniform1f(g.getUniformLocation(this.w,'uAspect'),w/Math.max(1,h));g.uniform1f(g.getUniformLocation(this.w,'uCoast'),Offshore.localMap(s.x,s.z)?1:0);g.uniform1f(g.getUniformLocation(this.w,'uRough'),s.rough?1:0);g.drawArrays(g.TRIANGLES,0,6);g.depthMask(true);g.enable(g.DEPTH_TEST);g.useProgram(this.p);uniformLight(this.p);this.uni(this.p,'uVP',vp);this.uni(this.p,'uEye',eye);this.uni(this.p,'uShip',[Math.cos(s.h),Math.sin(s.h),0]);let aboard=s.cargo.map((v,i)=>v===1&&anim?.i!==i?1:0);this.uni(this.p,'uCargoA',aboard.slice(0,3));this.uni(this.p,'uCargoB',[aboard[3],aboard[4],0]);const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range||12000))this.draw(o.low&&eye[1]>110?o.low:o.mesh,M.pose(o.x,0,o.z));for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))this.draw(this.cranes[id],M.pose(b[0],0,b[2]));for(let t of Offshore.nearbyTraffic(s,12000))this.draw(near(t.x,t.z,1200)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,M.pose(t.x,0,t.z,t.h));let target=Offshore.target(s),heave=Math.sin(t*1.3)*(s.rough?.29:.13),local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y+heave,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z];let mark=Offshore.workMarker(s);if(mark&&Offshore.dist(s,mark)<2600)this.draw(this.marker,M.pose(mark.x,0,mark.z));let wake=wakeGeo(s,t);if(wake){let obj=this.mesh(wake);this.draw(obj,M.pose(s.x,.12,s.z));g.deleteBuffer(obj.buf)}this.draw((cam===1||cam===6)?this.bridge:this.ship,M.pose(s.x,heave,s.z,s.h));let lashKey=s.cargo.join('')+':'+(anim?.i??-1);if(this.lashKey!==lashKey){if(this.lashMesh)g.deleteBuffer(this.lashMesh.buf);this.lashMesh=this.mesh(cargoLashings(s,anim?.i));this.lashKey=lashKey}this.draw(this.lashMesh,M.pose(s.x,heave,s.z,s.h));if(cam===1||cam===6){let instruments=this.mesh(bridgeInstruments(s,t,cam===6));this.draw(instruments,M.pose(s.x,0,s.z,s.h));g.deleteBuffer(instruments.buf)}if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(t))this.draw(this.crew[walkFrame(ph)],M.pose(...local(x,3.32,z),s.h+a));let life=this.mesh(wildlifeGeo(s,t));this.draw(life,M.pose(s.x,0,s.z));g.deleteBuffer(life.buf);for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)this.draw(this.cargo[i],M.pose(...local(x,3.28,z),s.h));else {let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))this.draw(this.cargo[i],M.pose(...p))}}if(anim){let lift=lifting(s,anim,t,local,this.pos);this.draw(this.cargo[anim.i],M.pose(...lift.pos,lift.heading));let obj=this.mesh(shiftGeo(lift.geo,s.x,s.z));this.draw(obj,M.pose(s.x,0,s.z));g.deleteBuffer(obj.buf)}let ropes=mooringGeo(s,t,local);if(ropes){let obj=this.mesh(shiftGeo(ropes,s.x,s.z));this.draw(obj,M.pose(s.x,0,s.z));g.deleteBuffer(obj.buf)}if(s.hose){let [from,end]=hosePoints(s,local),geo=new Geo(),prev=from;for(let i=1;i<=10;i++){let p=i/10,pt=from.map((v,j)=>v+(end[j]-v)*p);pt[1]-=Math.sin(p*Math.PI)*2;geo.beam(prev,pt,.18,C.black,5);prev=pt}let obj=this.mesh(shiftGeo(geo,s.x,s.z));this.draw(obj,M.pose(s.x,0,s.z));g.deleteBuffer(obj.buf)}}
 }
 
 // Software 3D rasterization fallback: perspective projection, view frustum clipping,
@@ -495,28 +637,28 @@ frame(s,eye,look,t,anim,cam=0,nav=null){let g=this.g,c=this.c,d=Math.min(deviceP
 function softOcean(renderer,g,W,H,eye,forward,right,up,time,s){
  if(typeof document.createElement!=='function')return;
  try{
- let c=renderer.ocean||(renderer.ocean=document.createElement('canvas')),w=Math.min(360,W),h=Math.max(1,Math.min(300,Math.round(w*H/W)));
+ let c=renderer.ocean||(renderer.ocean=document.createElement('canvas')),w=Math.min(graphicsConfig(renderer.quality,W).ocean,W),h=Math.max(1,Math.min(380,Math.round(w*H/W)));
  if(c.width!==w||c.height!==h){c.width=w;c.height=h;renderer.oceanPixels=null}
  let q=c.getContext('2d');if(!q||!q.createImageData)return;let img=renderer.oceanPixels||(renderer.oceanPixels=q.createImageData(w,h)),data=img.data,light=lighting(s),sun=light.sun,coast=Offshore.localMap(s.x,s.z)?1:0;
- let clamp=(a)=>Math.max(0,Math.min(1,a));
+ let clamp=(a)=>Math.max(0,Math.min(1,a)),detail=graphicsConfig(renderer.quality,W).detail;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   let u=(2*(x+.5)/w-1)*W/H*.57735,v=(1-2*(y+.5)/h)*.57735,rx=forward[0]+right[0]*u+up[0]*v,ry=forward[1]+right[1]*u+up[1]*v,rz=forward[2]+right[2]*u+up[2]*v,len=Math.hypot(rx,ry,rz);rx/=len;ry/=len;rz/=len;let r,b,gg;
   if(ry>=0){let k=clamp(ry*1.7),cloudX=rx/(ry+.14)*4.5+time*.015,cloudZ=rz/(ry+.14)*4.5,value=Math.sin(cloudX*.8+Math.sin(cloudZ*1.7))*.54+Math.sin(cloudZ*2.3+cloudX)*.25+Math.sin(cloudZ*6.1-cloudX*3.7)*.12;let cloud=clamp((value-.18)*2.1)*clamp(ry*9);let sd=Math.pow(Math.max(0,rx*sun[0]+ry*sun[1]+rz*sun[2]),16);r=(174-106*k)*(1-cloud)+229*cloud+sd*35;gg=(200-65*k)*(1-cloud)+234*cloud+sd*24;b=(216-23*k)*(1-cloud)+237*cloud;}
-  else{let d=Math.min(15000,Math.max(.25,eye[1])/-ry),px=(eye[0]%4096+rx*d),pz=(eye[2]%4096+rz*d),a=Math.sin(px*.16+pz*.095-time*.85),bb=Math.sin(pz*.28-px*.085+time*.72),fade=clamp(1-d/620),cc=Math.sin(px*.79+pz*.45-time*1.8),dd=Math.sin(pz*1.42-px*.49+time*1.42),nx=(.13*a+fade*.11*cc)*(1-coast*.68),nz=(.11*bb+fade*.1*dd)*(1-coast*.68),inv=1/Math.hypot(nx,1,nz);nx*=inv;nz*=inv;let cos=Math.max(0,-rx*nx-ry*inv-rz*nz),fres=.025+.8*(1-cos)**4.2,refx=rx+2*cos*nx,refy=ry+2*cos*inv,refz=rz+2*cos*nz,glint=180*Math.max(0,refx*sun[0]+refy*sun[1]+refz*sun[2])**46,m=.5+.5*Math.sin(px*.095+pz*.06+cc*.35),fog=1-Math.exp(-d*.00043),foam=clamp((a*.6+bb*.25+cc*.15-.86)*4)*fade*(s.rough?.35:.15);r=((7+8*m+8*coast)*(1-fres)+151*fres+glint)*(1-foam)+205*foam;gg=((38+24*m+30*coast)*(1-fres)+184*fres+glint*.89)*(1-foam)+224*foam;b=((61+22*m+8*coast)*(1-fres)+202*fres+glint*.63)*(1-foam)+228*foam;r=r*(1-fog)+159*fog;gg=gg*(1-fog)+191*fog;b=b*(1-fog)+209*fog;}
-  let k=(y*w+x)*4;let d=light.day;data[k]=r*(.14+.86*d)+light.dusk*15;data[k+1]=gg*(.24+.76*d);data[k+2]=b*(.42+.58*d);data[k+3]=255;
+  else{let d=Math.min(15000,Math.max(.25,eye[1])/-ry),px=(eye[0]%4096+rx*d),pz=(eye[2]%4096+rz*d);if(d<270&&detail>0){let wave=(.27*Math.sin(px*.16+pz*.095-time*.85)+.16*Math.sin(pz*.28-px*.085+time*.72)+.075*Math.sin(px*.55+pz*.39-time*1.48))*(s.rough?1.5:.78)*(coast?.28:1);d=Math.max(d*.70,Math.min(d*1.30,(eye[1]-wave*(1-d/270))/-ry));px=eye[0]%4096+rx*d;pz=eye[2]%4096+rz*d}let a=Math.sin(px*.16+pz*.095-time*.85),bb=Math.sin(pz*.28-px*.085+time*.72),fade=clamp(1-d/620),cc=Math.sin(px*.79+pz*.45-time*1.8),dd=Math.sin(pz*1.42-px*.49+time*1.42),nx=(.13*a+fade*.11*cc)*(1-coast*.68),nz=(.11*bb+fade*.1*dd)*(1-coast*.68),inv=1/Math.hypot(nx,1,nz);nx*=inv;nz*=inv;let cos=Math.max(0,-rx*nx-ry*inv-rz*nz),fres=.025+.8*(1-cos)**4.2,refx=rx+2*cos*nx,refy=ry+2*cos*inv,refz=rz+2*cos*nz,glint=180*Math.max(0,refx*sun[0]+refy*sun[1]+refz*sun[2])**46,m=.5+.5*Math.sin(px*.095+pz*.06+cc*.35),fog=1-Math.exp(-d*.00043),foam=clamp((a*.6+bb*.25+cc*.15-.86)*4)*fade*(s.rough?.35:.15);r=((7+8*m+8*coast)*(1-fres)+151*fres+glint)*(1-foam)+205*foam;gg=((38+24*m+30*coast)*(1-fres)+184*fres+glint*.89)*(1-foam)+224*foam;b=((61+22*m+8*coast)*(1-fres)+202*fres+glint*.63)*(1-foam)+228*foam;r=r*(1-fog)+159*fog;gg=gg*(1-fog)+191*fog;b=b*(1-fog)+209*fog;}
+  let k=(y*w+x)*4;let d=light.day;let skyNight=ry>=0?.48:1;data[k]=r*(.14*skyNight+(1-.14*skyNight)*d)+light.dusk*15;data[k+1]=gg*(.24*skyNight+(1-.24*skyNight)*d);data[k+2]=b*(.42*skyNight+(1-.42*skyNight)*d);data[k+3]=255;
  }q.putImageData(img,0,0);g.imageSmoothingEnabled=true;g.drawImage(c,0,0,W,H);
  }catch(e){/* Retain gradient fallback on limited devices. */}
 }
 class SoftRender{
-constructor(c){this.c=c;this.ctx=c.getContext('2d');if(!this.ctx)throw Error('Canvas indisponível');this.objects=worldObjects();this.fleet=Object.fromEntries(["support","merchant","tug"].map(k=>[k,fleetShip(k)]));this.farFleet=fleetFar();this.cranes=Object.fromEntries(Object.keys(craneBases).map(id=>[id,idleCrane(id)]));this.ship=ship();this.bridge=bridgeInterior();this.crew=crewMeshes();this.cargo=[container('#a7573e'),container('#557f7c'),pipes(),tree(),container('#b3a580')];this.pos=[[-4,-17],[4,-17],[-4,-7],[4,-7],[0,-24]];this.marker=new Geo().ring(0,.25,0,11,.32,'#51ffac');this.hook=new Geo().cyl(0,0,0,.25,.6,C.dark);this.last=0;this.wave=[];for(let i=0;i<520;i++)this.wave.push([Math.sin(i*12.31)*.5+.5,Math.cos(i*3.71)*.5+.5,3+(i%9)]);}
-frame(s,eye,look,time,anim,cam=0,nav=null){if(time-this.last<1/24)return;this.last=time;let c=this.c,g=this.ctx,W=Math.round(c.clientWidth),H=Math.round(c.clientHeight);if(!W||!H)return;if(c.width!==W||c.height!==H){c.width=W;c.height=H}let forward=V.norm(V.sub(look,eye)),right=V.norm(V.cross([0,1,0],forward)),up=V.cross(forward,right),f=H/(2*Math.tan(Math.PI/6)),horizon=H*.5+f*forward[1]/Math.max(.1,Math.sqrt(1-forward[1]*forward[1]));let sky=g.createLinearGradient(0,0,0,Math.max(1,H*.75));sky.addColorStop(0,'#4a8dc0');sky.addColorStop(.8,'#bfd8df');sky.addColorStop(1,'#d6e3e3');g.fillStyle=sky;g.fillRect(0,0,W,H);let hy=Math.max(0,Math.min(H,horizon)),sea=g.createLinearGradient(0,hy,0,Math.max(hy+1,H));sea.addColorStop(0,'#7b9fae');sea.addColorStop(.3,'#275d71');sea.addColorStop(1,'#10394d');g.fillStyle=sea;g.fillRect(0,hy,W,H-hy);softOcean(this,g,W,H,eye,forward,right,up,time,s);
+constructor(c){this.c=c;this.ctx=c.getContext('2d');if(!this.ctx)throw Error('Canvas indisponível');this.objects=worldObjects();this.fleet=Object.fromEntries(["support","merchant","tug"].map(k=>[k,fleetShip(k)]));this.farFleet=fleetFar();this.cranes=Object.fromEntries(Object.keys(craneBases).map(id=>[id,idleCrane(id)]));this.ship=ship();this.bridge=bridgeInterior();this.crew=crewMeshes();this.cargo=offshoreCargo();this.pos=cargoPositions;this.marker=new Geo().ring(0,.25,0,11,.32,'#51ffac');this.hook=new Geo().cyl(0,0,0,.25,.6,C.dark);this.last=0;this.wave=[];for(let i=0;i<520;i++)this.wave.push([Math.sin(i*12.31)*.5+.5,Math.cos(i*3.71)*.5+.5,3+(i%9)]);}
+frame(s,eye,look,time,anim,cam=0,nav=null){if(time-this.last<1/graphicsConfig(this.quality,this.c.clientWidth).fps)return;this.last=time;let c=this.c,g=this.ctx,W=Math.round(c.clientWidth),H=Math.round(c.clientHeight);if(!W||!H)return;if(c.width!==W||c.height!==H){c.width=W;c.height=H}let forward=V.norm(V.sub(look,eye)),right=V.norm(V.cross([0,1,0],forward)),up=V.cross(forward,right),f=H/(2*Math.tan(Math.PI/6)),horizon=H*.5+f*forward[1]/Math.max(.1,Math.sqrt(1-forward[1]*forward[1]));let sky=g.createLinearGradient(0,0,0,Math.max(1,H*.75));sky.addColorStop(0,'#4a8dc0');sky.addColorStop(.8,'#bfd8df');sky.addColorStop(1,'#d6e3e3');g.fillStyle=sky;g.fillRect(0,0,W,H);let hy=Math.max(0,Math.min(H,horizon)),sea=g.createLinearGradient(0,hy,0,Math.max(hy+1,H));sea.addColorStop(0,'#7b9fae');sea.addColorStop(.3,'#275d71');sea.addColorStop(1,'#10394d');g.fillStyle=sea;g.fillRect(0,hy,W,H-hy);softOcean(this,g,W,H,eye,forward,right,up,time,s);
 function view(x,y,z){let a=x-eye[0],b=y-eye[1],d=z-eye[2];return[a*right[0]+b*right[1]+d*right[2],a*up[0]+b*up[1]+d*up[2],a*forward[0]+b*forward[1]+d*forward[2]]}
 function screen(p){return[W/2+p[0]*f/p[2],H/2-p[1]*f/p[2]]}
 g.lineWidth=.45;for(let i=0;i<(Offshore.localMap(s.x,s.z)?0:this.wave.length);i+=5){let [a,b,l]=this.wave[i],xx=((a*700-eye[0]+350)%700+700)%700+eye[0]-350,zz=((b*700-eye[2]+350)%700+700)%700+eye[2]-350,p=view(xx,0,zz),q=view(xx+l,0,zz+Math.sin(time+i)*2);if(p[2]<1||q[2]<1)continue;let A=screen(p),B=screen(q);g.strokeStyle=i%7===0?'#e5f4e85b':i%3===0?'#123e5470':'#9dc6d145';g.beginPath();g.moveTo(...A);g.lineTo(...B);g.stroke()}
-let faces=[],illum=lighting(s);function mesh(geo,x=0,y=0,z=0,ang=0){let co=Math.cos(ang),si=Math.sin(ang),d=geo.d;for(let i=0;i<d.length;i+=27){if(d[i+1]+y<0&&d[i+10]+y<0&&d[i+19]+y<0)continue;let p=[],distance=0;for(let j=0;j<3;j++){let k=i+j*9,xx=d[k]*co+d[k+2]*si+x,zz=-d[k]*si+d[k+2]*co+z;p.push(view(xx,d[k+1]+y,zz));distance+=p[j][2]/3}if(distance<.2||p.every(q=>q[2]<.4))continue;
+let faces=[],illum=lighting(s),deckBase=(cam===1||cam===6)?this.bridge:this.ship;function mesh(geo,x=0,y=0,z=0,ang=0){let co=Math.cos(ang),si=Math.sin(ang),d=geo.d;for(let i=0;i<d.length;i+=27){if(d[i+1]+y<0&&d[i+10]+y<0&&d[i+19]+y<0)continue;let p=[],distance=0,cx=0,cy=0,cz=0;for(let j=0;j<3;j++){let k=i+j*9,xx=d[k]*co+d[k+2]*si+x,zz=-d[k]*si+d[k+2]*co+z,yy=d[k+1]+y;p.push(view(xx,yy,zz));distance+=p[j][2]/3;cx+=xx/3;cy+=yy/3;cz+=zz/3}if(distance<.2||p.every(q=>q[2]<.4))continue;
 let nx=d[i+3]*co+d[i+5]*si,nz=-d[i+3]*si+d[i+5]*co,ny=d[i+4];let light=.60+Math.max(0,nx*illum.sun[0]+ny*illum.sun[1]+nz*illum.sun[2])*.57;
-let clip=[];for(let j=0;j<p.length;j++){let a=p[j],b=p[(j+1)%p.length],A=a[2]>=.4,B=b[2]>=.4;if(A)clip.push(a);if(A!==B){let t=(.4-a[2])/(b[2]-a[2]);clip.push(a.map((v,k)=>v+(b[k]-v)*t))}}if(clip.length<3)continue;let points=clip.map(screen);if(points.every(q=>q[0]<-10)||points.every(q=>q[0]>W+10)||points.every(q=>q[1]<-10)||points.every(q=>q[1]>H+10))continue;let ar=0;for(let j=0;j<points.length;j++){let a=points[j],b=points[(j+1)%points.length];ar+=a[0]*b[1]-b[0]*a[1]}if(Math.abs(ar)<.12)continue;let fog=1-Math.exp(-Math.max(0,distance)*.00075),emissive=d[i+7]>.85&&d[i+6]<.48&&d[i+8]>.45||d[i+6]>.97&&d[i+7]>.64&&d[i+8]<.71,color=[0,1,2].map((k)=>Math.round(Math.min(1,(emissive?Math.max(.68,d[i+6+k]*light)*d[i+6+k]:d[i+6+k]*light*illum.ambient[k])*(1-fog)+[.57,.68,.74][k]*illum.ambient[k]*fog)*255));faces.push({points,distance,fill:'rgb('+color.join(',')+')'})}}
-let h=Math.sin(time*1.3)*(s.rough?.29:.13),local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y+h,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z];const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range===2800?1600:o.range||12000))mesh(o.low&&eye[1]>110?o.low:o.geo,o.x,0,o.z);for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))mesh(this.cranes[id],b[0],0,b[2]);for(let t of Offshore.nearbyTraffic(s,12000))mesh(near(t.x,t.z,550)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,t.x,0,t.z,t.h);let t=Offshore.target(s);let mark=Offshore.workMarker(s);if(mark&&Offshore.dist(s,mark)<2600)mesh(this.marker,mark.x,0,mark.z);let wake=wakeGeo(s,time);if(wake)mesh(wake,s.x,.12,s.z);mesh((cam===1||cam===6)?this.bridge:this.ship,s.x,h,s.z,s.h);if(cam===1||cam===6)mesh(bridgeInstruments(s,time,cam===6),s.x,0,s.z,s.h);if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(time))mesh(this.crew[walkFrame(ph)],...local(x,3.32,z),s.h+a);mesh(wildlifeGeo(s,time),s.x,0,s.z);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)mesh(this.cargo[i],...local(x,3.28,z),s.h);else{let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))mesh(this.cargo[i],...p)}}if(anim){let lift=lifting(s,anim,time,local,this.pos);mesh(this.cargo[anim.i],...lift.pos,lift.heading);mesh(lift.geo,0,0,0)}faces.sort((a,b)=>b.distance-a.distance);for(let a of faces){g.fillStyle=a.fill;g.strokeStyle=a.fill;g.beginPath();g.moveTo(...a.points[0]);for(let j=1;j<a.points.length;j++)g.lineTo(...a.points[j]);g.closePath();g.fill()}
+let clip=[];for(let j=0;j<p.length;j++){let a=p[j],b=p[(j+1)%p.length],A=a[2]>=.4,B=b[2]>=.4;if(A)clip.push(a);if(A!==B){let t=(.4-a[2])/(b[2]-a[2]);clip.push(a.map((v,k)=>v+(b[k]-v)*t))}}if(clip.length<3)continue;let points=clip.map(screen);if(points.every(q=>q[0]<-10)||points.every(q=>q[0]>W+10)||points.every(q=>q[1]<-10)||points.every(q=>q[1]>H+10))continue;let ar=0;for(let j=0;j<points.length;j++){let a=points[j],b=points[(j+1)%points.length];ar+=a[0]*b[1]-b[0]*a[1]}if(Math.abs(ar)<.12)continue;let fog=1-Math.exp(-Math.max(0,distance)*.00028),emissive=(d[i+7]>.85&&d[i+6]<.48&&d[i+8]>.45)||(d[i+6]>.97&&d[i+7]>.85&&d[i+8]>.70),flood=illum.day<.98?deckIllumination(s,cx,cy,cz,illum.day):0,color=[0,1,2].map(k=>Math.round(Math.min(1,(emissive?Math.max(.72,light)*d[i+6+k]:d[i+6+k]*(light*illum.ambient[k]+flood*[1.03,.92,.74][k]))*(1-fog)+[.57,.68,.74][k]*illum.ambient[k]*fog)*255));let sortDepth=distance;if(geo===deckBase&&Math.abs(ny)>.9&&Math.abs(d[i])<8.0&&d[i+2]<8.8&&d[i+2]>-29){if(Math.abs(d[i+1]-3)<.015)sortDepth+=20;else if(d[i+1]>3.27&&d[i+1]<3.32)sortDepth-=1.25}faces.push({points,distance:sortDepth,fill:'rgb('+color.join(',')+')'})}}
+let h=Math.sin(time*1.3)*(s.rough?.29:.13),local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y+h,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z];const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range===2800?1600:o.range||12000))mesh(o.low&&eye[1]>110?o.low:o.geo,o.x,0,o.z);for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))mesh(this.cranes[id],b[0],0,b[2]);for(let t of Offshore.nearbyTraffic(s,12000))mesh(near(t.x,t.z,550)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,t.x,0,t.z,t.h);let t=Offshore.target(s);let mark=Offshore.workMarker(s);if(mark&&Offshore.dist(s,mark)<2600)mesh(this.marker,mark.x,0,mark.z);let wake=wakeGeo(s,time);if(wake)mesh(wake,s.x,.12,s.z);mesh((cam===1||cam===6)?this.bridge:this.ship,s.x,h,s.z,s.h);let lashKey=s.cargo.join('')+':'+(anim?.i??-1);if(this.lashKey!==lashKey){this.lashGeo=cargoLashings(s,anim?.i);this.lashKey=lashKey}mesh(this.lashGeo,s.x,h,s.z,s.h);if(cam===1||cam===6)mesh(bridgeInstruments(s,time,cam===6),s.x,0,s.z,s.h);if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(time))mesh(this.crew[walkFrame(ph)],...local(x,3.32,z),s.h+a);mesh(wildlifeGeo(s,time),s.x,0,s.z);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)mesh(this.cargo[i],...local(x,3.28,z),s.h);else{let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))mesh(this.cargo[i],...p)}}if(anim){let lift=lifting(s,anim,time,local,this.pos);mesh(this.cargo[anim.i],...lift.pos,lift.heading);mesh(lift.geo,0,0,0)}faces.sort((a,b)=>b.distance-a.distance);for(let a of faces){g.fillStyle=a.fill;g.strokeStyle=a.fill;g.beginPath();g.moveTo(...a.points[0]);for(let j=1;j<a.points.length;j++)g.lineTo(...a.points[j]);g.closePath();g.fill()}
 if(s.hose){let [a,b]=hosePoints(s,local),p=view(...a),q=view(...b);if(p[2]>.4&&q[2]>.4){let A=screen(p),B=screen(q);g.strokeStyle='#23323b';g.lineWidth=3;g.beginPath();g.moveTo(...A);g.quadraticCurveTo((A[0]+B[0])/2,(A[1]+B[1])/2+8,...B);g.stroke()}}}
 }
 
