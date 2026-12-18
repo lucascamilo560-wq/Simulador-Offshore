@@ -261,3 +261,51 @@ console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à 
  assert.equal(run('s.voyage.handled'),1);
  console.log('PASS — lancha, bag, cancelamento, retomada, treino em Macaé e viagem clássica isolada');
 }
+
+{
+ const run=code=>vm.runInContext(code,c);
+ const classes={};
+ doc.body.classList.toggle=(name,value)=>classes[name]=value;
+ for(const [width,height] of [[360,800],[800,360],[915,412],[640,320]]){
+  nodes.scene.clientWidth=width;nodes.scene.clientHeight=height;
+  for(const cam of [0,1,6,0]){
+   run('switchCamera('+cam+')');
+   assert.equal(classes['bridge-helm'],true);
+   for(const id of ['bridgeSwitch','wingBE','wingBB','fovToggle'])assert.equal(nodes[id].hidden,cam===0);
+   assert.equal(run('viewHalfTan'),Math.tan(run(cam===0?'60':'helmFov')*Math.PI/360));
+  }
+ }
+ run('held={jx:.5,bb:true};manetePointer=4;pointer={};releaseTouches()');
+ assert.ok(run('!held.jx&&!held.bb&&manetePointer===null&&pointer===null'));
+ assert.ok(classes['bag-work']);
+ const {deckCranePose,deckCrane,S,LIFT_DURATION}=run('({deckCranePose,deckCrane,S,LIFT_DURATION})');
+ for(const [index,i] of [[1,0],[1,1],[2,0]]){
+  const ship=S.newVoyage({});ship.voyage.index=index;ship.voyage.handled=i;
+  const a={...S.pendingLift(ship).anim,start:0};
+  const pose=f=>deckCranePose(a,f*LIFT_DURATION);
+  for(let j=0;j<=100;j++){
+   const {tip,hook,bag,attached}=pose(j/100);
+   assert.ok(tip[0]>0&&Math.abs(Math.hypot(tip[0]-deckCrane.x,tip[2]-deckCrane.z)-deckCrane.radius)<1e-6);
+   if(attached)assert.ok(Math.hypot(hook[0]-bag[0],hook[2]-bag[2])<1e-6&&hook[1]>bag[1]);
+  }
+  assert.ok(pose(a.load?.25:.88).bag[0]>10);
+  assert.equal(pose(a.load?.88:.25).bag[0],S.bagLanding.x);
+ }
+ console.log('PASS — câmeras externa e passadiço, troca de orientação, dois recebimentos e retirada pelo guindaste BE');
+ const {wakeField,macaeInfill}=run('({wakeField,macaeInfill})');
+ const ship={...S.fresh(),x:22000,z:6700,h:0,throttle:93};
+ for(let i=0;i<185;i++)S.step(ship,.2,{jx:i>143?.56:0});
+ assert.ok(ship.wakeTrail.length>32&&Math.abs(ship.h-ship.wakeTrail[0].h)>.5);
+ assert.ok(ship.wakeTrail.some(q=>q.jets.every(j=>j?.p>.9)));
+ ship.u=ship.throttle=0;
+ const field=wakeField({},ship);
+ assert.ok(field.some(a=>a>100));
+ ship.h+=Math.PI/2;
+ assert.deepEqual(wakeField({},ship),field);
+ ship.navSeconds+=49;
+ assert.ok(wakeField({},ship).every(a=>a===0));
+ const infill=macaeInfill(S.macae);
+ assert.ok(infill.some(b=>b.type==='house')&&infill.some(b=>b.type==='apartments'));
+ assert.ok(infill.every(b=>b.p.every(([x,z])=>S.signedPolygon(x,z,S.macae.land.p)>5)));
+ console.log('PASS — esteira persiste na água e se dissipa, edificações cenográficas em terra');
+}

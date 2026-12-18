@@ -208,8 +208,8 @@ function itinerary(v){
  const u=v.unit,id=missionIds[u],area=anchorage[v.zone].name;
  const steps=[
  [1,'Troca de turma','Aguarde a lancha no F11 do Açu. Acompanhe a troca junto ao costado.','Receber lancha','crew','interno'],
- [1,'Rancho e manutenção','Guindaste de bordo · receba os dois bags da lancha.','Içar bag','stores','interno'],
- [1,'Retirada de lixo','Desça o bag de resíduos para a lancha.','Descer bag','waste','interno'],
+ [1,'Rancho e manutenção','Use o guindaste de boreste do Deck 01 para receber os dois bags da lancha.','Içar bag','stores','interno'],
+ [1,'Retirada de lixo','Use o mesmo guindaste a boreste para baixar o bag de resíduos à lancha.','Descer bag','waste','interno'],
  [2,'Suspender do F11','Recolha o ferro. Siga pela carta para o T2.','Suspender','weigh','interno'],
  [2,'Atracação no Açu','Manobre até o berço, proa '+dockDegrees+'°.','Amarrar','dock','port'],
  [2,'Backload anterior','Retire os volumes da viagem anterior.','Descarregar','landOld','port'],
@@ -272,6 +272,12 @@ function setAnchor(s,a){
  if(a==='fundeado'){stop(s);s.u=s.w=s.yaw=s.groundVX=s.groundVZ=0;if(s.voyage)return moveOn(s)}
  return {ok:true,msg:'Ferro '+a};
 }
+// Local coordinates of the existing starboard crane. Keep both pickup
+// stations and the Deck 01 landing within the original boom's swept arc.
+const deckCrane=Object.freeze({x:9.12,z:9.35,radius:Math.hypot(1.98,1.40),
+ landing:-1.84,pickups:Object.freeze([-.36,.36])});
+const bagLanding={x:deckCrane.x+deckCrane.radius*Math.cos(deckCrane.landing),
+ z:deckCrane.z+deckCrane.radius*Math.sin(deckCrane.landing)};
 function voyageLift(s){
  const v=s.voyage,k=current(s)[3],n=v.handled;
  const list=({landOld:v.initial,take:v.out,give:v.out,collect:v.back,land:v.back})[k];
@@ -279,7 +285,7 @@ function voyageLift(s){
  if(!list&&!supply&&k!=='crew')return null;
  const why=reason(s);if(why)return {ok:false,msg:why};
  const load=['take','collect','stores'].includes(k),unit=current(s)[4],plan=s.approachPlans[unit];
- const item=list?list[n]:{id:k+n,type:'bag',x:5,z:-6-3*n,w:1.35,l:1.35,name:k==='crew'?'Turma rendida':k==='waste'?'Resíduos':n?'Material de manutenção':'Rancho'};
+ const item=list?list[n]:{id:k+n,type:'bag',...bagLanding,w:1.35,l:1.35,name:k==='crew'?'Turma rendida':k==='waste'?'Resíduos':n?'Material de manutenção':'Rancho'};
  return {ok:true,anim:{voyage:true,k,item,i:n,unit,load,side:plan?.unitSide,crane:plan?.crane,total:list?.length||(k==='stores'?2:1)}};
 }
 function commitVoyageLift(s,a){
@@ -492,7 +498,23 @@ function polygonOverlap(A,B,margin=0){let depth=Infinity;
 }
 function repairLegacyTraffic(s){let delays=s.trafficDelay||(s.trafficDelay={});for(let l of lanes){let t=lanePose(l,s.navSeconds??s.seconds,delays);if(hullDepth(s,t)<=1e-7)continue;let prior=delays[l.id]||0;for(let back=.5;back<=90;back+=.5){delays[l.id]=prior+back;if(hullDepth(s,lanePose(l,s.navSeconds??s.seconds,delays))<=1e-7)break}}}
 function recordTrafficContact(s,hit){if(!s.trafficContact||s.trafficContact!==hit){s.incidents++;s.collisionCount++;s.damage=Math.min(100,s.damage+25);stop(s);s.factor=1;s.u=s.w=s.yaw=0;}s.trafficContact=hit;s.dp=false;s.pump=false;cancelAuto(s);}
-function recordWake(s){let trail=s.wakeTrail||(s.wakeTrail=[]),last=trail[trail.length-1];if(!last||Math.hypot(s.x-last.x,s.z-last.z)>3){trail.push({x:s.x,z:s.z,h:s.h,sec:s.navSeconds});if(trail.length>40)trail.shift();}while(trail.length&&s.navSeconds-trail[0].sec>70)trail.shift();}
+function propellerWash(s,i){
+ if(!s.engines[i]||s.moored||s.anchor==='fundeado'||s.hose)return null;
+ if(s.azMode){let a=s.azimuth[i]*Math.PI/180,p=s.power[i]/100;return p>.03?{x:-Math.sin(a),z:-Math.cos(a),p}:null}
+ let p=Math.abs(s.throttle)/100;if(p<.03)return null;
+ // Manual joystick is a bow-turn command, not a direct azimuth angle.
+ // The stern wash heads toward the commanded turn; actual stern swings away.
+ let r=s.rudder*Math.PI/180,sign=Math.sign(s.throttle);return {x:Math.sin(r),z:-Math.cos(r)*sign,p};
+}
+function recordWake(s){
+ const trail=s.wakeTrail||(s.wakeTrail=[]),last=trail.at(-1);
+ const sec=s.navSeconds;
+ while(trail.length&&sec-trail[0].sec>=48)trail.shift();
+ if(!last||sec-last.sec>=.42||Math.hypot(s.x-last.x,s.z-last.z)>1.9||Math.abs(angle(s.h-last.h))>.036){
+  trail.push({x:s.x,z:s.z,h:s.h,u:s.u,sec,jets:[propellerWash(s,0),propellerWash(s,1)]});
+  if(trail.length>192)trail.shift();
+ }
+}
 function dp(s){if(s.mooringOp||s.moored||s.anchor==='fundeado'||!s.engines.every(Boolean)||!s.thrusterAvailable.every(Boolean))return false;if(s.dp){s.dp=s.pump=false;zeroThrusters(s);return true}zeroAz(s);zeroThrusters(s);cancelAuto(s);s.dp=true;s.dpX=s.x;s.dpZ=s.z;s.dpH=s.h;s.throttle=0;return true}
 function failure(s,i){s.engines[i]=!s.engines[i];if(!s.engines.every(Boolean)){s.dp=s.pump=false;cancelAuto(s);s.power[i]=0;s.incidents++}}
 const timeScales=[1,5,20,60,120,600,1800];
@@ -575,5 +597,5 @@ if(s.pump){if(!stable(s)||dist(s,workPoint(s,'b'))>13||!s.hose)s.pump=false;else
 if(s.task&&!s.task.ready){s.task.progress=Math.min(1,s.task.progress+service/90);s.task.ready=s.task.progress>=1}}
 function task(s,i){if(s.task||!roles[s.role][i+2])return false;s.task={name:roles[s.role][i+2],progress:0,ready:false};return true}
 function finishTask(s){if(!s.task?.ready)return false;s.xp+=25;s.tasks++;s.task=null;return true}
-return{chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
+return{signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
 

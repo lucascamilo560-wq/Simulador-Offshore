@@ -156,12 +156,6 @@ button:disabled{opacity:.47;cursor:not-allowed}
 .bridge-helm #controls>.quick{display:none}
 .bridge-helm #mission.compact{max-height:34px}
 }
-@media(orientation:landscape) and (pointer:coarse){
-.bridge-helm #controls{grid-template-columns:80px minmax(150px,250px) 120px;justify-content:center}
-.bridge-helm #thrusterPanel .thr-row{grid-template-columns:42px minmax(0,1fr) 30px 24px}
-.bridge-helm #thrusterPanel .thr-row label{grid-column:auto}
-.bridge-helm #controls>#thrusterPanel{max-height:105px}
-}
 /* Keep the wing controls off the position readout and the aft sightline. */
 @media(pointer:coarse) and (max-width:900px){
  .bridge-helm #mission.compact{max-height:none;padding:4px 7px}
@@ -184,9 +178,119 @@ button:disabled{opacity:.47;cursor:not-allowed}
  .bridge-helm #mission.compact .caption>div:first-child{display:none}
  .bridge-helm #missionHead{width:100%;justify-content:space-between}
 }
-@media(pointer:coarse) and (orientation:landscape) and (max-height:520px){
- .bridge-helm #mission{top:105px;width:min(270px,45vw)}
- .bridge-helm #controls>#thrusterPanel{max-height:125px;overflow:auto}
+/* Touch navigation. The empty part of the grid belongs to the 3D camera. */
+@media (pointer:coarse){
+ .bridge-helm #controls{pointer-events:none}
+ .bridge-helm #controls>.panel{pointer-events:auto}
+ .bridge-helm #controls .mode-row{gap:2px}
+ .bridge-helm #controls .mode-row button{padding-inline:1px}
+ .bridge-helm #controls .drive .caption,.bridge-helm #controls .steer .caption{letter-spacing:0;gap:2px}
+ .bridge-helm #controls .drive .caption span{text-align:right}
+ .bridge-helm #controls .thr-toggle{padding:2px;font-size:9px;min-height:32px}
+ .bridge-helm #thrusterPanel .thr-row output{white-space:normal;font-size:9px}
+ .bridge-helm #map{z-index:6}
+ body.bag-work #mission.compact>.foot{display:flex;margin-top:3px}
+ body.bag-work #mission.compact{max-height:none}
+}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:640px){
+ .bridge-helm header .brand{display:none}
+ .bridge-helm header .top{width:100%;justify-content:space-between}
+ .bridge-helm #offline{display:none}
+ .bridge-helm #controls>#thrusterPanel{grid-column:1/-1;position:absolute;bottom:calc(100% + 4px);left:0;right:auto;width:min(296px,100%);padding:6px}
+ .bridge-helm #thrusterPanel .thr-row{grid-template-columns:54px minmax(0,1fr) 40px 32px;gap:4px}
+ .bridge-helm #thrusterPanel .thr-row label{grid-column:auto;font-size:11px}
+ .bridge-helm #thrusterPanel .thr-row input{height:32px}
+ .bridge-helm #thrusterPanel button{min-height:30px}
+ .bridge-helm #controls{grid-template-columns:92px 1fr 144px}
+ .bridge-helm #controls>.steer{width:92px}
+ .bridge-helm #controls>.drive{width:144px}
+ .bridge-helm #controls .lever-shell{grid-template-columns:1fr 68px}
+ .bridge-helm #controls .prop-buttons button{font-size:10px;min-height:28px}
+ .bridge-helm #controls .lever-axis,.bridge-helm #controls #throttle{height:90px}
+ .bridge-helm #controls .joystick{height:80px;width:80px}
+ .bridge-helm #controls .mode-row button{font-size:10px;min-height:34px}
+ .bridge-helm #controls.az-open>#azpanel{grid-row:1;max-height:42dvh}
+}
+@media (pointer:coarse) and (orientation:landscape){
+ body{--edge-l:max(8px,env(safe-area-inset-left));--edge-r:max(8px,env(safe-area-inset-right));--edge-t:max(4px,env(safe-area-inset-top));--edge-b:max(6px,env(safe-area-inset-bottom));--stick:104px;--engine:156px;--pad:6px}
+ body #controls,body.bridge-helm #controls{
+  left:var(--edge-l);right:var(--edge-r);bottom:var(--edge-b);display:grid;align-items:end;
+  grid-template-columns:var(--stick) minmax(0,1fr) var(--engine);gap:6px;max-width:none;transform:none;pointer-events:none
+ }
+ body #controls>.panel{padding:var(--pad);background:#0a2331df;pointer-events:auto}
+ body #controls>.quick{display:none}
+ body #controls>.steer,body.bridge-helm #controls>.steer{grid-column:1;grid-row:1;width:var(--stick);min-width:0;gap:4px}
+ body #controls>.drive,body.bridge-helm #controls>.drive{grid-column:3;grid-row:1;width:var(--engine);min-width:0;gap:4px}
+ body #controls .drive .caption{height:20px;line-height:10px}
+ body #controls .drive .caption span{text-align:right}
+ body #controls .caption{font-size:9px;letter-spacing:0;gap:2px;line-height:12px}
+ body #controls .joystick{width:calc(var(--stick) - 2 * var(--pad) - 2px);height:calc(var(--stick) - 2 * var(--pad) - 2px);align-self:center}
+ body #controls .thr-toggle{min-height:32px;font-size:10px;padding:2px}
+ body #controls .lever-marks,body #controls .throttle-meter{display:none}
+ body #controls .lever-shell{grid-template-columns:minmax(0,1fr) 70px;gap:4px}
+ body #controls .lever-axis,body #controls #throttle{height:96px}
+ body #controls #throttle{width:38px}
+ body #controls .prop-buttons button{font-size:10px;min-height:30px;padding:2px}
+ body #controls .mode-row{gap:3px}
+ body #controls .mode-row button{font-size:10px;padding:2px 1px;min-height:32px}
+ body #controls>#thrusterPanel,body.bridge-helm #controls>#thrusterPanel{
+  grid-column:2;grid-row:1;position:static;width:min(218px,100%);justify-self:start;min-width:0;gap:3px;
+  padding:5px;max-height:none;overflow:visible
+ }
+ body #controls #thrusterPanel .thr-row{grid-template-columns:42px minmax(0,1fr) 34px 28px;gap:3px}
+ body #controls #thrusterPanel .thr-row label{grid-column:auto;font-size:10px}
+ body #controls #thrusterPanel .thr-row output{white-space:normal;font-size:9px}
+ body #controls #thrusterPanel .thr-row input{min-width:0;height:31px}
+ body #controls #thrusterPanel button{min-height:30px;padding:2px 6px;font-size:10px}
+ body #controls #thrClose{width:32px;font-size:16px}
+ #controls .thr-head strong,#controls .thr-scale,#controls #thrStatus,#controls .thr-row small,#controls .thr-shortcuts span{display:none}
+ body #controls.az-open,body.bridge-helm #controls.az-open{grid-template-columns:auto minmax(0,1fr)}
+ body #controls.az-open>#thrusterPanel,body.bridge-helm #controls.az-open>#thrusterPanel{grid-column:1;grid-row:1;width:min(210px,32vw)}
+ body #controls.az-open>#azpanel,body.bridge-helm #controls.az-open>#azpanel{grid-column:2;grid-row:1;justify-self:end;width:min(425px,100%);max-height:calc(100dvh - 94px - var(--edge-b) - var(--edge-t));overflow:auto}
+ .az-actions{gap:3px}.az-actions button{min-height:28px}
+ .az-head{margin:0}.az-read small,.az-top{display:none}
+ header{padding:0;left:auto;top:var(--edge-t);right:var(--edge-r);background:none}
+ .brand,#offline{display:none}
+ .top{gap:4px}.top button{min-height:34px;padding:4px 7px;background:#102b3ae8;font-size:11px}
+ body #hud,body.bridge-helm #hud{left:var(--edge-l);top:var(--edge-t);width:258px;right:auto;display:grid;grid-template-columns:70px 86px 1fr;background:#0a2331e8}
+ body #hud .metric,body.bridge-helm #hud .metric{min-width:0;padding:3px 5px;overflow:hidden}
+ body #hud .metric:nth-child(2){min-width:0}
+ body #hud .metric small{font-size:8px;white-space:nowrap;line-height:10px}
+ body #hud .metric b,body.bridge-helm #hud .metric b{font-size:15px;line-height:17px;white-space:nowrap}
+ body #hud #mode{font-size:12px}
+ body #hud .metric span,body.bridge-helm #hud .metric span{font-size:9px;white-space:nowrap;line-height:11px}
+ body #hud #runLabel,body #hud .metric:nth-child(4),body #hud #weatherlabel{display:none}
+ body #hud #clockMobile{display:block;color:var(--mint)}
+ body #bridgeSwitch,body.bridge-helm #bridgeSwitch,body #wingBB,body #wingBE{top:calc(var(--edge-t) + 39px);min-height:31px;min-width:64px;font-size:11px;padding:3px 5px}
+ body #bridgeSwitch,body.bridge-helm #bridgeSwitch{right:var(--edge-r)}
+ body #wingBE{right:calc(var(--edge-r) + 68px)}
+ body #wingBB{right:calc(var(--edge-r) + 136px)}
+ body #mission,body.bridge-helm #mission{left:var(--edge-l);top:calc(var(--edge-t) + 50px);right:auto;width:258px;padding:4px 6px;max-height:calc(100dvh - 62px - var(--edge-t) - var(--edge-b));overflow:auto;z-index:5}
+ body #mission.compact,body.bridge-helm #mission.compact{max-height:none;width:fit-content}
+ body #mission.compact>:not(.caption){display:none}
+ body #mission .caption>div:first-child{display:none}
+ body #mission .caption{margin:0}
+ body #missionHead button{min-height:30px;font-size:10px;padding:3px 6px}
+ body #missionHead{gap:5px}
+ body #mission:not(.compact){width:min(320px,52vw);padding:8px}
+ body #mission:not(.compact) .caption{position:sticky;top:-8px;background:#102734;padding-block:4px;z-index:1}
+ body #map{right:var(--edge-r);top:calc(var(--edge-t) + 39px);max-height:calc(100dvh - 44px - var(--edge-t) - var(--edge-b));z-index:7}
+ body #toast{bottom:var(--edge-b);font-size:11px;width:max-content;max-width:calc(100vw - 2 * var(--engine) - 36px);padding:6px 8px}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:355px){
+ body{--stick:88px;--engine:140px;--pad:4px}
+ body #controls .lever-axis,body #controls #throttle{height:84px}
+ body #controls .prop-buttons button{min-height:26px}
+ body #controls .mode-row button{min-height:29px}
+ body #controls .drive{gap:2px}
+ body #controls #thrusterPanel button{min-height:27px}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-width:700px){
+ .top{gap:2px}.top button{font-size:10px;padding:3px 4px}
+ body #hud,body.bridge-helm #hud{width:214px;grid-template-columns:57px 75px 1fr}
+ body #hud .metric,body.bridge-helm #hud .metric{padding-inline:3px}
+ body #hud .metric small{font-size:7px}
+ body #controls>#thrusterPanel,body.bridge-helm #controls>#thrusterPanel{width:min(196px,100%)}
 }
  .legs{display:grid;gap:4px;margin:12px 0}.leg{padding:7px 10px;border-radius:7px;background:#122e3e;color:#b1c8d2}.leg b{display:inline-block;width:32px;color:#7be3c2}.leg.here{background:#1e504f;color:#fff;box-shadow:inset 3px 0 #70e2c1}
  #anchorWhy{margin-top:10px;color:var(--amber)}
@@ -201,4 +305,4 @@ button:disabled{opacity:.47;cursor:not-allowed}
 <div class="thr-scale"><span>← BB</span><span>0</span><span>BE →</span></div>
 <div class="thr-shortcuts"><button data-hold="bb" aria-label="Segure para deslocar ambos a bombordo">← BB</button><span>Segure para mover de lado</span><button data-hold="be" aria-label="Segure para deslocar ambos a boreste">BE →</button></div><div id="thrStatus"></div></section><div id="azpanel" class="panel" hidden><div class="az-top"><span id="azHint">Direção do empuxo · aumente a potência para mover</span><span id="azMotion">0.0 kn</span></div><section id="azunit0" class="az-unit bb"><div class="caption"><strong>BOMBORDO</strong><span>AZ 1</span></div><div class="az-head"><div class="az-dial"><i id="azneedle0" class="az-needle"></i></div><div class="az-read"><small>AZIMUTE</small><b id="azread0">000°</b><span id="azstatus0">Disponível</span></div></div><label class="az-label" for="azangle0">Direção <output id="azout0">0°</output></label><input id="azangle0" type="range" min="0" max="360" step="5" value="0" aria-label="Azimute bombordo"><label class="az-label" for="azpower0">Empuxo <output id="azpout0">0%</output></label><input id="azpower0" type="range" min="0" max="100" step="5" value="0" aria-label="Empuxo bombordo"></section><section id="azunit1" class="az-unit be"><div class="caption"><strong>BORESTE</strong><span>AZ 2</span></div><div class="az-head"><div class="az-dial"><i id="azneedle1" class="az-needle"></i></div><div class="az-read"><small>AZIMUTE</small><b id="azread1">000°</b><span id="azstatus1">Disponível</span></div></div><label class="az-label" for="azangle1">Direção <output id="azout1">0°</output></label><input id="azangle1" type="range" min="0" max="360" step="5" value="0" aria-label="Azimute boreste"><label class="az-label" for="azpower1">Empuxo <output id="azpout1">0%</output></label><input id="azpower1" type="range" min="0" max="100" step="5" value="0" aria-label="Empuxo boreste"></section><div class="az-actions"><div class="az-status" id="azModeLabel">EM ESPERA</div><button id="azStop">NEUTRO</button><button id="azDp">DP</button><button id="azGuide">PILOTO</button><button id="thrToggleAz" class="thr-toggle" aria-label="Abrir bow e stern thrusters" aria-expanded="false">THR</button></div><div class="az-presets"><button id="azForward">↑ AVANTE</button><button id="azReverse">↓ RÉ</button><button id="azLeft">← BB</button><button id="azRight">BE →</button></div></div><div class="panel steer"><div class="caption">GUINADA <span id="rudder">0°</span></div><div id="joystick" class="joystick" role="slider" tabindex="0" aria-label="Joystick de guinada, bombordo e boreste" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><div class="joy-label"><span></span><span></span><span>BB</span><span>BE</span></div><div id="joyknob" class="joy-knob"></div></div><div class="dial"><i id="dial"></i></div><button id="thrToggleNormal" class="thr-toggle" aria-label="Abrir bow e stern thrusters" aria-expanded="false">↔ THRUSTERS</button></div><div class="panel drive"><div class="caption">MANETE · POTÊNCIA <span id="thrust">NEUTRO</span></div><div class="throttle-meter"><i id="thrustbar"></i></div><div class="lever-shell"><div class="lever-axis"><input id="throttle" type="range" min="-100" max="100" value="0" step="5" aria-label="Manete de propulsão: puxar para ré ou empurrar para avante"><div class="lever-marks"><span>100% AVANTE</span><span>0 NEUTRO</span><span>100% RÉ</span></div></div><div class="prop-buttons"><button id="fwd">▲ AVANTE</button><button id="stop">NEUTRO</button><button id="rev">▼ RÉ</button></div></div><div class="row mode-row"><button id="dp">DP</button><button id="guide">PILOTO</button><button id="viewCrew">BORDO</button></div></div><div class="panel quick"><div class="caption">ESTADO A BORDO</div><button id="anchor">⚓ Ferro</button><button id="engine">▥ Máquinas</button><button id="time">⏱ Tempo ×1</button></div></div>
 <div id="walkInfo" hidden><strong id="walkLevel">Convés principal</strong><span id="walkPlace"></span><small>Arraste para olhar · escada a ré por BE · passagem por vante</small></div><div id="walkPanel" hidden><div id="walkPad" aria-label="Deslocamento a pé"><button data-walk="up" aria-label="Andar para frente">↑</button><button data-walk="left" aria-label="Andar para esquerda">←</button><button data-walk="down" aria-label="Andar para trás">↓</button><button data-walk="right" aria-label="Andar para direita">→</button></div><button id="walkExit">Voltar à navegação</button></div><button id="wingBB" hidden>Asa BB</button><button id="wingBE" hidden>Asa BE</button><button id="bridgeSwitch"  hidden aria-label="Alternar estação de vante e de ré">↺ Ré</button><div id="viewSafe" class="panel"><span id="viewMotion">NEUTRO</span><button id="viewNeutral">NEUTRO</button></div><div id="toast" role="status"></div><dialog id="modal"><div class="modalhead"><h2 id="modaltitle"></h2><button id="close" aria-label="Fechar">×</button></div><div id="modalbody"></div></dialog><div id="error" hidden><h2>WebGL indisponível</h2><p>Abra em um navegador com aceleração gráfica e suporte a WebGL.</p></div>
-<script src="acu-map.js?v=097"></script><script src="macae-map.js?v=097"></script><script src="anp-units.js?v=097"></script><script src="core.js?v=097"></script><script src="render.js?v=097"></script><script src="game.js?v=097"></script></body></html>
+<script src="acu-map.js?v=098"></script><script src="macae-map.js?v=098"></script><script src="anp-units.js?v=098"></script><script src="core.js?v=098"></script><script src="render.js?v=098"></script><script src="game.js?v=098"></script></body></html>

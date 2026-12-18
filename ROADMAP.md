@@ -25,3 +25,9 @@ O catálogo MK Naval Maritime apresenta simuladores especializados por categoria
 - Conexão Marítima: comunidade de desafios, exercícios cooperativos e resultados exclusivamente virtuais, sem prejudicar as vagas.
 - Oferecer o simulador como produto independente com vínculo opcional de conta. Avaliar conversão sem aumentar complexidade do BordoAi.
 
+
+## Próxima etapa de navegação em águas rasas
+
+- Referenciar as sondagens e curvas batimétricas das cartas aplicáveis a Açu e Macaé, conferindo edição, escala, nível de redução, canais, aproximações pelo sul, bancos e proximidade da costa. Marcar áreas sem cobertura.
+- Permitir testar calados de 4,5 m e 5,0 m. Calcular a menor folga sob a quilha em vários pontos do casco considerando a profundidade e a maré simulada. Exibir alerta de baixa folga e simular encalhe e recuperação quando houver contato.
+- Validar a passagem pelo canal, aproximações laterais sobre bancos e o efeito de mudar o calado na mesma posição. Manter separadas as colisões atuais com terra e a futura batimetria.

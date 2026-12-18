@@ -185,3 +185,10 @@ A campanha tem salvamento local próprio neste navegador. A viagem clássica com
 A carta é uma representação para jogo. Veja [fontes, áreas e limitações](data/ANCHORAGES.md) e [créditos da base geográfica](data/ACU-LICENSE.md). Não há conexão com VTS, AIS ou rádio real.
 
 Para reconstruir o arquivo único, execute `node tools/build-offline.cjs`. Para validar o cenário e as regressões, execute `node tests/voyage.test.cjs`, `node tests/core.test.js`, `node tests/ui.test.cjs` e `node tests/ocean.test.cjs`.
+
+### Alpha 0.9.8
+
+- Use `?vista=externa` para abrir a câmera externa ou `?macae=1&vista=externa` para treinar em Imbetiba sem abrir a carta. Na horizontal, joystick à esquerda e manete à direita. O botão THRUSTERS abre os comandos de proa e popa junto ao joystick. Arraste no espaço livre para olhar ao redor.
+- O treino `?bags=1` preserva a viagem. Receba rancho e manutenção pelo guindaste de boreste do Deck 01 e devolva os resíduos à lancha. A mesma operação faz parte da missão inicial no F11.
+- O rastro registra a posição e o empuxo de cada hélice e perde intensidade ao longo de 48 segundos simulados. A espuma de proa acompanha o contorno do casco em marcha avante.
+- Macaé tem fachadas, telhados e 220 edificações cenográficas adicionais junto às ruas. O preenchimento visual usa o recorte OpenStreetMap já incluído e não modifica a carta nem as colisões.
