@@ -26,8 +26,9 @@ O catálogo MK Naval Maritime apresenta simuladores especializados por categoria
 - Oferecer o simulador como produto independente com vínculo opcional de conta. Avaliar conversão sem aumentar complexidade do BordoAi.
 
 
-## Próxima etapa de navegação em águas rasas
+## Águas rasas
 
-- Referenciar as sondagens e curvas batimétricas das cartas aplicáveis a Açu e Macaé, conferindo edição, escala, nível de redução, canais, aproximações pelo sul, bancos e proximidade da costa. Marcar áreas sem cobertura.
-- Permitir testar calados de 4,5 m e 5,0 m. Calcular a menor folga sob a quilha em vários pontos do casco considerando a profundidade e a maré simulada. Exibir alerta de baixa folga e simular encalhe e recuperação quando houver contato.
-- Validar a passagem pelo canal, aproximações laterais sobre bancos e o efeito de mudar o calado na mesma posição. Manter separadas as colisões atuais com terra e a futura batimetria.
+A Alpha 0.9.9 introduziu a sonda, a maré simulada, a seleção de calado, os alertas, o encalhe e a recuperação. A cobertura de Açu e Macaé é parcial e estimada. Veja [dados e limitações](data/BATHYMETRY.md).
+
+- Obter uma base batimétrica licenciada com cobertura dos canais, bancos, fundeadouros e costa. Verificar datum vertical, edição, escala, sondagens e curvas antes de substituir as estimativas.
+- Validar o perfil do casco e acrescentar efeitos da distribuição da carga sobre calado e trim.

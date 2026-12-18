@@ -1440,6 +1440,21 @@ function deckShadows(renderer,s,light,skip=-1){
  for(let k=w+1;k<data.length-w-1;k++)data[k]=(mask[k]*4+mask[k-1]+mask[k+1]+mask[k-w]+mask[k+w])>>3;
  renderer.shadowKey=key;renderer.shadowData=data;return data;
 }
+// North-up 8 m samples for light returned from the bottom. Keep the patch
+// stationary until a new patch is needed. Never use it for contact tests.
+function shoalLight(r,s){
+ const local=Offshore.localMap(s.x,s.z);
+ const x=local?Math.round(s.x/64)*64:0,z=local?Math.round(s.z/64)*64:0;
+ const tide=Math.round(Offshore.tideAt(s)*10)/10,exercise=!!s.bankExercise;
+ const old=r.shallowPatch;
+ if(old&&old.local===local&&(!local||old.x===x&&old.z===z&&old.exercise===exercise&&old.tide===tide))return old;
+ const pixels=new Uint8Array(80*80);
+ if(local)for(let j=0;j<80;j++)for(let i=0;i<80;i++){
+  const bed=Offshore.bedAt(x+(i-39.5)*8,z+(j-39.5)*8,exercise);
+  if(bed!=null)pixels[i+j*80]=Math.round(255*Offshore.clamp((9-bed-tide)/7,0,1));
+ }
+ return r.shallowPatch={local,x,z,exercise,tide,pixels};
+}
 function marineTextures(g){
  const texture=(slot,format,w,h,data,repeat)=>{
   g.activeTexture(g.TEXTURE0+slot);let t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);
@@ -1449,7 +1464,7 @@ function marineTextures(g){
   g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,repeat?g.LINEAR_MIPMAP_LINEAR:g.LINEAR);
   if(repeat)g.generateMipmap(g.TEXTURE_2D);return t;
  };
- return {wake:texture(2,g.LUMINANCE,wakeSize,wakeSize,null,false),noise:texture(0,g.RGBA,256,256,marineNoise(),true),shadows:texture(1,g.LUMINANCE,256,512,null,false)};
+ return {bottom:texture(3,g.LUMINANCE,80,80,null,false),wake:texture(2,g.LUMINANCE,wakeSize,wakeSize,null,false),noise:texture(0,g.RGBA,256,256,marineNoise(),true),shadows:texture(1,g.LUMINANCE,256,512,null,false)};
 }
 
 class Render{
@@ -1548,7 +1563,7 @@ float hash(vec2 p){p=fract(p*vec2(.1031,.11369));p+=dot(p,p.yx+19.19);return fra
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
 float fbm(vec2 p){return .55*noise(p)+.27*noise(p*2.03+17.)+.13*noise(p*4.1+36.)+.05*noise(p*8.2);}
 uniform vec3 uWeather;uniform sampler2D uNoise;
-uniform vec3 uVessel;uniform sampler2D uWake;
+uniform vec3 uVessel;uniform sampler2D uWake;uniform sampler2D uShoal;uniform vec3 uBedOffset;
 vec3 atmosphere(vec3 ray,vec3 sun){
  float y=clamp(ray.y,0.,1.),beam=clamp(dot(ray,sun),0.,1.);
  float disk=smoothstep(.99982,.99997,beam),halo=pow(beam,20.);
@@ -1609,6 +1624,11 @@ void main(){
  vec3 deep=mix(vec3(.012,.123,.215),vec3(.045,.365,.43),mottled*.82+.08*a);
  float bank=1.-smoothstep(22.,100.,min(abs(dock.x+14.),abs(dock.x-265.)));
  deep=mix(deep,mix(vec3(.016,.245,.265),vec3(.084,.515,.455),bank*.5+mottled*.46),harbor*.96+uCoast*.04);
+ if(uBedOffset.z>.5){
+  vec2 q=wp+uBedOffset.xy+(chop.xy-.5)*5.;
+  float shallows=texture2D(uShoal,q/640.+.5).r*(1.-smoothstep(165.,275.,length(wp)));
+  deep+=vec3(.29,.39,.18)*shallows*(.60+.65*mottled);
+ }
  deep*=mix(vec3(.12,.20,.32),vec3(1.),uDay);
  float cover=step(-150.,dock.x)*(1.-step(8.,dock.x))*max(step(-466.,dock.y)*(1.-step(-201.,dock.y)),step(179.,dock.y)*(1.-step(395.,dock.y)))*harbor;
  vec3 reflection=mix(vec3(.08,.12,.19),mix(vec3(.79,.87,.93),vec3(.28,.57,.83),smoothstep(.0,.72,ref.y)),uDay);
@@ -1641,7 +1661,7 @@ this.marine=marineTextures(g);
 for(let program of [this.p,this.w]){
  g.useProgram(program);g.uniform1i(g.getUniformLocation(program,'uNoise'),0);
 }
-g.useProgram(this.w);g.uniform1i(g.getUniformLocation(this.w,'uWake'),2);
+g.useProgram(this.w);g.uniform1i(g.getUniformLocation(this.w,'uWake'),2);g.uniform1i(g.getUniformLocation(this.w,'uShoal'),3);
 g.useProgram(this.p);g.uniform1i(g.getUniformLocation(this.p,'uShadows'),1);
 this.wbuf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,this.wbuf);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,0,1,-1,0,-1,1,0,-1,1,0,1,-1,0,1,1,0]),g.STATIC_DRAW);g.enable(g.DEPTH_TEST);g.clearColor(.53,.69,.79,1);let shared=new Map();this.objects=worldObjects().map(o=>{if(!shared.has(o.geo))shared.set(o.geo,this.mesh(o.geo));return {x:o.x,z:o.z,range:o.range,mesh:shared.get(o.geo),low:o.low?this.mesh(o.low):null}});this.fleet=Object.fromEntries(["support","merchant","tug"].map(k=>[k,this.mesh(fleetShip(k))]));this.farFleet=this.mesh(fleetFar());this.cranes=Object.fromEntries(Object.keys(craneBases).map(id=>[id,this.mesh(idleCrane(id))]));this.ship=this.mesh(ship());this.deckArm=this.mesh(deckCraneAssembly());this.bridge=this.ship;this.glazing=this.mesh(bridgeGlazing());this.crew=crewMeshes().map(b=>this.mesh(b));this.cargo=offshoreCargo().map(b=>this.mesh(b));this.marker=this.mesh(new Geo().ring(0,.3,0,11,.32,'#51ffac'));this.pos=cargoPositions;this.hook=this.mesh(new Geo().cyl(0,0,0,.22,.55,C.dark).ring(0,-.4,0,.23,.1,C.yellow))}
 program(v,f){let g=this.g,shader=(s,k)=>{let h=g.createShader(k);g.shaderSource(h,s);g.compileShader(h);if(!g.getShaderParameter(h,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(h));return h},p=g.createProgram();g.attachShader(p,shader(v,g.VERTEX_SHADER));g.attachShader(p,shader(f,g.FRAGMENT_SHADER));
@@ -1668,6 +1688,12 @@ if(this.shadowKey!==oldKey){g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_
 g.disableVertexAttribArray(1);
 g.disableVertexAttribArray(2);
 g.useProgram(this.w);uniformLight(this.w);
+const oldPatch=this.shallowPatch,patch=shoalLight(this,s);
+if(patch!==oldPatch){
+ g.activeTexture(g.TEXTURE0+3);g.bindTexture(g.TEXTURE_2D,this.marine.bottom);
+ g.texSubImage2D(g.TEXTURE_2D,0,0,0,80,80,g.LUMINANCE,g.UNSIGNED_BYTE,patch.pixels);
+}
+this.uni(this.w,'uBedOffset',patch.local?[s.x-patch.x,s.z-patch.z,1]:[0,0,0]);
 g.activeTexture(g.TEXTURE0+2);g.bindTexture(g.TEXTURE_2D,this.marine.wake);
 g.texSubImage2D(g.TEXTURE_2D,0,0,0,wakeSize,wakeSize,g.LUMINANCE,g.UNSIGNED_BYTE,wakeField(this,s));
 g.activeTexture(g.TEXTURE0);
@@ -1701,7 +1727,7 @@ function softOcean(renderer,g,W,H,eye,forward,right,up,time,s){
  let q=c.getContext('2d');if(!q||!q.createImageData)return;let img=renderer.oceanPixels||(renderer.oceanPixels=q.createImageData(w,h)),data=img.data,light=lighting(s),sun=light.sun,coast=Offshore.localMap(s.x,s.z)?1:0;
  let clamp=(a)=>Math.max(0,Math.min(1,a)),detail=graphicsConfig(renderer.quality,W).detail;
  // Sample the same periodic data as WebGL. Integer addressing keeps the CPU fallback light.
- const tile=marineNoise(),co=Math.cos(s.h),si=Math.sin(s.h),foamField=wakeField(renderer,s);
+ const tile=marineNoise(),co=Math.cos(s.h),si=Math.sin(s.h),foamField=wakeField(renderer,s),patch=shoalLight(renderer,s);
  const sample=(x,z)=>(((z&255)<<8)|(x&255))*4;
  const t=time%10000,dt=light.dusk,weather=seaWeather(s),{sea,rain,cloud}=weather;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -1729,6 +1755,15 @@ function softOcean(renderer,g,W,H,eye,forward,right,up,time,s){
    r=(5+11*swirl)*(1-fres)+(187+dt*66)*fres+glint;
    gg=(30+60*swirl+coast*34)*(1-fres)+(213-dt*58)*fres+glint*.89;
    b=(57+55*swirl+coast*8)*(1-fres)+(233-dt*129)*fres+glint*.68;
+   if(patch.local){
+    const qx=(px-patch.x+nx*4)/8+39.5,qz=(pz-patch.z+nz*4)/8+39.5;
+    if(qx>=0&&qz>=0&&qx<79&&qz<79){
+     const j=Math.floor(qz)*80+Math.floor(qx),a=qx%1,v=qz%1,k=patch.pixels;
+     const depth=((1-a)*(k[j]*(1-v)+k[j+80]*v)+a*(k[j+1]*(1-v)+k[j+81]*v))/255;
+     const glow=depth*(1-fres)*(.65+.6*swirl)*clamp((275-Math.hypot(px-s.x,pz-s.z))/110);
+     r+=74*glow;gg+=99*glow;b+=46*glow;
+    }
+   }
    let mist=(1-cloud*.82);
    r=r*mist+cloud*(15+78*fres);gg=gg*mist+cloud*(28+85*fres);b=b*mist+cloud*(37+88*fres);
    fo+=clamp((Math.abs(nx)+Math.abs(nz)-.20)*4)*clamp((swirl-.50)*4)*sea*fade*(coast?.15:1);

@@ -192,3 +192,9 @@ Para reconstruir o arquivo único, execute `node tools/build-offline.cjs`. Para 
 - O treino `?bags=1` preserva a viagem. Receba rancho e manutenção pelo guindaste de boreste do Deck 01 e devolva os resíduos à lancha. A mesma operação faz parte da missão inicial no F11.
 - O rastro registra a posição e o empuxo de cada hélice e perde intensidade ao longo de 48 segundos simulados. A espuma de proa acompanha o contorno do casco em marcha avante.
 - Macaé tem fachadas, telhados e 220 edificações cenográficas adicionais junto às ruas. O preenchimento visual usa o recorte OpenStreetMap já incluído e não modifica a carta nem as colisões.
+
+### Alpha 0.9.9
+
+- Toque em **Folga** ou abra **☰ → Sonda, calado e maré**. Confira a profundidade sob o casco e o ponto de menor folga. Em **Carta → Sondar**, toque na água sem alterar sua derrota.
+- Abra `?raso=1` com calado de 5,0 m ou `?raso=1&calado=4.5` com 4,5 m. Dê avante a 000° com 65% de potência em maré zero. Compare a passagem pelo banco de treino. Se encalhar, toque em **Recuperar**. Use **Retomar** para voltar à viagem.
+- A batimetria parcial é uma aproximação para o simulador. Consulte [referências e limitações](data/BATHYMETRY.md). O jogo não serve para navegação.

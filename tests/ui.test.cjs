@@ -309,3 +309,36 @@ console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à 
  assert.ok(infill.every(b=>b.p.every(([x,z])=>S.signedPolygon(x,z,S.macae.land.p)>5)));
  console.log('PASS — esteira persiste na água e se dissipa, edificações cenográficas em terra');
 }
+
+{
+ const run=src=>vm.runInContext(src,c);
+ for(const id of ['draftSelect','tideSelect','applyDepth','showBottom','startBank','echoDetail','echoWater','echoClear','echoBed','echoTide','floatAgain'])nodes[id]=node(id);
+ nodes.chart.width=380;nodes.chart.height=270;
+ const old=run('JSON.stringify(s.voyage)');
+ run('shoalPractice()');
+ assert.equal(nodes.title.textContent,'Banco de areia · treino');
+ nodes.sonar.onclick();
+ assert.equal(nodes.modaltitle.textContent,'Sonda e calado');
+ assert.equal(nodes.echoTide.textContent,'0,00 m');
+ nodes.showBottom.onclick();
+ assert.equal(nodes.map.hidden,false);
+ const tap=run('(()=>{const a=chartCoords($("chart"));return {clientX:a.X(S.trainingBank.x)*90/a.w,clientY:a.Y(S.trainingBank.z)*90/a.h}})()');
+ nodes.chart.events.pointerdown(tap);
+ assert.match(nodes.bottomLegend.textContent,/4,70 m/);
+ assert.match(nodes.bottomLegend.textContent,/-0,30 m/);
+ assert.ok(!run('s.plot'));
+ nodes.mapToggle.onclick();
+ run('setManete(65);for(let i=0;i<240&&!s.grounded;i++)S.step(s,.2);update()');
+ assert.equal(nodes.mode.textContent,'ENCALHE');
+ nodes.sonar.onclick();
+ assert.equal(nodes.floatAgain.hidden,false);
+ nodes.floatAgain.onclick();
+ assert.ok(run('!s.grounded&&s.throttle===0'));
+ nodes.sonar.onclick();
+ nodes.draftSelect.value='4.5';nodes.tideSelect.value='0';nodes.applyDepth.onclick();
+ assert.equal(run('s.draft'),4.5);
+ nodes.practiceBtn.onclick();
+ assert.equal(run('JSON.stringify(s.voyage)'),old);
+ assert.ok(!run('s.bankExercise'));
+ console.log('PASS — sonda, clique sem desviar rota, painel de encalhe, recuperação e treino isolado');
+}
