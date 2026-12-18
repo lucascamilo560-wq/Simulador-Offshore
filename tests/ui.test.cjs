@@ -342,3 +342,63 @@ console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à 
  assert.ok(!run('s.bankExercise'));
  console.log('PASS — sonda, clique sem desviar rota, painel de encalhe, recuperação e treino isolado');
 }
+
+{
+ const run=code=>vm.runInContext(code,c);
+ const old=run('JSON.stringify(s.voyage)');
+ run('dpPractice()');
+ assert.equal(nodes.dpStrip.hidden,false);
+ assert.match(nodes.dpRange.textContent,/8,3 m \/ 9 m/);
+ assert.equal(nodes.dpConfirm.disabled,false);
+ assert.equal(nodes.dpConfirm.textContent,'Confirmar DP');
+ assert.equal(nodes.autoPower.hidden,false);
+ assert.ok(run('wakeField({},s).some(x=>x>40)'));
+ assert.match(nodes.thrToggleNormal.textContent,/Proa .*%\nPopa .*%/);
+ assert.ok(nodes.thr0.disabled&&nodes.azpower0.disabled);
+ run('s.z+=.72;update()');
+ assert.ok(nodes.dpConfirm.disabled);
+ assert.match(nodes.dpRange.textContent,/9,1 m/);
+ run('s.z-=.72;update()');
+ nodes.dpConfirm.onclick();
+ assert.equal(run('s.serviceOrder.phase'),'work');
+ assert.equal(nodes.dpStrip.hidden,true);
+ nodes.practiceBtn.onclick();
+ assert.equal(run('JSON.stringify(s.voyage)'),old);
+ console.log('PASS — confirmação sem abrir a missão, leituras dos propulsores e espuma em DP');
+
+ run('togglePractice("route");switchCamera(0);close()');
+ const press=(key,shiftKey=false)=>run('helmKeyDown({key:'+JSON.stringify(key)+',shiftKey:'+shiftKey+',preventDefault(){}})');
+ const release=key=>run('helmKeyUp({key:'+JSON.stringify(key)+'})');
+ press('w');press('W',true);
+ assert.equal(run('s.throttle'),6);
+ press('a');press('q');
+ assert.ok(run('held.left&&held.bb'));
+ release('a');assert.ok(run('!held.left&&held.bb'));
+ run('releaseTouches()');
+ assert.ok(run('!held.left&&!held.bb'));
+ press(' ');assert.equal(run('s.throttle'),0);
+ press('p');assert.ok(run('s.dp'));
+ press('t');assert.equal(nodes.thrusterPanel.hidden,false);
+ press('t');assert.ok(run('s.dp&&s.thrusterActual.some(Boolean)'));
+ press('z');assert.equal(nodes.azpanel.hidden,false);
+ press('z');press('s');assert.ok(run('!s.dp&&s.throttle===-5'));
+ press('e');press('?');assert.ok(run('!held.be'));
+ assert.match(nodes.modaltitle.textContent,/Teclado/);
+ press('w');assert.equal(run('s.throttle'),-5);
+ run('close();togglePractice()');
+ assert.equal(run('JSON.stringify(s.voyage)'),old);
+ console.log('PASS — teclado, ajuste fino, alívio da guinada e suspensão dos comandos com menu aberto');
+
+ for(const id of ['watchSummary','watchA','watchB'])nodes[id]=node(id);
+ run('crewList()');
+ assert.match(nodes.modaltitle.textContent,/15 a bordo/);
+ assert.match(nodes.modalbody.innerHTML,/Subchefe de máquinas/);
+ assert.match(nodes.modalbody.innerHTML,/Taifeiro/);
+ assert.match(nodes.modalbody.innerHTML,/15 embarcaram e 15 desembarcaram/);
+ run('s.seconds=5.5*3600;update()');
+ assert.match(nodes.watchSummary.textContent,/Turma B/);
+ run('s.seconds=17.5*3600;update()');
+ assert.match(nodes.watchSummary.textContent,/Turma A/);
+ run('close()');
+ console.log('PASS — quadro da tripulação e atualização da turma à meia-noite e ao meio-dia');
+}

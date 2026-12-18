@@ -8,7 +8,12 @@ function transfer(s,n){
   const count=s.stowage.length;
   ok(S.completeLift(s,a.anim));
   assert.equal(S.completeLift(s,a.anim).ok,false);
-  if(a.anim.item.type!=='bag')assert.equal(s.stowage.length,count+(a.anim.load?1:-1));
+  if(a.anim.k==='crew'){
+   assert.equal(a.anim.item.type,'personnel');
+   assert.equal(s.stowage.length,count);
+   assert.equal(s.voyage.crewChange.embarked,15);
+   assert.equal(s.voyage.crewChange.disembarked,15);
+  }else if(a.anim.item.type!=='bag')assert.equal(s.stowage.length,count+(a.anim.load?1:-1));
  }
 }
 function cables(s,tie){

@@ -152,6 +152,31 @@ function lanePose(l,seconds,delays={}){let phase=(((seconds-(delays[l.id]||0))*l
 function trafficAt(seconds,delays={}){return lanes.map(l=>lanePose(l,seconds,delays))}
 function nearbyTraffic(s,range=12000){return (s.voyage?.encounter&&s.voyage.index===20?[0,1,2].map(i=>encounterPose(s,i)):trafficAt(s.navSeconds??s.seconds,s.trafficDelay)).filter(t=>Math.hypot(t.x-s.x,t.z-s.z)<=range)}
 const cargo=[['Contêiner 20 pés','a',12],['Contêiner de ferramentas','a',8],['Cesta de tubos de perfuração','a',16],['Árvore de Natal','b',14],['Contêiner de suprimentos','b',10]];
+// Two 12 h watches. The seven remaining posts have no assumed watch hours.
+const roster=[
+ ['Comandante','Comando'],['Imediato','Comando'],
+ ['Piloto 1','Náutica','A'],['Piloto 2','Náutica','B'],
+ ['MNC 1','Convés','A'],['MNC 2','Convés','A'],
+ ['MNC 3','Convés','B'],['MNC 4','Convés','B'],
+ ['Chefe de máquinas','Máquinas'],['Subchefe de máquinas','Máquinas'],['Condutor de máquinas (CDM)','Máquinas'],
+ ['MNM 1','Máquinas','A'],['MNM 2','Máquinas','B'],
+ ['Cozinheiro','Câmara'],['Taifeiro','Câmara']
+].map(([name,department,watch])=>({name,department,watch}));
+const crewSize=roster.length;
+// Normalized cinematic time. Only one direction can use the gangway at once.
+// Counting completed crossings and posing the walkers use the same clock.
+function crewExchange(p){
+ const inbound=p<.5,progress=clamp((p-(inbound ? .22 : .50))/.28,0,1);
+ const spacing=3,head=progress*(crewSize-1+spacing);
+ const count=clamp(Math.floor(head-spacing+1+1e-8),0,crewSize),walkers=[];
+ for(let i=0;i<crewSize;i++){
+  const t=(head-i)/spacing;
+  if(t>=0&&t<1)walkers.push({t,u:inbound?t:1-t});
+ }
+ return {inbound,walkers,embarked:inbound?count:crewSize,disembarked:inbound?0:count};
+}
+function shipMinutes(s){return Math.floor(390+s.seconds/60)%1440}
+function dutyWatch(s){return shipMinutes(s)<720?'A':'B'}
 const roles=[['Moço de Convés','Convés','Limpar convés 2','Limpar banheiro e corredores','Preparar pintura do manifold'],['Marinheiro de Convés','Convés','Engatar gato de carga','Inspecionar lingadas','Receber mangote'],['Contramestre','Convés','Distribuir tarefas','Conferir amarrações','Inspecionar convés'],['Moço de Máquinas','Máquinas','Limpar dalas','Limpar praça de máquinas','Preparar pintura'],['Marinheiro de Máquinas','Máquinas','Trocar filtro','Inspecionar gerador','Inspecionar motor principal'],['Condutor de Máquinas','Máquinas','Conferir quadro elétrico','Simular partida de gerador','Registrar leitura de motor'],['Oficial de Máquinas','Máquinas','Avaliar redundância','Registrar manutenção','Revisar propulsão'],['Chefe de Máquinas','Máquinas','Coordenar manutenção','Verificar energia','Avaliar avaria'],['2º Oficial de Náutica','Passadiço','Conferir derrota','Registrar comunicação VHF','Conferir carta esquemática'],['1º Oficial de Náutica','Passadiço','Revisar manifesto','Conferir documentação','Conduzir exercício DP'],['Imediato','Passadiço','Conferir CDM','Coordenar convés','Conferir distribuição de cargas'],['Comandante','Passadiço','Aceitar ordem de serviço','Autorizar manobra','Registrar comunicação']];
 const stages=[
 ['Chamada do porto','Receba a ordem e o manifesto da base.','Aceitar chamada','call','port'],
@@ -178,7 +203,7 @@ function generateService(kind,random=Math.random){let keys=Object.keys(serviceKi
  if(kind==='backload'||kind==='full'||kind==='partial'){let n=kind==='backload'?6+Math.floor(random()*5):kind==='full'?2+Math.floor(random()*3):Math.floor(random()*3);for(let i=0;i<n;i++)order.pickups.push({id:'B'+(i+1),type:types[Math.floor(random()*types.length)],unit:order.units.at(-1)})}
  order.initial=stowage.length;order.total=order.initial+order.pickups.length;return {order,stowage}}
 // Six connected missions. Only commit cargo transfers at the end of an animation.
-const chapters=['Troca de turma','Porto do Açu','Operação offshore','Retorno à base','Fundeio externo','Roda a roda'];
+const chapters=['Troca de tripulação','Porto do Açu','Operação offshore','Retorno à base','Fundeio externo','Roda a roda'];
 function newVoyage(previous={},rng=Math.random){
  const old=previous.voyage, pick=a=>a[Math.floor(rng()*a.length)];
  const unit=pick(Object.keys(missionIds).filter(k=>k!==old?.unit));
@@ -207,7 +232,7 @@ function itinerary(v){
  if(itineraryCache.has(key))return itineraryCache.get(key)[v.index];
  const u=v.unit,id=missionIds[u],area=anchorage[v.zone].name;
  const steps=[
- [1,'Troca de turma','Aguarde a lancha no F11 do Açu. Acompanhe a troca junto ao costado.','Receber lancha','crew','interno'],
+ [1,'Troca de tripulação','No F11 do Açu, receba a lancha por boreste. Embarcam os '+crewSize+' substitutos e desembarcam os '+crewSize+' da tripulação anterior.','Receber lancha','crew','interno'],
  [1,'Rancho e manutenção','Use o guindaste de boreste do Deck 01 para receber os dois bags da lancha.','Içar bag','stores','interno'],
  [1,'Retirada de lixo','Use o mesmo guindaste a boreste para baixar o bag de resíduos à lancha.','Descer bag','waste','interno'],
  [2,'Suspender do F11','Recolha o ferro. Siga pela carta para o T2.','Suspender','weigh','interno'],
@@ -286,12 +311,18 @@ function voyageLift(s){
  if(!list&&!supply&&k!=='crew')return null;
  const why=reason(s);if(why)return {ok:false,msg:why};
  const load=['take','collect','stores'].includes(k),unit=current(s)[4],plan=s.approachPlans[unit];
- const item=list?list[n]:{id:k+n,type:'bag',...bagLanding,w:1.35,l:1.35,name:k==='crew'?'Turma rendida':k==='waste'?'Resíduos':n?'Material de manutenção':'Rancho'};
+ const item=k==='crew'?{id:'crew',type:'personnel',x:8.5,z:-7,name:'Troca de tripulação'}:list?list[n]:{id:k+n,type:'bag',...bagLanding,w:1.35,l:1.35,name:k==='waste'?'Resíduos':n?'Material de manutenção':'Rancho'};
  return {ok:true,anim:{voyage:true,k,item,i:n,unit,load,side:plan?.unitSide,crane:plan?.crane,total:list?.length||(k==='stores'?2:1)}};
 }
 function commitVoyageLift(s,a){
  const p=voyageLift(s),b=p?.anim;
  if(!p?.ok||b.k!==a.k||b.i!==a.i||b.item.id!==a.item.id||b.unit!==a.unit)return {ok:false,msg:p?.msg||'Operação alterada.'};
+ if(b.k==='crew'){
+  s.voyage.crewChange={embarked:crewSize,disembarked:crewSize,at:s.seconds};
+  s.xp+=10;
+  const done=moveOn(s);
+  return {...done,msg:'Troca completa · '+crewSize+' embarcaram e '+crewSize+' desembarcaram.'};
+ }
  if(b.item.type!=='bag'){
   if(b.load)s.stowage.push(b.item);
   else s.stowage=s.stowage.filter(c=>c.id!==b.item.id);
@@ -349,8 +380,16 @@ function voyageAction(s,choice){
 }
 
 function serviceStage(s){if(s.voyage)return voyageStage(s);let o=s.serviceOrder;if(!o)return stages[s.stage];let u=o.units[o.index]||o.units[0];if(o.phase==='complete')return ['Ordem encerrada','Aguarde nova chamada','Próxima ordem','complete','port'];if(o.phase==='return')return ['Retorno ao Açu','Atracar e entregar o backload','Amarrar','dock','port'];if(o.phase==='wait')return ['Aguardar nova chamada','Fundeio de espera','Aguardar','standby','port'];return [o.title,'Aproximação e operação','Confirmar posição','dp',u]}
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),angle=x=>Math.atan2(Math.sin(x),Math.cos(x)),current=s=>serviceStage(s),target=s=>{if(s.slipId&&slipById(s.slipId))return slipById(s.slipId);let id=current(s)[4];if(s.voyage){const t=voyageTarget(s,id);if(t)return t}return id==='port'||s.clearance[id]&&s.approachPlans[id]?workPoint(s,id):unitCenter(id)},dist=(s,t)=>Math.hypot(s.x-t.x,s.z-t.z),speed=s=>Math.hypot(s.u,s.w),stable=s=>s.dp&&s.engines.every(Boolean)&&s.thrusterAvailable.every(Boolean)&&speed(s)<.8&&Math.hypot(s.x-s.dpX,s.z-s.dpZ)<5;
-const approachRadius=500;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),angle=x=>Math.atan2(Math.sin(x),Math.cos(x)),current=s=>serviceStage(s),target=s=>{if(s.slipId&&slipById(s.slipId))return slipById(s.slipId);let id=current(s)[4];if(s.voyage){const t=voyageTarget(s,id);if(t)return t}return id==='port'||s.clearance[id]&&s.approachPlans[id]?workPoint(s,id):unitCenter(id)},dist=(s,t)=>Math.hypot(s.x-t.x,s.z-t.z),speed=s=>Math.hypot(s.u,s.w),stable=s=>s.dp&&s.engines.every(Boolean)&&s.thrusterAvailable.every(Boolean)&&groundSpeed(s)<.8&&Math.hypot(s.x-s.dpX,s.z-s.dpZ)<5;
+const approachRadius=500,dpRadius=9;
+function station(s,id=current(s)[4]){
+ const plan=s.approachPlans?.[id];
+ if(!plan||!s.clearance[id])return null;
+ const dx=plan.x-s.x,dz=plan.z-s.z,c=Math.cos(s.h),a=Math.sin(s.h),distance=Math.hypot(dx,dz);
+ const inside=distance<=dpRadius,aligned=Math.abs(angle(s.h-plan.h))<=.35;
+ return {distance,inside,aligned,heading:plan.h,fore:dx*a+dz*c,starboard:dx*c-dz*a,
+  ready:inside&&aligned&&stable(s)&&!s.grounded};
+}
 function approachDistance(s,id=current(s)[4]){let p=unitCenter(id);return p?dist(s,p):Infinity}
 function outsideZone(s,id){return approachDistance(s,id)>=approachRadius}
 function missionOffshore(s){if(s.voyage&&current(s)[3]==='exit')return null;let id=current(s)[4];return id!=='port'&&s.stage<13&&ports[id]?id:null}
@@ -382,7 +421,7 @@ function reportDrift(s,id){let d=s.driftReports[id];if(!d||!ports[id]||id==='por
 function authorize(s,id=current(s)[4]){if(id==='port'||!ports[id]||!s.driftReports[id]||!s.approachPlans[id]||!outsideZone(s,id))return false;s.clearance[id]=true;
  let last=s.plot?.points?.at(-1);if(last?.id===missionIds[id]){let p=s.approachPlans[id];s.plot={routeVersion:1,origin:{x:s.x,z:s.z},points:[{x:p.x,z:p.z,name:ports[id].name+' · posição DP',id:missionIds[id],work:true}]}}return true}
 function legacyPlan(s,id){let u=unitCenter(id),p=ports[id],h=Math.abs(angle(s.h-Math.PI))<Math.abs(angle(s.h))?Math.PI:0;return{side:h===0?'BE':'BB',unitSide:'oeste',crane:'vante',h,x:p.x,z:p.z,legacy:true}}
-function reason(s){if(s.grounded)return propulsionBlock(s);let k=current(s)[3],d=dist(s,target(s)),unit=current(s)[4];if(s.voyage){if(['give','collect'].includes(k))k='unload';else if(!['dp','dock'].includes(k))return voyageReason(s,k)}if(k==='anchor')return s.anchor==='pronto'?'':'Deixe o ferro pronto.';if(k==='dock')return s.contact||s.trafficContact?'Afaste o casco do contato.':s.anchor!=='pronto'?'Prepare o ferro.':d>9?'Aproxime-se até 9 m da marca.':speed(s)>.7?'Reduza a velocidade.':Math.abs(angle(s.h-berthHeading(s)))>.2?'Alinhe proa '+((Math.round(berthHeading(s)*180/Math.PI)+360)%360)+'°.':'';if(k==='load')return s.moored?'':'Embarcação não amarrada.';if(['dp','unload','hose','transfer','finish'].includes(k))return !s.clearance[unit]&&!outsideZone(s,unit)?'VHF: zona de 500 m sem autorização. Retorne à área externa.':!s.driftReports[unit]&&!s.approachPlans[unit]?'VHF: teste de deriva pendente (fora dos 500 m).':(!s.clearance[unit]||!s.approachPlans[unit])?'VHF: confirme a ordem da plataforma fora dos 500 m.':d>8?'Alcance a posição designada.':Math.abs(angle(s.h-s.approachPlans[unit].h))>.35?'Alinhe à proa designada '+(s.approachPlans[unit].h===0?'000°':'180°')+'.':!stable(s)?'Ative DP e aguarde estabilidade.':k==='transfer'&&!s.hose?'Mangote desconectado.':'';return ''}
+function reason(s){if(s.grounded)return propulsionBlock(s);let k=current(s)[3],d=dist(s,target(s)),unit=current(s)[4];if(s.voyage){if(['give','collect'].includes(k))k='unload';else if(!['dp','dock'].includes(k))return voyageReason(s,k)}if(k==='anchor')return s.anchor==='pronto'?'':'Deixe o ferro pronto.';if(k==='dock')return s.contact||s.trafficContact?'Afaste o casco do contato.':s.anchor!=='pronto'?'Prepare o ferro.':d>9?'Aproxime-se até 9 m da marca.':speed(s)>.7?'Reduza a velocidade.':Math.abs(angle(s.h-berthHeading(s)))>.2?'Alinhe proa '+((Math.round(berthHeading(s)*180/Math.PI)+360)%360)+'°.':'';if(k==='load')return s.moored?'':'Embarcação não amarrada.';if(['dp','unload','hose','transfer','finish'].includes(k))return !s.clearance[unit]&&!outsideZone(s,unit)?'VHF: zona de 500 m sem autorização. Retorne à área externa.':!s.driftReports[unit]&&!s.approachPlans[unit]?'VHF: teste de deriva pendente (fora dos 500 m).':(!s.clearance[unit]||!s.approachPlans[unit])?'VHF: confirme a ordem da plataforma fora dos 500 m.':!station(s,unit).inside?'Aproxime-se até '+dpRadius+' m do ponto de DP.':!station(s,unit).aligned?'Alinhe à proa designada '+(s.approachPlans[unit].h===0?'000°':'180°')+'.':!stable(s)?'Ative DP e aguarde estabilidade.':k==='transfer'&&!s.hose?'Mangote desconectado.':'';return ''}
 function migrate(saved){let s={...fresh(),...saved,guide:false,autoMode:'manual',pump:false,throttle:0,azMode:false,power:[0,0],thrusters:[0,0],thrusterActual:[0,0],u:0,w:0,yaw:0,groundVX:0,groundVZ:0,wakeTrail:[],navSeconds:saved.navSeconds??saved.seconds??0,liftActive:false,driftTest:null};if(saved.v===1){let unit=Object.entries(shortPorts).sort((a,b)=>Math.hypot(saved.x-a[1].x,saved.z-a[1].z)-Math.hypot(saved.x-b[1].x,saved.z-b[1].z))[0][0];if(saved.stage>=5&&unit!=='port'&&dist(saved,shortPorts[unit])<230){let dx=ports[unit].x-shortPorts[unit].x,dz=ports[unit].z-shortPorts[unit].z;s.x+=dx;s.z+=dz;s.dpX+=dx;s.dpZ+=dz;}s.clearance={a:saved.stage>=6,b:saved.stage>=9,c:false,d:false};s.zoneBreach={};s.v=2;}if(saved.v!==3){s.approachPlans={};s.driftReports={};for(let id of ['a','b','c','d']){let completed=id==='a'&&s.stage>=6||id==='b'&&s.stage>=9,inside=s.clearance[id]&&approachDistance(s,id)<500;if(completed||inside){s.approachPlans[id]=legacyPlan(s,id);s.clearance[id]=true;}else s.clearance[id]=false;}}s.v=3;
  if(!saved.geoVersion&&saved.stage<=4){
   if(saved.moored||saved.stage===3||saved.stage===4){s.x=port.x;s.z=port.z;s.h=dockHeading;s.moored=!!saved.moored;}
@@ -403,7 +442,11 @@ function migrate(saved){let s={...fresh(),...saved,guide:false,autoMode:'manual'
  if(!s.thrusterAvailable.every(Boolean))s.dp=false;
  if(s.voyage?.index===20&&s.voyage.encounter){
   for(const k of ['u','w','yaw','throttle','rudder','groundVX','groundVZ'])if(Number.isFinite(saved[k]))s[k]=saved[k];
- }else repairLegacyTraffic(s);return s}
+ }else repairLegacyTraffic(s);
+ if(s.grounded&&keel(s)?.ukc>0){s.grounded=false;s.lowWater=false}
+ s.dpDrive=null;
+ if(s.dp)dpForces(s,currentVector(s));
+ return s}
 function advance(s){let prev=current(s)[4];s.stage=Math.min(13,s.stage+1);let next=current(s)[4],end=s.plot?.points?.at(-1);if(prev!==next&&end?.id===(missionIds[prev]||prev))s.plot=null;s.xp+=15;return {ok:true,msg:'Etapa concluída · +15 XP'}}
 function pendingLift(s){if(s.voyage)return voyageLift(s);let k=current(s)[3],unit=current(s)[4];if(!['load','unload'].includes(k))return null;let why=reason(s);if(why)return{ok:false,msg:why};let i=s.cargo.findIndex((v,j)=>k==='load'?v===0:v===1&&cargo[j][1]===unit);if(i<0)return null;return{ok:true,anim:{i,load:k==='load',unit,crane:s.approachPlans[unit]?.crane||'vante',side:s.approachPlans[unit]?.unitSide||'oeste'}}}
 function completeLift(s,anim){if(s.voyage)return commitVoyageLift(s,anim);let p=pendingLift(s);if(!p?.ok||p.anim.i!==anim.i||p.anim.load!==anim.load||p.anim.unit!==anim.unit)return{ok:false,msg:p?.msg||'Ordem alterada.'};return action(s)}
@@ -435,21 +478,21 @@ function tickMooring(s,dt){let o=s.mooringOp;if(!o||o.waiting)return;o.elapsed+=
  if(!s.moored)s.anchor=o.practice?'pronto':'peado';
  if(s.voyage){moveOn(s);return}if(o.practice){if(s.slipId){s.stage=13;s.slipComplete=s.moored}else s.stage=s.moored?3:2}else advance(s);
 }
-function action(s,choice){if(s.mooringOp)return mooringCommand(s);if(s.voyage)return voyageAction(s,choice);let why=reason(s),k=current(s)[3],unit=current(s)[4];if(why)return{ok:false,msg:why};if(k==='complete')return{ok:true,restart:true};if(k==='dock')return startMooring(s,'tie');if(k==='depart'&&s.moored)return startMooring(s,'release');if(k==='depart'){s.moored=s.dp=false;cancelAuto(s);zeroAz(s);zeroThrusters(s);s.throttle=0;s.anchor='peado'}if(k==='load'||k==='unload'){let i=s.cargo.findIndex((v,j)=>k==='load'?v===0:v===1&&cargo[j][1]===unit);if(i<0)return advance(s);s.cargo[i]=k==='load'?1:2;s.xp+=10;if(!s.cargo.some((v,j)=>k==='load'?v===0:v===1&&cargo[j][1]===unit))advance(s);return{ok:true,msg:cargo[i][0]+(k==='load'?' embarcado':' entregue')+' · +10 XP',anim:{i,load:k==='load',unit}}}if(k==='hose')s.hose=true;if(k==='transfer'&&s.volume<600){s.pump=!s.pump;return{ok:true,msg:s.pump?'Transferência iniciada.':'Transferência pausada.'}}if(k==='finish'){s.hose=s.pump=s.dp=false;s.voyages++;s.xp+=100}return advance(s)}
+function action(s,choice){if(s.mooringOp)return mooringCommand(s);if(s.voyage)return voyageAction(s,choice);let why=reason(s),k=current(s)[3],unit=current(s)[4];if(why)return{ok:false,msg:why};if(k==='complete')return{ok:true,restart:true};if(k==='dock')return startMooring(s,'tie');if(k==='depart'&&s.moored)return startMooring(s,'release');if(k==='depart'){s.moored=s.dp=false;cancelAuto(s);zeroAz(s);zeroThrusters(s);s.throttle=0;s.anchor='peado'}if(k==='load'||k==='unload'){let i=s.cargo.findIndex((v,j)=>k==='load'?v===0:v===1&&cargo[j][1]===unit);if(i<0)return advance(s);s.cargo[i]=k==='load'?1:2;s.xp+=10;if(!s.cargo.some((v,j)=>k==='load'?v===0:v===1&&cargo[j][1]===unit))advance(s);return{ok:true,msg:cargo[i][0]+(k==='load'?' embarcado':' entregue')+' · +10 XP',anim:{i,load:k==='load',unit}}}if(k==='hose')s.hose=true;if(k==='transfer'&&s.volume<600){s.pump=!s.pump;return{ok:true,msg:s.pump?'Transferência iniciada.':'Transferência pausada.'}}if(k==='finish'){s.hose=false;dropDP(s);s.voyages++;s.xp+=100}return advance(s)}
 function zeroAz(s){s.azMode=false;s.power=[0,0];}
 function cancelAuto(s){s.guide=false;s.autoMode='manual'}
 function propulsionBlock(s,i=null){if(s.grounded)return 'Encalhado · abra a sonda para recuperar o PSV.';if(s.mooringOp)return 'CABOS EM MANOBRA — aguarde a conclusão.';if(s.liftActive)return 'IÇAMENTO EM ANDAMENTO — aguarde ou cancele.';if(s.moored)return 'AMARRADO — conclua as cargas e desamarre.';if(s.anchor==='fundeado')return 'FUNDEADO — recolha o ferro.';if(s.hose)return 'MANGOTE CONECTADO — finalize a operação.';if(i!==null?!s.engines[i]:!s.engines.some(Boolean))return 'PROPULSOR INDISPONÍVEL — confira Máquinas.';return ''}
 function thrusterBlock(s,i){if(s.grounded)return propulsionBlock(s);if(s.mooringOp?.mode==='tie'&&!s.mooringOp.manual)return s.thrusterAvailable[i]?'':'THRUSTER INDISPONÍVEL — confira Máquinas.';if(s.mooringOp||s.liftActive||s.moored||s.anchor==='fundeado'||s.hose)return propulsionBlock(s);return s.thrusterAvailable[i]?'':'THRUSTER INDISPONÍVEL — confira Máquinas.'}
-function zeroThrusters(s){s.thrusters=[0,0];s.thrusterActual=[0,0];}
-function setThruster(s,i,value){if(![0,1].includes(i))return false;let v=clamp(Number(value)||0,-100,100);if(v&&thrusterBlock(s,i))return false;s.thrusters[i]=v;if(v){cancelAuto(s);s.dp=s.pump=false;cancelDrift(s,'Thruster acionado durante o teste.');}return true}
-function thrusterFailure(s,i){if(![0,1].includes(i))return false;s.thrusterAvailable[i]=!s.thrusterAvailable[i];if(!s.thrusterAvailable[i]){s.thrusters[i]=s.thrusterActual[i]=0;s.dp=s.pump=false;s.incidents++;}return true}
-function stop(s){zeroAz(s);zeroThrusters(s);cancelAuto(s);s.throttle=0;s.pump=false;if(!s.hose)s.dp=false;}
-function setThrottle(s,value){if(propulsionBlock(s))return false;zeroAz(s);s.throttle=clamp(Number(value)||0,-100,100);s.dp=s.pump=false;return true;}
+function zeroThrusters(s){s.thrusters=[0,0];if(!s.dp)s.thrusterActual=[0,0];}
+function setThruster(s,i,value){if(![0,1].includes(i))return false;let v=clamp(Number(value)||0,-100,100);if(v&&thrusterBlock(s,i))return false;s.thrusters[i]=v;if(v){cancelAuto(s);dropDP(s);cancelDrift(s,'Thruster acionado durante o teste.');}return true}
+function thrusterFailure(s,i){if(![0,1].includes(i))return false;s.thrusterAvailable[i]=!s.thrusterAvailable[i];if(!s.thrusterAvailable[i]){s.thrusters[i]=s.thrusterActual[i]=0;dropDP(s);s.incidents++;}return true}
+function stop(s){zeroAz(s);zeroThrusters(s);cancelAuto(s);s.throttle=0;s.pump=false;if(!s.hose)dropDP(s);}
+function setThrottle(s,value){if(propulsionBlock(s))return false;zeroAz(s);s.throttle=clamp(Number(value)||0,-100,100);dropDP(s);return true;}
 function bearing(s,t=target(s)){return (Math.atan2(t.x-s.x,t.z-s.z)*180/Math.PI+360)%360}
-function headingHold(s,value){if(propulsionBlock(s)||!Number.isFinite(Number(value)))return false;if(s.azMode){const forward=s.power.reduce((sum,p,i)=>sum+(s.engines[i]?p*Math.cos(s.azimuth[i]*Math.PI/180):0),0)/2;s.throttle=Math.round(clamp(forward,-100,100));}zeroAz(s);zeroThrusters(s);s.dp=s.pump=false;s.setHeading=((Number(value)%360)+360)%360;s.autoMode='heading';s.guide=true;return true;}
-function setAz(s,i,angleValue,powerValue){if(![0,1].includes(i)||propulsionBlock(s,i))return false;let a=Number(angleValue)||0;s.azimuth[i]=((a+180)%360+360)%360-180;s.power[i]=clamp(Number(powerValue)||0,0,100);s.azMode=true;cancelAuto(s);s.dp=s.pump=false;s.throttle=0;return true}
+function headingHold(s,value){if(propulsionBlock(s)||!Number.isFinite(Number(value)))return false;if(s.azMode){const forward=s.power.reduce((sum,p,i)=>sum+(s.engines[i]?p*Math.cos(s.azimuth[i]*Math.PI/180):0),0)/2;s.throttle=Math.round(clamp(forward,-100,100));}zeroAz(s);zeroThrusters(s);dropDP(s);s.setHeading=((Number(value)%360)+360)%360;s.autoMode='heading';s.guide=true;return true;}
+function setAz(s,i,angleValue,powerValue){if(![0,1].includes(i)||propulsionBlock(s,i))return false;let a=Number(angleValue)||0;s.azimuth[i]=((a+180)%360+360)%360-180;s.power[i]=clamp(Number(powerValue)||0,0,100);s.azMode=true;cancelAuto(s);dropDP(s);s.throttle=0;return true}
 function bothAz(s,a,p=35){if(propulsionBlock(s))return false;let any=false;for(let i=0;i<2;i++)if(s.engines[i])any=setAz(s,i,a,p)||any;return any}
-function currentVector(s){const a=s.rough?1.1:.28,phase=(s.navSeconds??s.seconds)/180,offshore=Math.abs(s.x)>50000,sign=offshore?Math.cos(phase*.11+(s.x-b.x)/5000+Math.PI):1;return{x:a*sign*(.8+.25*Math.sin(phase)),z:a*(.25+.40*Math.sin(phase*.73+1))}}
+function currentVector(s){const a=s.rough?1.1:.28,phase=(s.navSeconds??s.seconds)/180,offshore=Math.abs(s.x)>50000,sign=offshore?Math.cos(phase*.11+(s.x-b.x)/5000+Math.PI):1;return{x:a*sign*(.8+.25*Math.sin(phase)+.07*Math.sin(phase*43)),z:a*(.25+.40*Math.sin(phase*.73+1)+.06*Math.cos(phase*59))}}
 function velocity(s){let c=currentVector(s);if(s.grounded||s.mooringOp||s.moored||s.anchor==='fundeado')return{x:0,z:0};return{x:Math.sin(s.h)*s.u+Math.cos(s.h)*s.w+c.x,z:Math.cos(s.h)*s.u-Math.sin(s.h)*s.w+c.z}}
 // SOG/COG are measured from actual displacement, including a stopped or obstructed hull.
 function groundVelocity(s){return Number.isFinite(s.groundVX)&&Number.isFinite(s.groundVZ)?{x:s.groundVX,z:s.groundVZ}:velocity(s)}
@@ -482,7 +525,7 @@ function obstacleDepth(x,z,h=0){
  return Math.max(0,depth)
 }
 function obstacle(x,z,h=0){return obstacleDepth(x,z,h)>0}
-function recordStructureContact(s){if(!s.contact){s.incidents++;s.collisionCount++;s.damage=Math.min(100,s.damage+15);s.factor=1;}s.contact=true;s.dp=false;s.pump=false;cancelAuto(s);}
+function recordStructureContact(s){if(!s.contact){s.incidents++;s.collisionCount++;s.damage=Math.min(100,s.damage+15);s.factor=1;}s.contact=true;dropDP(s);cancelAuto(s);}
 // Hull footprints exactly match the upper hull silhouettes in both renderers.
 // Separating-axis depth (positive = overlap); the broad phase avoids SAT at sea.
 const playerHull=[[-7.85,vesselSpec.stern],[7.85,vesselSpec.stern],[8.75,-49.2],[9.145,-45.5],[9.145,13.5],[8.94,18],[7.1,25],[4.2,30.8],[1.4,33.4],[0,vesselSpec.bow],[-1.4,33.4],[-4.2,30.8],[-7.1,25],[-8.94,18],[-9.145,13.5],[-9.145,-45.5],[-8.75,-49.2]];
@@ -551,6 +594,13 @@ function channelMargin(x,z,f){
  for(const e of f.edges)d=Math.min(d,lineDistance2(x,z,e));
  return Math.sqrt(d)-f.width/2;
 }
+// Inner faces of the breakwater, dredged basin and berth pockets. The
+// natural shelf must not rise behind the ship when backing between piers.
+// The solid coast, piers and breakwater still use independent collision tests.
+const imbetibaBasin=[
+ [-77960,-57560],[-77845,-57125],[-77645,-57055],[-77380,-57185],
+ [-77285,-57370],[-77440,-57620],[-77543,-57824],[-77770,-57730]
+];
 function bedAt(x,z,exercise=false){
  if(x>-10000){
   if(!inMap(geo,x,z))return null;
@@ -567,6 +617,7 @@ function bedAt(x,z,exercise=false){
   return Math.max(base,14.5-outer*.029,10-inner*.02);
  }
  if(!inMap(macae,x,z)||(x+76600)**2+(z+57900)**2>4050**2)return null;
+ if(x>=-77960&&x<=-77285&&z>=-57824&&z<=-57055&&signedPolygon(x,z,imbetibaBasin)>=0)return 9;
  const north=Math.min(channelMargin(x,z,fairways[0]),channelMargin(x,z,fairways[2]));
  const south=channelMargin(x,z,fairways[1]);
  let d;
@@ -665,9 +716,53 @@ function polygonOverlap(A,B,margin=0){let depth=Infinity;
  return depth;
 }
 function repairLegacyTraffic(s){let delays=s.trafficDelay||(s.trafficDelay={});for(let l of lanes){let t=lanePose(l,s.navSeconds??s.seconds,delays);if(hullDepth(s,t)<=1e-7)continue;let prior=delays[l.id]||0;for(let back=.5;back<=90;back+=.5){delays[l.id]=prior+back;if(hullDepth(s,lanePose(l,s.navSeconds??s.seconds,delays))<=1e-7)break}}}
-function recordTrafficContact(s,hit){if(!s.trafficContact||s.trafficContact!==hit){s.incidents++;s.collisionCount++;s.damage=Math.min(100,s.damage+25);stop(s);s.factor=1;s.u=s.w=s.yaw=0;}s.trafficContact=hit;s.dp=false;s.pump=false;cancelAuto(s);}
+function recordTrafficContact(s,hit){if(!s.trafficContact||s.trafficContact!==hit){s.incidents++;s.collisionCount++;s.damage=Math.min(100,s.damage+25);stop(s);s.factor=1;s.u=s.w=s.yaw=0;}s.trafficContact=hit;dropDP(s);cancelAuto(s);}
+// DP holds the position and heading captured at engagement. The two stern
+// azimuths share surge. Sway and yaw are split with both transverse tunnels.
+// Keep automatic demand separate so taking manual control never inherits it.
+function allocateDP(s,flow){
+ const c=Math.cos(s.h),a=Math.sin(s.h),dx=s.dpX-s.x,dz=s.dpZ-s.z;
+ const cross=flow.x*c-flow.z*a,along=flow.x*a+flow.z*c;
+ const surge=clamp(.52*(dx*a+dz*c)-along-.55*(s.u+along),-2.5,2.5);
+ const sway=clamp(.80*(dx*c-dz*a)-cross-.35*(s.w+cross),-2.7,2.7);
+ const yaw=clamp(1.25*angle(s.dpH-s.h)-.28*s.yaw,-.22,.22);
+ const lateral=.32*sway/2.7,common=surge/8.3,split=.62*yaw/.38;
+ const z=[common+split,common-split],power=[],azimuth=[];
+ for(let i=0;i<2;i++){
+  power.push(100*Math.hypot(lateral,z[i]));
+  azimuth.push(Math.atan2(lateral,z[i])*180/Math.PI);
+ }
+ // The azimuths act aft of the centre. Counter their moment with extra
+ // bow effort. Clamp the two tunnel orders independently at saturation.
+ const tunnel=.68*sway/2.7,twist=(.38*yaw+.2*lateral)/.28;
+ const eff=1/(1+(s.u/2.8)**2);
+ const thrusters=[tunnel+twist,tunnel-twist].map(v=>clamp(v,-eff,eff));
+ return {azimuth,power,thrusters};
+}
+function dpForces(s,flow){
+ const d=s.dpDrive=allocateDP(s,flow);
+ const x=[],z=[];
+ for(let i=0;i<2;i++){
+  const thrust=s.engines[i]?d.power[i]/100:0;
+  x.push(thrust*Math.sin(rad(d.azimuth[i])));z.push(thrust*Math.cos(rad(d.azimuth[i])));
+ }
+ s.thrusterActual=d.thrusters.map((v,i)=>s.thrusterAvailable[i]?v:0);
+ const [bow,stern]=s.thrusterActual;
+ return {u:(z[0]+z[1])*4.15,w:(x[0]+x[1]+bow+stern)*1.35,
+  yaw:(z[0]-z[1])*.19-(x[0]+x[1])*.10+(bow-stern)*.14};
+}
+function driveOutput(s){return s.dp&&s.dpDrive?s.dpDrive:s}
+function dropDP(s){
+ if(s.dp||s.dpDrive)s.thrusterActual=[0,0];
+ s.dpDrive=null;s.dp=false;s.pump=false;
+}
 function propellerWash(s,i){
- if(!s.engines[i]||s.moored||s.anchor==='fundeado'||s.hose)return null;
+ if(!s.engines[i]||s.moored||s.anchor==='fundeado'||(s.hose&&!s.dp))return null;
+ if(s.dp){
+  if(!s.dpDrive)return null;
+  const a=rad(s.dpDrive.azimuth[i]),p=s.dpDrive.power[i]/100;
+  return p>.001?{x:-Math.sin(a),z:-Math.cos(a),p,dp:true}:null;
+ }
  if(s.azMode){let a=s.azimuth[i]*Math.PI/180,p=s.power[i]/100;return p>.03?{x:-Math.sin(a),z:-Math.cos(a),p}:null}
  let p=Math.abs(s.throttle)/100;if(p<.03)return null;
  // Manual joystick is a bow-turn command, not a direct azimuth angle.
@@ -683,8 +778,8 @@ function recordWake(s){
   if(trail.length>192)trail.shift();
  }
 }
-function dp(s){if(s.grounded||s.mooringOp||s.moored||s.anchor==='fundeado'||!s.engines.every(Boolean)||!s.thrusterAvailable.every(Boolean))return false;if(s.dp){s.dp=s.pump=false;zeroThrusters(s);return true}zeroAz(s);zeroThrusters(s);cancelAuto(s);s.dp=true;s.dpX=s.x;s.dpZ=s.z;s.dpH=s.h;s.throttle=0;return true}
-function failure(s,i){s.engines[i]=!s.engines[i];if(!s.engines.every(Boolean)){s.dp=s.pump=false;cancelAuto(s);s.power[i]=0;s.incidents++}}
+function dp(s){if(s.grounded||s.mooringOp||s.moored||s.anchor==='fundeado'||!s.engines.every(Boolean)||!s.thrusterAvailable.every(Boolean))return false;if(s.dp){dropDP(s);zeroThrusters(s);return true}zeroAz(s);zeroThrusters(s);cancelAuto(s);s.dp=true;s.dpX=s.x;s.dpZ=s.z;s.dpH=s.h;s.throttle=0;dpForces(s,currentVector(s));return true}
+function failure(s,i){s.engines[i]=!s.engines[i];if(!s.engines.every(Boolean)){dropDP(s);cancelAuto(s);s.power[i]=0;s.incidents++}}
 const timeScales=[1,5,20,60,120,600,1800];
 function timeFactor(s,hold={}){let f=timeScales.includes(s.factor)?s.factor:1;
  if(s.voyage?.index===20)f=Math.min(f,5);
@@ -714,19 +809,23 @@ if(s.grounded){stop(s);s.u=s.w=s.yaw=0;}else if(s.mooringOp||s.moored||s.anchor=
   if(poseAllowed(s.x+dx,s.z+dz,s.h)){s.x+=dx;s.z+=dz;}
  }else zeroThrusters(s);
 }else{if(s.hose||s.liftActive){hold={};zeroThrusters(s);}let jx=clamp(Number(hold.jx)||0,-1,1),f=s.throttle/100,turn=clamp((hold.right?1:0)-(hold.left?1:0)+jx,-1,1),side=(hold.be?1:0)-(hold.bb?1:0),yr=turn*.22;
-if(Math.abs(turn)>.025){zeroAz(s);cancelAuto(s);s.dp=s.pump=false;}if(side&&s.thrusterAvailable.some(Boolean)){cancelAuto(s);s.dp=s.pump=false;}let lateralShortcut=side;side=0;
+if(Math.abs(turn)>.025){zeroAz(s);cancelAuto(s);dropDP(s);}if(side&&s.thrusterAvailable.some(Boolean)){cancelAuto(s);dropDP(s);}let lateralShortcut=side;
 if(s.guide&&eng){if(s.autoMode==='heading'){let err=angle(s.setHeading*Math.PI/180-s.h);yr=clamp(err*1.4,-.25,.25);}else cancelAuto(s);}
-if(s.dp){let dx=s.dpX-s.x,dz=s.dpZ-s.z,lat=drift.x*Math.cos(s.h)-drift.z*Math.sin(s.h),lon=drift.x*Math.sin(s.h)+drift.z*Math.cos(s.h);side=clamp((dx*Math.cos(s.h)-dz*Math.sin(s.h))*.42-lat/2.7,-1,1);let want=clamp((dx*Math.sin(s.h)+dz*Math.cos(s.h))*.6-lon,-1.2,2.5);f=want/(want>=0?8.3:3.5);yr=clamp(angle(s.dpH-s.h)*1.5,-.22,.22)}
-let desiredU=f*(f>=0?8.3:3.5)*eng,desiredW=side*2.7*eng,desiredYaw=yr*eng;
-if(s.azMode&&!s.guide&&!s.dp){let thrust=s.power.map((v,i)=>s.engines[i]?v/100:0),z=thrust.map((v,i)=>v*Math.cos(s.azimuth[i]*Math.PI/180)),x=thrust.map((v,i)=>v*Math.sin(s.azimuth[i]*Math.PI/180));desiredU=(z[0]+z[1])*4.15;desiredW=(x[0]+x[1])*1.35;desiredYaw=(z[0]-z[1])*.19+(x[0]-x[1])*.10;}
+let desiredU=f*(f>=0?8.3:3.5)*eng,desiredW=0,desiredYaw=yr*eng;
+if(s.dp){
+ const forces=dpForces(s,drift);
+ desiredU=forces.u;desiredW=forces.w;desiredYaw=forces.yaw;
+}else{
+ if(s.azMode&&!s.guide){let thrust=s.power.map((v,i)=>s.engines[i]?v/100:0),z=thrust.map((v,i)=>v*Math.cos(s.azimuth[i]*Math.PI/180)),x=thrust.map((v,i)=>v*Math.sin(s.azimuth[i]*Math.PI/180));desiredU=(z[0]+z[1])*4.15;desiredW=(x[0]+x[1])*1.35;desiredYaw=(z[0]-z[1])*.19+(x[0]-x[1])*.10;}
 // Game approximation: lateral force and opposite moments at bow/stern.
  // Both commands in the same direction add sway; opposite signs add yaw.
  // Tunnel thruster efficiency fades at longitudinal speed. Main propulsors remain independent.
  const eff=1/(1+(Math.abs(s.u)/2.8)**2);
- s.thrusterActual=s.thrusters.map((v,i)=>!s.dp&&!s.guide&&!thrusterBlock(s,i)?(lateralShortcut?lateralShortcut:v/100)*eff:0);
+ s.thrusterActual=s.thrusters.map((v,i)=>!s.guide&&!thrusterBlock(s,i)?(lateralShortcut?lateralShortcut:v/100)*eff:0);
  const [bow,stern]=s.thrusterActual;
  desiredW+=(bow+stern)*1.35;desiredYaw+=(bow-stern)*.14;
- s.rudder+=(turn*30-s.rudder)*Math.min(1,p*4);s.yaw+=(desiredYaw-s.yaw)*Math.min(1,p*1.7);
+ }
+s.rudder+=(turn*30-s.rudder)*Math.min(1,p*4);s.yaw+=(desiredYaw-s.yaw)*Math.min(1,p*1.7);
 let priorDepth=obstacleDepth(s.x,s.z,s.h),nextHeading=angle(s.h+s.yaw*p),rotDepth=obstacleDepth(s.x,s.z,nextHeading),blocked=false;
 // Don't rotate the hull deeper into solid geometry, but permit a freeing turn.
 if(rotDepth>priorDepth+1e-6){s.yaw=0;blocked=true;}else if(trafficBlocked(s.x,s.z,nextHeading)){s.yaw=0;}else s.h=nextHeading;
@@ -765,5 +864,5 @@ if(s.pump){if(!stable(s)||dist(s,workPoint(s,'b'))>13||!s.hose)s.pump=false;else
 if(s.task&&!s.task.ready){s.task.progress=Math.min(1,s.task.progress+service/90);s.task.ready=s.task.progress>=1}}
 function task(s,i){if(s.task||!roles[s.role][i+2])return false;s.task={name:roles[s.role][i+2],progress:0,ready:false};return true}
 function finishTask(s){if(!s.task?.ready)return false;s.xp+=25;s.tasks++;s.task=null;return true}
-return{bedAt,tideAt,keel,depthSettings,recoverGrounding,trainingBank,practiceStart,shoals,soundings,fairways,signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
+return{crewSize,crewExchange,roster,dutyWatch,shipMinutes,station,dpRadius,driveOutput,bedAt,tideAt,keel,depthSettings,recoverGrounding,trainingBank,practiceStart,shoals,soundings,fairways,signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
 

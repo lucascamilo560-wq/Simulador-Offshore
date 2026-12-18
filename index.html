@@ -309,15 +309,110 @@ button:disabled{opacity:.47;cursor:not-allowed}
 #bottomLegend{font-size:10px;color:#c2dce6;line-height:1.3;flex:1}
 #probe{font-size:11px;white-space:nowrap;padding:3px 8px;min-height:32px}
 @media(max-width:700px){#hud #sonar #echo{font-size:9px}}
+/* Compact work-point instrument above the sightline. */
+#dpStrip{display:none}
+body #mission.compact.has-station{max-height:none;overflow:visible}
+body #mission.compact.has-station>:not(.caption):not(#dpStrip){display:none}
+body #mission.compact.has-station>#dpStrip{display:flex;justify-content:space-between;align-items:center;gap:5px;border-top:1px solid #a9cbd331;padding-top:4px;margin-top:3px}
+#dpRange,#dpOffset{display:block;font-variant-numeric:tabular-nums;white-space:nowrap}
+#dpRange{font-size:13px;color:#ffd690;line-height:16px}
+#dpStrip.in-zone #dpRange{color:var(--mint)}
+#dpOffset{font-size:10px;line-height:14px;color:#d4e5e9}
+#dpConfirm{min-height:34px;padding:3px 7px;font-size:11px;white-space:nowrap}
+#dpConfirm:disabled{opacity:1;color:#dae8ee;background:#183344;border-color:transparent}
+#dpStrip.ready #dpConfirm{background:var(--mint);color:#10282a}
+#autoPower{display:flex;align-items:center;justify-content:space-around;gap:4px;color:var(--mint);font-size:11px;line-height:18px;font-weight:750;font-variant-numeric:tabular-nums}
+#autoPower div{white-space:nowrap}
+#autoPower i{display:inline-block;margin-right:2px;font-style:normal;font-size:13px;line-height:14px}
+#thrToggleNormal{white-space:pre-line;font-variant-numeric:tabular-nums}
+@media(pointer:coarse){
+ body #mission.compact.has-station{min-width:218px}
+ body #controls #autoPower{font-size:9px;gap:2px}
+ body #controls #thrToggleNormal{font-size:9px;line-height:12px;min-height:32px}
+}
+@media(pointer:coarse) and (orientation:landscape){
+ body #mission.compact.has-station{width:242px}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:310px){
+ body #mission.compact.has-station{top:calc(var(--edge-t) + 47px);padding:2px 5px}
+ body #mission.compact.has-station>#dpStrip{padding-top:1px;margin-top:1px}
+ body #mission.compact.has-station #missionHead button{min-height:25px}
+ #dpConfirm{min-height:29px}
+}
+#watchSummary{color:var(--mint);font-weight:700;margin:10px 0}
+.watch-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px}
+.watch-group{padding:10px;border:1px solid #91caca45;border-radius:10px;line-height:1.5}
+.watch-group h3{margin:0 0 6px;font-size:14px;color:#cbdee8}
+.watch-group.on-watch{border-color:var(--mint);background:#65dfbf12}
+.watch-group.on-watch h3{color:var(--mint)}
+#watchOther{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
+#watchOther h3{grid-column:1/-1}
+@media(max-width:420px){.watch-list{font-size:12px}.watch-group{padding:7px}.watch-group h3{font-size:12px}}
+/* Mouse and keyboard. The space between the consoles belongs to the camera. */
+.pc-only{display:none}
+@media (min-width:760px) and (pointer:fine){
+ body{--helm-gap:clamp(10px,1.2vw,20px);--steer-w:clamp(160px,13vw,194px);--drive-w:clamp(244px,19vw,290px);--lever-h:clamp(105px,15vh,154px)}
+ body #controls{left:var(--helm-gap);right:var(--helm-gap);bottom:var(--helm-gap);transform:none;max-width:none;display:grid;grid-template-columns:var(--steer-w) minmax(0,1fr) var(--drive-w);gap:10px;align-items:end;pointer-events:none}
+ body #controls>.panel{pointer-events:auto;min-width:0;box-shadow:0 4px 16px #00192438;background:#0e2735eb;padding:10px;border-color:#9abcca55}
+ #controls .steer,#controls .drive{grid-row:1;width:100%;gap:7px}
+ #controls .steer{grid-column:1}
+ #controls .drive{grid-column:3}
+ #controls .caption{font-size:11px;line-height:16px;letter-spacing:.035em}
+ #controls .joystick{width:var(--lever-h);height:var(--lever-h);cursor:grab}
+ #controls .joystick:active{cursor:grabbing}
+ #controls .joy-knob{width:31px;height:31px}
+ #controls .lever-axis,#controls #throttle{height:var(--lever-h)}
+ #controls .lever-shell{grid-template-columns:1fr 1fr}
+ #controls #throttle{width:37px;cursor:ns-resize}
+ #controls .lever-marks{font-size:9px}
+ #controls .prop-buttons{align-self:stretch;grid-template-rows:repeat(3,1fr)}
+ #controls .prop-buttons button,#controls .mode-row button,#controls .thr-toggle{font-size:12px;min-height:32px}
+ #controls input[type=range]:not(#throttle){cursor:ew-resize}
+ #controls input:disabled{cursor:default}
+ #controls .pc-only{display:flex;align-items:center;justify-content:space-between;gap:5px}
+ #controls .pc-side button{flex:1;min-height:30px;font-size:11px;padding:4px;touch-action:none}
+ #controls .pc-key{font-weight:600;color:#c0d3dc;font-size:10px}
+ #controls .pc-key kbd{color:#e4f2f5;background:#244353;padding:2px 4px;border-radius:3px;font:bold 10px system-ui}
+ #controls .pc-key button{font-size:10px;padding:2px 5px;min-height:22px}
+ body #controls>#thrusterPanel{position:relative;inset:auto;grid-column:2;grid-row:1;width:min(100%,400px);justify-self:start;max-height:min(43vh,256px);overflow:auto;gap:4px}
+ #thrusterPanel .thr-row{grid-template-columns:69px minmax(0,1fr) 60px 30px;gap:5px}
+ #thrusterPanel .thr-scale{padding:0 100px 0 74px}
+ #thrusterPanel .thr-shortcuts{display:none}
+ body #controls.az-open{grid-template-columns:2fr 3fr}
+ body #controls.az-open>#thrusterPanel{grid-column:1}
+ #controls.az-open>#azpanel{grid-column:2;grid-row:1;justify-self:end;width:min(100%,610px);max-height:calc(100dvh - 150px);overflow:auto}
+ #controls.az-open .thr-shortcuts{display:flex}
+ body #mission{top:138px;left:var(--helm-gap);width:min(357px,43vw);max-height:calc(100dvh - var(--lever-h) - 305px);overflow:auto}
+ body #mission.compact.has-station{width:318px}
+ body #dpConfirm{font-size:13px;min-height:38px}
+ body #dpRange{font-size:15px}body #dpOffset{font-size:12px;margin-top:3px}
+ body #hud{left:var(--helm-gap)}
+ body #map{right:var(--helm-gap);top:54px;max-height:calc(100dvh - var(--lever-h) - 224px);overflow:auto;z-index:5}
+ body.az-ui #map{max-height:calc(100dvh - 362px)}
+ body:not(.clear-view):not(.walking) #toast{bottom:var(--helm-gap);max-width:calc(100vw - 2 * var(--drive-w) - 50px);pointer-events:none}
+ body:has(#thrusterPanel:not([hidden])) #toast,body.az-ui #toast{bottom:auto;top:56px;left:auto;right:190px;transform:none;max-width:290px}
+ body #autoPower{font-size:13px}
+ #controls button:hover:not(:disabled):not(.active){border-color:#90dcca;background:#254d5b}
+ #controls button:focus-visible{outline-offset:1px}
+}
+@media (min-width:760px) and (pointer:fine) and (max-height:655px){
+ body{--lever-h:94px;--helm-gap:7px}
+ body #controls>.panel{padding:6px}
+ body #controls .drive,body #controls .steer{gap:4px}
+ #controls .prop-buttons button,#controls .mode-row button,#controls .thr-toggle{min-height:28px}
+ body #mission{top:128px;max-height:max(90px,calc(100dvh - 348px))}
+ body #map,body.az-ui #map{max-height:max(115px,calc(100dvh - 288px))}
+ body #controls.az-open>#azpanel{max-height:48dvh}
+}
 </style></head><body><canvas id="scene" aria-label="Cenário 3D offshore"></canvas><div id="unitMarker" hidden aria-hidden="true"><span id="unitMarkerLabel"></span><i></i></div><header><div class="brand"><b>◈</b><div>OFFSHORE<small>OPERAÇÕES MARÍTIMAS</small></div></div><div class="top"><span id="offline" class="pill">● LOCAL</span><button id="timeTop" aria-label="Escolher aceleração do tempo">⏱ ×1</button><button id="azToggle">AZ</button><button id="camera">◉ Proa</button><button id="fovToggle" hidden aria-label="Campo de visão">80°</button><button id="viewToggle" aria-label="Alternar controles e vista livre" aria-pressed="false">Ver</button><button id="mapToggle" aria-label="Carta">Carta</button><button id="menu" aria-label="Configurações">☰</button></div></header>
 <div id="hud" class="panel"><div class="metric"><small>PROA (HDG)</small><b id="heading">000°</b><span id="courseLabel">COG —</span></div><div class="metric"><small>VELOCIDADE (SOG)</small><b id="speed">0.0</b><span id="motionLabel">nós · parado</span><span id="runLabel">Percorrido 0 m</span></div><button class="metric" id="sonar" aria-label="Sonda e calado"><small id="echo"></small><b id="mode">MANUAL</b><span id="weatherlabel">Corrente leve</span><span id="clockMobile">06:30 · ×1</span></button><div class="metric"><small>HORA SIM.</small><b id="clock">06:30</b><span id="factorlabel">×1</span></div></div>
-<aside id="mission" class="panel compact"><div class="caption"><div><i class="dot"></i>MISSÃO</div><div id="missionHead"><span id="number"></span><button id="practiceBtn" title="Treinar manobras sem afetar a viagem">Treino</button><button id="radioBtn" hidden>VHF</button><button id="missionMore" aria-label="Mostrar detalhes da missão">Detalhes ▾</button></div></div><h1 id="title"></h1><p id="desc"></p><div id="extra"></div><div class="bar"><i id="progress"></i></div><div class="foot"><span id="distance"></span><button id="action" class="primary"></button></div><div id="routeSummary" hidden></div><div id="opStatus" hidden></div><div id="msg" role="status" aria-live="polite"></div></aside>
+<aside id="mission" class="panel compact"><div class="caption"><div><i class="dot"></i>MISSÃO</div><div id="missionHead"><span id="number"></span><button id="practiceBtn" title="Treinar manobras sem afetar a viagem">Treino</button><button id="radioBtn" hidden>VHF</button><button id="missionMore" aria-label="Mostrar detalhes da missão">Detalhes ▾</button></div></div><div id="dpStrip" hidden><div><strong id="dpRange"></strong><span id="dpOffset"></span></div><button id="dpConfirm" disabled></button></div><h1 id="title"></h1><p id="desc"></p><div id="extra"></div><div class="bar"><i id="progress"></i></div><div class="foot"><span id="distance"></span><button id="action" class="primary"></button></div><div id="routeSummary" hidden></div><div id="opStatus" hidden></div><div id="msg" role="status" aria-live="polite"></div></aside>
 <div id="map" class="panel" hidden><div class="caption">CARTA DO SIMULADOR <span>N ↑</span></div><canvas id="chart" width="380" height="270"></canvas><div class="depthRow"><div id="bottomLegend" hidden></div><button id="probe" hidden>Sondar</button></div><div id="target" hidden></div><div id="plotInfo">Escolha um destino.</div><strong id="routeLeg" hidden></strong><div class="chart-actions"><button id="plotMission">Missão</button><button id="destinations">Destinos</button><button id="mapScale">Escala</button></div><div class="chart-actions"><button id="plotAdd">+ Ponto</button><button id="plotNext" hidden>Próx. ponto</button><button id="clearPlot" hidden>Limpar</button></div><button id="plotGo" class="primary" hidden>Usar rumo no piloto</button><div id="geoLabel"></div><div id="anpAttribution">ANP · instalações 11/2026 · carta de jogo, não usar para navegação</div><div id="geoAttribution" hidden><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · ODbL · ⚓ verde disponível · lilás especial</div></div><div id="rolebar" class="panel" hidden><div class="caption">POSTO ATUAL</div><button id="role">Comandante</button><button id="manifest">Manifesto</button><button id="career">Carreira</button></div>
 <div id="controls"><section class="panel" id="thrusterPanel" aria-label="Propulsores transversais" hidden>
 <div class="thr-head"><strong>PROPULSORES TRANSVERSAIS</strong><button id="thrZero">Zerar ambos</button><button id="thrClose" aria-label="Recolher propulsores transversais">×</button></div>
 <div class="thr-row"><label for="thr0">Bow Thruster<small>Proa</small></label><input id="thr0" type="range" min="-100" max="100" step="5" value="0" aria-label="Bow thruster: empuxo lateral da proa"><output id="thrRead0">0%</output><button id="thrZero0" aria-label="Zerar bow thruster">0</button></div>
 <div class="thr-row"><label for="thr1">Stern Thruster<small>Popa</small></label><input id="thr1" type="range" min="-100" max="100" step="5" value="0" aria-label="Stern thruster: empuxo lateral da popa"><output id="thrRead1">0%</output><button id="thrZero1" aria-label="Zerar stern thruster">0</button></div>
 <div class="thr-scale"><span>← BB</span><span>0</span><span>BE →</span></div>
-<div class="thr-shortcuts"><button data-hold="bb" aria-label="Segure para deslocar ambos a bombordo">← BB</button><span>Segure para mover de lado</span><button data-hold="be" aria-label="Segure para deslocar ambos a boreste">BE →</button></div><div id="thrStatus"></div></section><div id="azpanel" class="panel" hidden><div class="az-top"><span id="azHint">Direção do empuxo · aumente a potência para mover</span><span id="azMotion">0.0 kn</span></div><section id="azunit0" class="az-unit bb"><div class="caption"><strong>BOMBORDO</strong><span>AZ 1</span></div><div class="az-head"><div class="az-dial"><i id="azneedle0" class="az-needle"></i></div><div class="az-read"><small>AZIMUTE</small><b id="azread0">000°</b><span id="azstatus0">Disponível</span></div></div><label class="az-label" for="azangle0">Direção <output id="azout0">0°</output></label><input id="azangle0" type="range" min="0" max="360" step="5" value="0" aria-label="Azimute bombordo"><label class="az-label" for="azpower0">Empuxo <output id="azpout0">0%</output></label><input id="azpower0" type="range" min="0" max="100" step="5" value="0" aria-label="Empuxo bombordo"></section><section id="azunit1" class="az-unit be"><div class="caption"><strong>BORESTE</strong><span>AZ 2</span></div><div class="az-head"><div class="az-dial"><i id="azneedle1" class="az-needle"></i></div><div class="az-read"><small>AZIMUTE</small><b id="azread1">000°</b><span id="azstatus1">Disponível</span></div></div><label class="az-label" for="azangle1">Direção <output id="azout1">0°</output></label><input id="azangle1" type="range" min="0" max="360" step="5" value="0" aria-label="Azimute boreste"><label class="az-label" for="azpower1">Empuxo <output id="azpout1">0%</output></label><input id="azpower1" type="range" min="0" max="100" step="5" value="0" aria-label="Empuxo boreste"></section><div class="az-actions"><div class="az-status" id="azModeLabel">EM ESPERA</div><button id="azStop">NEUTRO</button><button id="azDp">DP</button><button id="azGuide">PILOTO</button><button id="thrToggleAz" class="thr-toggle" aria-label="Abrir bow e stern thrusters" aria-expanded="false">THR</button></div><div class="az-presets"><button id="azForward">↑ AVANTE</button><button id="azReverse">↓ RÉ</button><button id="azLeft">← BB</button><button id="azRight">BE →</button></div></div><div class="panel steer"><div class="caption">GUINADA <span id="rudder">0°</span></div><div id="joystick" class="joystick" role="slider" tabindex="0" aria-label="Joystick de guinada, bombordo e boreste" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><div class="joy-label"><span></span><span></span><span>BB</span><span>BE</span></div><div id="joyknob" class="joy-knob"></div></div><div class="dial"><i id="dial"></i></div><button id="thrToggleNormal" class="thr-toggle" aria-label="Abrir bow e stern thrusters" aria-expanded="false">↔ THRUSTERS</button></div><div class="panel drive"><div class="caption">MANETE · POTÊNCIA <span id="thrust">NEUTRO</span></div><div class="throttle-meter"><i id="thrustbar"></i></div><div class="lever-shell"><div class="lever-axis"><input id="throttle" type="range" min="-100" max="100" value="0" step="5" aria-label="Manete de propulsão: puxar para ré ou empurrar para avante"><div class="lever-marks"><span>100% AVANTE</span><span>0 NEUTRO</span><span>100% RÉ</span></div></div><div class="prop-buttons"><button id="fwd">▲ AVANTE</button><button id="stop">NEUTRO</button><button id="rev">▼ RÉ</button></div></div><div class="row mode-row"><button id="dp">DP</button><button id="guide">PILOTO</button><button id="viewCrew">BORDO</button></div></div><div class="panel quick"><div class="caption">ESTADO A BORDO</div><button id="anchor">⚓ Ferro</button><button id="engine">▥ Máquinas</button><button id="time">⏱ Tempo ×1</button></div></div>
+<div class="thr-shortcuts"><button data-hold="bb" aria-label="Segure para deslocar ambos a bombordo">← BB</button><span>Segure para mover de lado</span><button data-hold="be" aria-label="Segure para deslocar ambos a boreste">BE →</button></div><div id="thrStatus"></div></section><div id="azpanel" class="panel" hidden><div class="az-top"><span id="azHint">Direção do empuxo · aumente a potência para mover</span><span id="azMotion">0.0 kn</span></div><section id="azunit0" class="az-unit bb"><div class="caption"><strong>BOMBORDO</strong><span>AZ 1</span></div><div class="az-head"><div class="az-dial"><i id="azneedle0" class="az-needle"></i></div><div class="az-read"><small>AZIMUTE</small><b id="azread0">000°</b><span id="azstatus0">Disponível</span></div></div><label class="az-label" for="azangle0">Direção <output id="azout0">0°</output></label><input id="azangle0" type="range" min="0" max="360" step="5" value="0" aria-label="Azimute bombordo"><label class="az-label" for="azpower0">Empuxo <output id="azpout0">0%</output></label><input id="azpower0" type="range" min="0" max="100" step="5" value="0" aria-label="Empuxo bombordo"></section><section id="azunit1" class="az-unit be"><div class="caption"><strong>BORESTE</strong><span>AZ 2</span></div><div class="az-head"><div class="az-dial"><i id="azneedle1" class="az-needle"></i></div><div class="az-read"><small>AZIMUTE</small><b id="azread1">000°</b><span id="azstatus1">Disponível</span></div></div><label class="az-label" for="azangle1">Direção <output id="azout1">0°</output></label><input id="azangle1" type="range" min="0" max="360" step="5" value="0" aria-label="Azimute boreste"><label class="az-label" for="azpower1">Empuxo <output id="azpout1">0%</output></label><input id="azpower1" type="range" min="0" max="100" step="5" value="0" aria-label="Empuxo boreste"></section><div class="az-actions"><div class="az-status" id="azModeLabel">EM ESPERA</div><button id="azStop">NEUTRO</button><button id="azDp">DP</button><button id="azGuide">PILOTO</button><button id="thrToggleAz" class="thr-toggle" aria-label="Abrir bow e stern thrusters" aria-expanded="false">THR</button></div><div class="az-presets"><button id="azForward">↑ AVANTE</button><button id="azReverse">↓ RÉ</button><button id="azLeft">← BB</button><button id="azRight">BE →</button></div></div><div class="panel steer"><div class="caption">GUINADA <span class="pc-only">A / D</span><span id="rudder">0°</span></div><div id="joystick" class="joystick" role="slider" tabindex="0" aria-label="Joystick de guinada, bombordo e boreste" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><div class="joy-label"><span></span><span></span><span>BB</span><span>BE</span></div><div id="joyknob" class="joy-knob"></div></div><div class="pc-only pc-side"><button id="portShift" data-hold="bb" title="Segure Q para deslocar a bombordo">Q ← BB</button><button id="starboardShift" data-hold="be" title="Segure E para deslocar a boreste">BE → E</button></div><div class="dial"><i id="dial"></i></div><button id="thrToggleNormal" class="thr-toggle" aria-label="Abrir bow e stern thrusters" aria-expanded="false">↔ THRUSTERS</button></div><div class="panel drive"><div id="autoPower" aria-label="Empuxo automático dos azimutais" hidden><div><i id="vector0">↑</i><span id="autoAz0"></span></div><div><i id="vector1">↑</i><span id="autoAz1"></span></div></div><div class="caption" id="manualPower">MANETE · POTÊNCIA <span id="thrust">NEUTRO</span></div><div class="throttle-meter"><i id="thrustbar"></i></div><div class="lever-shell"><div class="lever-axis"><input id="throttle" type="range" min="-100" max="100" value="0" step="1" aria-label="Manete de propulsão: puxar para ré ou empurrar para avante"><div class="lever-marks"><span>100% AVANTE</span><span>0 NEUTRO</span><span>100% RÉ</span></div></div><div class="prop-buttons"><button id="fwd">▲ AVANTE</button><button id="stop">NEUTRO</button><button id="rev">▼ RÉ</button></div></div><div class="row mode-row"><button id="dp">DP</button><button id="guide">PILOTO</button><button id="viewCrew">BORDO</button></div><div class="pc-only pc-key"><span><kbd>W</kbd> <kbd>S</kbd> Manete</span><span><kbd>P</kbd> DP</span><button id="keyboardHelp" aria-label="Atalhos do teclado">? Atalhos</button></div></div><div class="panel quick"><div class="caption">ESTADO A BORDO</div><button id="anchor">⚓ Ferro</button><button id="engine">▥ Máquinas</button><button id="time">⏱ Tempo ×1</button></div></div>
 <div id="walkInfo" hidden><strong id="walkLevel">Convés principal</strong><span id="walkPlace"></span><small>Arraste para olhar · escada a ré por BE · passagem por vante</small></div><div id="walkPanel" hidden><div id="walkPad" aria-label="Deslocamento a pé"><button data-walk="up" aria-label="Andar para frente">↑</button><button data-walk="left" aria-label="Andar para esquerda">←</button><button data-walk="down" aria-label="Andar para trás">↓</button><button data-walk="right" aria-label="Andar para direita">→</button></div><button id="walkExit">Voltar à navegação</button></div><button id="wingBB" hidden>Asa BB</button><button id="wingBE" hidden>Asa BE</button><button id="bridgeSwitch"  hidden aria-label="Alternar estação de vante e de ré">↺ Ré</button><div id="viewSafe" class="panel"><span id="viewMotion">NEUTRO</span><button id="viewNeutral">NEUTRO</button></div><div id="toast" role="status"></div><dialog id="modal"><div class="modalhead"><h2 id="modaltitle"></h2><button id="close" aria-label="Fechar">×</button></div><div id="modalbody"></div></dialog><div id="error" hidden><h2>WebGL indisponível</h2><p>Abra em um navegador com aceleração gráfica e suporte a WebGL.</p></div>
-<script src="acu-map.js?v=099"></script><script src="macae-map.js?v=099"></script><script src="anp-units.js?v=099"></script><script src="core.js?v=099"></script><script src="render.js?v=099"></script><script src="game.js?v=099"></script></body></html>
+<script src="acu-map.js?v=0910"></script><script src="macae-map.js?v=0910"></script><script src="anp-units.js?v=0910"></script><script src="core.js?v=0910"></script><script src="render.js?v=0910"></script><script src="game.js?v=0910"></script></body></html>

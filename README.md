@@ -198,3 +198,12 @@ Para reconstruir o arquivo único, execute `node tools/build-offline.cjs`. Para 
 - Toque em **Folga** ou abra **☰ → Sonda, calado e maré**. Confira a profundidade sob o casco e o ponto de menor folga. Em **Carta → Sondar**, toque na água sem alterar sua derrota.
 - Abra `?raso=1` com calado de 5,0 m ou `?raso=1&calado=4.5` com 4,5 m. Dê avante a 000° com 65% de potência em maré zero. Compare a passagem pelo banco de treino. Se encalhar, toque em **Recuperar**. Use **Retomar** para voltar à viagem.
 - A batimetria parcial é uma aproximação para o simulador. Consulte [referências e limitações](data/BATHYMETRY.md). O jogo não serve para navegação.
+
+### Alpha 0.9.10
+
+- Em **Bordo → Tripulação**, confira os 15 tripulantes. O jogo alterna os quartos de 12 horas às 00h e às 12h. Cada turma tem um piloto, dois MNC e um MNM. Os outros sete postos ficam sem escala diária predefinida.
+- A primeira missão registra a troca integral pela lancha no F11. Embarcam 15 e desembarcam 15. O registro só avança no fim da animação. Use `?troca=1` para treinar sem substituir a campanha salva.
+- No computador, use W/S para a manete, Shift + W/S para 1%, A/D para guinar, Q/E para deslocamento lateral e espaço para neutro. P alterna DP, T mostra os thrusters, Z mostra os azimutais, M abre a carta, C muda a câmera e V alterna a vista livre. O botão **? Atalhos** mostra a lista. Ao recolher o painel de thrusters, os comandos transversais manuais voltam ao neutro.
+- Depois da autorização pelo VHF, recolha a missão para acompanhar a distância ao ponto de trabalho, as componentes relativas à proa e o estado do DP. A confirmação exige até 9 m de distância ao ponto, alinhamento e DP estável. O DP mantém o ponto onde foi ligado. A compensação de corrente e os esforços nos dois azimutais e dois thrusters são aproximações de jogo. Abra `?dp=1` para experimentar na FORTE.
+- Em `?macae=1&vista=externa`, o fundo simulado de Imbetiba cobre as duas faces de cada píer. O molhe e o cais continuam sólidos.
+- Execute `node tests/dp.test.cjs` para simular os seis berços, o limite do DP, a recuperação depois de uma perturbação e as duas formas de rendição.
