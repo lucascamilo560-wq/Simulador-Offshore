@@ -198,3 +198,45 @@ assert.ok(filled.length>=14&&filled.some(c=>c.bay===10)&&filled.every(c=>c.z-c.l
 assert.ok(S.hullDepth({x:0,z:0,h:0},{x:0,z:-89,h:0})>0,'new stern is solid beyond the previous length');
 assert.equal(S.hullDepth({x:0,z:0,h:0},{x:0,z:-95,h:0}),0);
 console.log('PASS — 84,73 × 18,29 m, popa sólida alongada e estiva em dez baias');
+
+// A rudder command alone cannot turn a stationary hull, even when drifting.
+{
+ const simulateTurn=(q,hold={},seconds=5)=>{
+  for(let i=0;i<seconds*20;i++)S.step(q,.05,hold);
+ };
+ for(const hold of [{jx:1},{jx:-1},{left:true},{right:true}]){
+  const q=water();q.rough=true;
+  const start=q.h;
+  simulateTurn(q,hold);
+  assert.ok(Math.abs(q.rudder)>29);
+  assert.equal(q.u,0);
+  assert.ok(S.groundSpeed(q)>.5);
+  assert.equal(q.yaw,0);
+  assert.ok(Math.abs(S.angle(q.h-start))<1e-10);
+ }
+ const pilot=water();S.headingHold(pilot,90);
+ simulateTurn(pilot);
+ assert.equal(pilot.h,0);
+ assert.equal(pilot.throttle,0);
+ S.setThrottle(pilot,50);simulateTurn(pilot);
+ assert.ok(pilot.h>.3);
+ const dead=water();S.setThrottle(dead,80);S.failure(dead,0);S.failure(dead,1);
+ simulateTurn(dead,{jx:1});
+ assert.equal(dead.h,0);
+ const coast=water();coast.u=3;
+ simulateTurn(coast,{right:true},2);
+ assert.ok(coast.h>.05&&coast.throttle===0);
+ simulateTurn(coast,{right:true},28);
+ const stopped=coast.h;
+ simulateTurn(coast,{right:true});
+ assert.ok(Math.abs(coast.h-stopped)<1e-8);
+ for(const power of [60,-60]){
+  const q=water();S.setThrottle(q,power);
+  simulateTurn(q,{left:true});
+  assert.ok(q.h<-.1&&q.u*power>0);
+ }
+ const swivel=water();S.setThruster(swivel,0,60);S.setThruster(swivel,1,-60);
+ simulateTurn(swivel);
+ assert.ok(swivel.h>.3&&swivel.u===0);
+ console.log('PASS — leme sem seguimento, corrente, piloto, inércia, ré e giro com thrusters');
+}

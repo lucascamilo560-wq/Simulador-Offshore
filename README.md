@@ -207,3 +207,8 @@ Para reconstruir o arquivo único, execute `node tools/build-offline.cjs`. Para 
 - Depois da autorização pelo VHF, recolha a missão para acompanhar a distância ao ponto de trabalho, as componentes relativas à proa e o estado do DP. A confirmação exige até 9 m de distância ao ponto, alinhamento e DP estável. O DP mantém o ponto onde foi ligado. A compensação de corrente e os esforços nos dois azimutais e dois thrusters são aproximações de jogo. Abra `?dp=1` para experimentar na FORTE.
 - Em `?macae=1&vista=externa`, o fundo simulado de Imbetiba cobre as duas faces de cada píer. O molhe e o cais continuam sólidos.
 - Execute `node tests/dp.test.cjs` para simular os seis berços, o limite do DP, a recuperação depois de uma perturbação e as duas formas de rendição.
+
+### Alpha 0.9.11
+
+- O leme e o piloto de proa dependem do seguimento longitudinal na água e do empuxo dos propulsores principais. Com a manete em neutro, o efeito do leme diminui à medida que o navio perde seguimento. A deriva com a corrente, sozinha, não dá governo.
+- O joystick continua indicando o bordo desejado da guinada. Para girar parado, use os thrusters de proa e popa em sentidos opostos ou os azimutais com empuxos diferentes. O DP continua comandando os propulsores de forma independente.

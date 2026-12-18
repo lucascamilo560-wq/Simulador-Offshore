@@ -793,6 +793,13 @@ function timeFactor(s,hold={}){let f=timeScales.includes(s.factor)?s.factor:1;
 }
 function serviceFactor(s,hold={}){return !s.mooringOp&&!s.liftActive&&(s.moored||s.dp||s.anchor==='fundeado')&&!s.contact&&!s.trafficContact&&timeScales.includes(s.factor)?s.factor:timeFactor(s,hold)}
 function step(s,dt,hold={}){let remain=Math.max(0,Math.min(.6,dt));while(remain>1e-7){let f=timeFactor(s,hold),p=Math.min(.5,remain*f),service=serviceFactor(s,hold)*p/f;simulate(s,p,hold,service);remain-=p/f;}}
+// Simplified conventional steering. Use longitudinal speed through the water,
+// not SOG from current or sideways motion. The joystick commands bow direction.
+// Propeller wash can give steerage before the hull starts making way.
+function rudderAuthority(u,thrust){
+ const way=clamp((Math.abs(u)-.08)/4,0,1);
+ return way+(1-way)*Math.abs(thrust);
+}
 function simulate(s,sim,hold={},service=sim){let startX=s.x,startZ=s.z,p=sim,drift=currentVector(s),eng=s.engines.filter(Boolean).length/2;
 const delays=s.trafficDelay||(s.trafficDelay={}),closeTraffic=nearbyTraffic(s,170);let trafficHit=null;
 s.navSeconds+=sim;s.seconds+=service;s.sea+=service;
@@ -811,7 +818,7 @@ if(s.grounded){stop(s);s.u=s.w=s.yaw=0;}else if(s.mooringOp||s.moored||s.anchor=
 }else{if(s.hose||s.liftActive){hold={};zeroThrusters(s);}let jx=clamp(Number(hold.jx)||0,-1,1),f=s.throttle/100,turn=clamp((hold.right?1:0)-(hold.left?1:0)+jx,-1,1),side=(hold.be?1:0)-(hold.bb?1:0),yr=turn*.22;
 if(Math.abs(turn)>.025){zeroAz(s);cancelAuto(s);dropDP(s);}if(side&&s.thrusterAvailable.some(Boolean)){cancelAuto(s);dropDP(s);}let lateralShortcut=side;
 if(s.guide&&eng){if(s.autoMode==='heading'){let err=angle(s.setHeading*Math.PI/180-s.h);yr=clamp(err*1.4,-.25,.25);}else cancelAuto(s);}
-let desiredU=f*(f>=0?8.3:3.5)*eng,desiredW=0,desiredYaw=yr*eng;
+let desiredU=f*(f>=0?8.3:3.5)*eng,desiredW=0,desiredYaw=yr*rudderAuthority(s.u,f*eng);
 if(s.dp){
  const forces=dpForces(s,drift);
  desiredU=forces.u;desiredW=forces.w;desiredYaw=forces.yaw;
