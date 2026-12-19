@@ -294,7 +294,7 @@ console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à 
  console.log('PASS — câmeras externa e passadiço, troca de orientação, dois recebimentos e retirada pelo guindaste BE');
  const {wakeField,macaeInfill}=run('({wakeField,macaeInfill})');
  const ship={...S.fresh(),x:22000,z:6700,h:0,throttle:93};
- for(let i=0;i<185;i++)S.step(ship,.2,{jx:i>143?.56:0});
+ for(let i=0;i<185;i++)S.step(ship,.2,{jx:i>70?.56:0});
  assert.ok(ship.wakeTrail.length>32&&Math.abs(ship.h-ship.wakeTrail[0].h)>.5);
  assert.ok(ship.wakeTrail.some(q=>q.jets.every(j=>j?.p>.9)));
  ship.u=ship.throttle=0;
@@ -312,7 +312,7 @@ console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à 
 
 {
  const run=src=>vm.runInContext(src,c);
- for(const id of ['draftSelect','tideSelect','applyDepth','showBottom','startBank','echoDetail','echoWater','echoClear','echoBed','echoTide','floatAgain'])nodes[id]=node(id);
+ for(const id of ['draftSelect','tideSelect','applyDepth','showBottom','startBank','echoDetail','echoWater','echoClear','echoBed','echoTide','streamRead','floatAgain'])nodes[id]=node(id);
  nodes.chart.width=380;nodes.chart.height=270;
  const old=run('JSON.stringify(s.voyage)');
  run('shoalPractice()');
@@ -401,4 +401,24 @@ console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à 
  assert.match(nodes.watchSummary.textContent,/Turma A/);
  run('close()');
  console.log('PASS — quadro da tripulação e atualização da turma à meia-noite e ao meio-dia');
+}
+
+{
+ const run=src=>vm.runInContext(src,c),old=run('JSON.stringify(s.voyage)');
+ const turns=[];
+ for(const ebb of [false,true]){
+  run('tideTrial('+ebb+')');
+  assert.equal(nodes.speed.textContent,'6.0');
+  assert.match(nodes.runLabel.textContent,ebb?/7\.1 kn/:/4\.9 kn/);
+  nodes.sonar.onclick();
+  assert.match(nodes.streamRead.textContent,ebb?/Vazante.*contra/:/Enchente.*a favor/);
+  turns.push(run('(()=>{close();const h=s.h;for(let i=0;i<300;i++)S.step(s,.05,{jx:2/3});return S.angle(s.h-h)*180/Math.PI})()'));
+  assert.ok(run('!s.grounded&&!s.contact&&s.rudder===20'));
+ }
+ assert.ok(turns[0]>12&&turns[1]>turns[0]+2);
+ run('seaTrial(30,0)');
+ assert.match(nodes.waveRead.textContent,/4,0 m/);
+ run('togglePractice()');
+ assert.equal(run('JSON.stringify(s.voyage)'),old);
+ console.log('PASS — treino a 6 nós no fundo, enchente, vazante, mar de proa e retorno à viagem');
 }

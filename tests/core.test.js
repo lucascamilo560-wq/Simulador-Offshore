@@ -9,8 +9,8 @@ function water(){let q=S.fresh();q.x=12000;q.z=-12000;return q}
 s=water();assert.equal(S.setAz(s,0,0,100),true);assert.equal(S.setAz(s,1,0,100),true);for(let i=0;i<300;i++)S.step(s,1/30);assert.ok(s.u>6.5);assert.ok(Math.abs(s.h)<.01);s=water();S.setAz(s,0,0,100);S.setAz(s,1,180,100);for(let i=0;i<120;i++)S.step(s,1/30);assert.ok(Math.abs(s.u)<.01);assert.ok(Math.abs(s.h)>.5);S.failure(s,0);assert.equal(s.power[0],0);assert.equal(S.setAz(s,0,40,50),false);S.zeroAz(s);assert.equal(s.azMode,false);assert.equal(s.power[1],0);s=water();S.setAz(s,0,90,60);S.setAz(s,1,90,60);for(let i=0;i<120;i++)S.step(s,1/30);assert.ok(s.w>1);S.dp(s);assert.equal(s.azMode,false);assert.deepEqual(s.power,[0,0]);console.log('PASS — propulsores independentes, rotação, lateral, falha e transição DP');
 
 
-s=water(); assert.ok(S.setThrottle(s,70));for(let i=0;i<160;i++)S.step(s,.03,{jx:.7});assert.ok(s.h>.3);assert.ok(s.u>0);S.setThrottle(s,-100);for(let i=0;i<500;i++)S.step(s,.03);assert.ok(s.u<-3);S.stop(s);for(let i=0;i<500;i++)S.step(s,.03);assert.ok(Math.abs(s.u)<.05);console.log('PASS — manete avante/ré, guinada e inércia');
-s=water();assert.ok(S.headingHold(s,90));S.setThrottle(s,50);for(let i=0;i<600;i++)S.step(s,.03);assert.ok(Math.abs(S.angle(s.h-Math.PI/2))<.12);S.step(s,.03,{jx:1});assert.equal(s.guide,false);
+s=water(); assert.ok(S.setThrottle(s,70));for(let i=0;i<550;i++)S.step(s,.03,{jx:.7});assert.ok(s.h>.3);assert.ok(s.u>0);S.setThrottle(s,-100);for(let i=0;i<500;i++)S.step(s,.03);assert.ok(s.u<-3);S.stop(s);for(let i=0;i<500;i++)S.step(s,.03);assert.ok(Math.abs(s.u)<.05);console.log('PASS — manete avante/ré, guinada e inércia');
+s=water();assert.ok(S.headingHold(s,90));S.setThrottle(s,50);for(let i=0;i<2000;i++)S.step(s,.03);assert.ok(Math.abs(S.angle(s.h-Math.PI/2))<.12);S.step(s,.03,{jx:1});assert.equal(s.guide,false);
 // Autopilot does not select a destination, set power, brake, or correct COG.
 s=water();s.x=12000;s.z=-12000;s.stage=5;s.rough=true;assert.ok(S.headingHold(s,0));assert.equal(s.throttle,0);let x0=s.x,z0=s.z;for(let i=0;i<200;i++)S.step(s,.025);assert.ok(s.x>x0+3);assert.ok(Math.abs(s.h)<.02);assert.equal(s.throttle,0);S.setThrottle(s,65);for(let i=0;i<600;i++)S.step(s,.025);assert.ok(s.z>z0+50);assert.ok(s.guide);assert.equal(s.setHeading,0);assert.ok(Math.abs(S.angle(s.h))<.02);assert.ok(S.course(s)>1&&S.course(s)<40);assert.equal(s.throttle,65);assert.equal(s.dp,false);assert.equal(s.moored,false);
 s.stage=8;S.step(s,.1);assert.equal(s.setHeading,0);assert.equal(s.throttle,65);assert.equal(s.guide,true);
@@ -24,7 +24,7 @@ s=water();let t=S.trafficAt(s.seconds)[0];s.x=t.x;s.z=t.z;S.setThrottle(s,50);S.
 s=water();s.x=180000;s.z=-170000;s.factor=1800;S.setThrottle(s,65);let z=s.z;S.step(s,.1);assert.ok(s.z-z>500);assert.ok(s.seconds>=170);console.log('PASS — distâncias em MN, controle de acesso, colisão com tráfego, tempo e deslocamento coerentes');
 
 // Regression: the joystick cannot accidentally override the separate throttle.
-s=water();s.x=12000;s.z=-12000;let fromX=s.x,fromZ=s.z;S.setThrottle(s,100);for(let i=0;i<240;i++)S.step(s,.025,{jx:.2,jy:-.9});assert.equal(s.throttle,100);assert.ok(s.u>6);assert.ok(Math.hypot(s.x-fromX,s.z-fromZ)>20);assert.ok(s.h>.1);assert.ok(s.runMetres>20);assert.ok(S.bodyMotion(s).long>0);
+s=water();s.x=12000;s.z=-12000;let fromX=s.x,fromZ=s.z;S.setThrottle(s,100);for(let i=0;i<600;i++)S.step(s,.025,{jx:.2,jy:-.9});assert.equal(s.throttle,100);assert.ok(s.u>6);assert.ok(Math.hypot(s.x-fromX,s.z-fromZ)>20);assert.ok(s.h>.1);assert.ok(s.runMetres>20);assert.ok(S.bodyMotion(s).long>0);
 S.setThrottle(s,-100);for(let i=0;i<600;i++)S.step(s,.025,{jx:-.1,jy:1});assert.equal(s.throttle,-100);assert.ok(s.u<-3.4);assert.ok(S.bodyMotion(s).long<0);
 // An intersecting hull from an older save must be able to reverse out.
 s=water();s.x=S.ports.a.x+4;s.z=S.ports.a.z;s.h=Math.PI/2;s.stage=5;fromX=s.x;S.setThrottle(s,-100);for(let i=0;i<400;i++)S.step(s,.025);assert.equal(s.throttle,-100);assert.ok(s.x<fromX-15);assert.equal(s.contact,false);assert.ok(S.groundSpeed(s)>2);
@@ -207,7 +207,7 @@ console.log('PASS — 84,73 × 18,29 m, popa sólida alongada e estiva em dez ba
  for(const hold of [{jx:1},{jx:-1},{left:true},{right:true}]){
   const q=water();q.rough=true;
   const start=q.h;
-  simulateTurn(q,hold);
+  simulateTurn(q,hold,8);
   assert.ok(Math.abs(q.rudder)>29);
   assert.equal(q.u,0);
   assert.ok(S.groundSpeed(q)>.5);
@@ -215,24 +215,24 @@ console.log('PASS — 84,73 × 18,29 m, popa sólida alongada e estiva em dez ba
   assert.ok(Math.abs(S.angle(q.h-start))<1e-10);
  }
  const pilot=water();S.headingHold(pilot,90);
- simulateTurn(pilot);
+ simulateTurn(pilot,{},8);
  assert.equal(pilot.h,0);
  assert.equal(pilot.throttle,0);
- S.setThrottle(pilot,50);simulateTurn(pilot);
+ S.setThrottle(pilot,50);simulateTurn(pilot,{},15);
  assert.ok(pilot.h>.3);
  const dead=water();S.setThrottle(dead,80);S.failure(dead,0);S.failure(dead,1);
  simulateTurn(dead,{jx:1});
  assert.equal(dead.h,0);
  const coast=water();coast.u=3;
- simulateTurn(coast,{right:true},2);
- assert.ok(coast.h>.05&&coast.throttle===0);
+ simulateTurn(coast,{right:true},6);
+ assert.ok(coast.h>.01&&coast.h<.05&&coast.throttle===0);
  simulateTurn(coast,{right:true},28);
  const stopped=coast.h;
  simulateTurn(coast,{right:true});
  assert.ok(Math.abs(coast.h-stopped)<1e-8);
  for(const power of [60,-60]){
   const q=water();S.setThrottle(q,power);
-  simulateTurn(q,{left:true});
+  simulateTurn(q,{left:true},12);
   assert.ok(q.h<-.1&&q.u*power>0);
  }
  const swivel=water();S.setThruster(swivel,0,60);S.setThruster(swivel,1,-60);
