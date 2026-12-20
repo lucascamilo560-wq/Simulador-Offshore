@@ -407,7 +407,7 @@ function voyageAction(s,choice){
 }
 
 function serviceStage(s){if(s.voyage)return voyageStage(s);let o=s.serviceOrder;if(!o)return stages[s.stage];let u=o.units[o.index]||o.units[0];if(o.phase==='complete')return ['Ordem encerrada','Aguarde nova chamada','Próxima ordem','complete','port'];if(o.phase==='return')return ['Retorno ao Açu','Atracar e entregar o backload','Amarrar','dock','port'];if(o.phase==='wait')return ['Aguardar nova chamada','Fundeio de espera','Aguardar','standby','port'];return [o.title,'Aproximação e operação','Confirmar posição','dp',u]}
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),angle=x=>Math.atan2(Math.sin(x),Math.cos(x)),current=s=>serviceStage(s),target=s=>{if(s.slipId&&slipById(s.slipId))return slipById(s.slipId);let id=current(s)[4];if(s.voyage){const t=voyageTarget(s,id);if(t)return t}return id==='port'||s.clearance[id]&&s.approachPlans[id]?workPoint(s,id):unitCenter(id)},dist=(s,t)=>Math.hypot(s.x-t.x,s.z-t.z),speed=s=>Math.hypot(s.u,s.w),stable=s=>s.dp&&s.engines.every(Boolean)&&s.thrusterAvailable.every(Boolean)&&groundSpeed(s)<.8&&Math.hypot(s.x-s.dpX,s.z-s.dpZ)<5;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),angle=x=>Math.atan2(Math.sin(x),Math.cos(x)),current=s=>serviceStage(s),target=s=>{if(s.slipId&&slipById(s.slipId))return slipById(s.slipId);let id=current(s)[4];if(s.voyage){const t=voyageTarget(s,id);if(t)return t}return id==='port'||s.clearance[id]&&s.approachPlans[id]?workPoint(s,id):unitCenter(id)},dist=(s,t)=>Math.hypot(s.x-t.x,s.z-t.z),speed=s=>Math.hypot(s.u,s.w),stable=s=>s.dp&&s.engines.every(Boolean)&&s.thrusterAvailable.every(Boolean)&&groundSpeed(s)<.8&&Math.abs(angle(s.h-s.dpH))<rad(6)&&Math.hypot(s.x-s.dpX,s.z-s.dpZ)<5;
 const approachRadius=500,dpRadius=9;
 function station(s,id=current(s)[4]){
  const plan=s.approachPlans?.[id];
@@ -593,6 +593,10 @@ function tidalStream(s,x=s.x,z=s.z){
  return {x:dx*speed,z:dz*speed,blend,phase};
 }
 function currentVector(s,x=s.x,z=s.z){
+ if(s.dpExercise&&Number.isFinite(s.exerciseCurrent)){
+  const h=rad(s.exerciseFrom||0),v=clamp(s.exerciseCurrent,0,3)/1.94384;
+  return {x:-v*Math.sin(h),z:-v*Math.cos(h)};
+ }
  const stream=tidalStream(s,x,z),a=(s.rough?1.1:.28)*(1-(stream?.blend||0));
  const phase=(s.navSeconds??s.seconds??0)/180;
  const sign=Math.abs(x)>50000?Math.cos(phase*.11+(x-b.x)/5000+Math.PI):1;
@@ -837,36 +841,99 @@ function recordTrafficContact(s,hit){if(!s.trafficContact||s.trafficContact!==hi
 // DP holds the position and heading captured at engagement. The two stern
 // azimuths share surge. Sway and yaw are split with both transverse tunnels.
 // Keep automatic demand separate so taking manual control never inherits it.
+// Conventional stern in hull coordinates. The two shafts have opposite hands.
+// Dimensions are for this game model. RPM is an illustrative shaft indication.
+const sternGear=Object.freeze({x:3.67,y:-3.17,z:-46.52,stock:-48.52,radius:1.475,clearance:.055,duct:1.69});
+function updateShafts(s,dt){
+ const vectored=s.dp||s.azMode,d=driveOutput(s);
+ if(!s.shafts)s.shafts=[0,1].map(i=>({rpm:0,phase:i*.48,pitch:0}));
+ for(let i=0;i<2;i++){
+  const a=s.shafts[i];
+  const engaged=s.engines[i]&&!s.moored&&!s.mooringOp&&s.anchor!=='fundeado'&&!s.grounded&&(!s.hose||s.dp);
+  const demand=engaged?clamp((vectored?d.power[i]:s.throttle)/100,-1,1):0;
+  const rpm=Math.abs(demand)>.0005?36+98*Math.sqrt(Math.abs(demand)):0;
+  const old=a.rpm;
+  a.rpm+=(rpm-old)*(1-Math.exp(-dt/(rpm>old?1.4:1.05)));
+  if(!rpm&&a.rpm<.1)a.rpm=0;
+  // On a controllable-pitch wheel an astern order changes blade angle,
+  // not shaft direction. Integrate angle on the simulation clock, never on draw.
+  a.pitch+=clamp(demand-a.pitch,-dt*.72,dt*.72);
+  a.phase=(a.phase+(i?-1:1)*(old+a.rpm)*Math.PI*dt/60)%(Math.PI*2);
+ }
+}
+// Low-speed station keeping. Forces are in kN and moments in kN m. These
+// illustrative effective areas and bollard pulls are NOT vessel trial data.
+const dpPlant=Object.freeze({main:255,bow:192,stern:138,armBow:29,armStern:28,armAz:38});
+function dpLoads(s,w=seaWeather(s)){
+ const c=Math.cos(s.h),a=Math.sin(s.h),v=currentVector(s),t=s.navSeconds||0;
+ const wind=w.heading-s.h,sin=Math.sin(wind),cos=Math.cos(wind);
+ const q=.5*1.225*(w.wind*50/1.94384)**2/1000;
+ const aftArea=s.stowage?.length||s.cargo?.some(n=>n===1)?85:0;
+ const wx=q*(685+aftArea)*sin,wz=q*(cos<0?295:232)*cos;
+ const cl=v.x*a+v.z*c,ct=v.x*c-v.z*a;
+ const wet=(s.draft||5)/5;
+ const cx=-.5125*345*wet*ct*Math.abs(ct),cz=-.5125*60*wet*cl*Math.abs(cl);
+ // Only low frequency drift loads enter the DP loop, not each passing crest.
+ const sea=w.height*w.height;
+ const swell=sea*(1+.16*Math.sin(t*.28)+.10*Math.sin(t*.157));
+ const sx=1.23*swell*sin,sz=.83*swell*cos;
+ const lateral=wx+cx+sx,surge=wz+cz+sz;
+ const moment=(aftArea?3.5:5.1)*wx-1.25*cx+2.7*sx+sea*1.7*Math.sin(t*.21)*sin;
+ return {surge,lateral,moment,wind:Math.hypot(wx,wz),current:Math.hypot(cx,cz),waves:Math.hypot(sx,sz)};
+}
 function allocateDP(s,flow){
+ const P=dpPlant,L=dpLoads(s);
  const c=Math.cos(s.h),a=Math.sin(s.h),dx=s.dpX-s.x,dz=s.dpZ-s.z;
  const cross=flow.x*c-flow.z*a,along=flow.x*a+flow.z*c;
- const surge=clamp(.52*(dx*a+dz*c)-along-.55*(s.u+along),-2.5,2.5);
- const sway=clamp(.80*(dx*c-dz*a)-cross-.35*(s.w+cross),-2.7,2.7);
- const yaw=clamp(1.25*angle(s.dpH-s.h)-.28*s.yaw,-.22,.22);
- const lateral=.32*sway/2.7,common=surge/8.3,split=.62*yaw/.38;
- const z=[common+split,common-split],power=[],azimuth=[];
+ const surge=L.surge+clamp(90*(dx*a+dz*c)-116*(s.u+along),-410,410);
+ const lateral=L.lateral+clamp(96*(dx*c-dz*a)-95*(s.w+cross),-365,365);
+ const feedback=clamp(42000*angle(s.dpH-s.h)-17500*s.yaw,-9000,9000);
+ const moment=L.moment+feedback;
+ // Balance force and moment at the bow, aft tunnel and azimuths. A pair
+ // of opposing surge components can relieve a saturated forward tunnel.
+ const aftArm=P.armStern*.36+P.armAz*.64;
+ const split=clamp(.24*feedback/(2*sternGear.x),-P.main*.60,P.main*.60);
+ const bowRequest=(moment-2*sternGear.x*split+aftArm*lateral)/(P.armBow+aftArm);
+ const bow=clamp(bowRequest,-P.bow,P.bow);
+ // Once the bow tunnel saturates, preserve heading with differential
+ // main thrust. Extra unbalanced lateral demand must result in leeway.
+ const requestedAft=lateral-bow;
+ const yawReserve=2*sternGear.x*Math.min(P.main*.82,Math.max(0,P.main-Math.abs(surge)/2));
+ const balanced=(P.armBow*bow-moment)/aftArm;
+ const aft=clamp(requestedAft,balanced-yawReserve/aftArm,balanced+yawReserve/aftArm);
+ const stern=clamp(.36*aft,-P.stern,P.stern);
+ const side=(aft-stern)/2;
+ const diff=clamp((moment-P.armBow*bow+P.armStern*stern+2*P.armAz*side)/(2*sternGear.x),-P.main*.82,P.main*.82);
+ const power=[],azimuth=[];
+ let peak=Math.max(Math.abs(bow)/P.bow,Math.abs(stern)/P.stern);
  for(let i=0;i<2;i++){
-  power.push(100*Math.hypot(lateral,z[i]));
-  azimuth.push(Math.atan2(lateral,z[i])*180/Math.PI);
+  const f=surge/2+(i?-diff:diff),request=Math.hypot(side,f)/P.main;
+  peak=Math.max(peak,request);
+  power.push(Math.min(100,request*100));
+  azimuth.push(Math.atan2(side,f)*180/Math.PI);
  }
- // The azimuths act aft of the centre. Counter their moment with extra
- // bow effort. Clamp the two tunnel orders independently at saturation.
- const tunnel=.68*sway/2.7,twist=(.38*yaw+.2*lateral)/.28;
- const eff=1/(1+(s.u/2.8)**2);
- const thrusters=[tunnel+twist,tunnel-twist].map(v=>clamp(v,-eff,eff));
- return {azimuth,power,thrusters};
+ const thrusters=[bow/P.bow,stern/P.stern];
+ return {power,azimuth,thrusters,loads:L,along,cross,peak,limit:peak>=.999,
+  load:Math.round(100*Math.min(1,peak))};
 }
 function dpForces(s,flow){
- const d=s.dpDrive=allocateDP(s,flow);
+ const d=s.dpDrive=allocateDP(s,flow),P=dpPlant,L=d.loads;
+ // A drift estimate does not predict the next wave group exactly.
+ const sea=seaWeather(s),t=s.navSeconds||0,rel=sea.heading-s.h;
+ const unsteady=sea.height**2*(.47*Math.sin(.44*t)+.36*Math.sin(.23*t+1.3));
+ const extra=unsteady*Math.sin(rel);
  const x=[],z=[];
  for(let i=0;i<2;i++){
-  const thrust=s.engines[i]?d.power[i]/100:0;
+  const thrust=s.engines[i]?P.main*d.power[i]/100:0;
   x.push(thrust*Math.sin(rad(d.azimuth[i])));z.push(thrust*Math.cos(rad(d.azimuth[i])));
  }
  s.thrusterActual=d.thrusters.map((v,i)=>s.thrusterAvailable[i]?v:0);
- const [bow,stern]=s.thrusterActual;
- return {u:(z[0]+z[1])*4.15,w:(x[0]+x[1]+bow+stern)*1.35,
-  yaw:(z[0]-z[1])*.19-(x[0]+x[1])*.10+(bow-stern)*.14};
+ const bow=s.thrusterActual[0]*P.bow,stern=s.thrusterActual[1]*P.stern;
+ const side=x[0]+x[1],surge=z[0]+z[1];
+ const moment=(z[0]-z[1])*sternGear.x-P.armAz*side+P.armBow*bow-P.armStern*stern;
+ // Convert residual load to velocity after saturation. Never clamp position.
+ return {u:-d.along+(surge-L.surge-unsteady*Math.cos(rel))/178,w:-d.cross+(side+bow+stern-L.lateral-extra)/132,
+  yaw:clamp((moment-L.moment-extra*2.2)/72000,-.12,.12)};
 }
 function driveOutput(s){return s.dp&&s.dpDrive?s.dpDrive:s}
 function dropDP(s){
@@ -1003,11 +1070,11 @@ for(let t of closeTraffic){let l=lanes.find(l=>l.id===t.id),next=l?lanePose(l,s.
 }
 if(trafficHit)recordTrafficContact(s,trafficHit);else s.trafficContact=null;
 if(s.voyage?.encounter&&s.voyage.index===20)scoreEncounter(s);
-tickMooring(s,sim);recordWake(s);tickDrift(s,sim,hold);
+tickMooring(s,sim);updateShafts(s,sim);recordWake(s);tickDrift(s,sim,hold);
 for(let id of ['a','b','c','d']){let inside=!outsideZone(s,id);if(inside&&!s.clearance[id]&&!s.zoneBreach[id]){s.zoneBreach[id]=true;s.incidents++;}if(!inside)s.zoneBreach[id]=false;}
 if(s.pump){if(!stable(s)||dist(s,workPoint(s,'b'))>13||!s.hose)s.pump=false;else{s.volume=Math.min(600,s.volume+s.rate*service/3600);if(s.volume>=600)s.pump=false}}
 if(s.task&&!s.task.ready){s.task.progress=Math.min(1,s.task.progress+service/90);s.task.ready=s.task.progress>=1}}
 function task(s,i){if(s.task||!roles[s.role][i+2])return false;s.task={name:roles[s.role][i+2],progress:0,ready:false};return true}
 function finishTask(s){if(!s.task?.ready)return false;s.xp+=25;s.tasks++;s.task=null;return true}
-return{seaWeather,environmentalFlow,tidalStream,hullFlow,crewSize,crewExchange,roster,dutyWatch,shipMinutes,station,dpRadius,driveOutput,bedAt,tideAt,keel,depthSettings,recoverGrounding,trainingBank,practiceStart,shoals,soundings,fairways,signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
+return{sternGear,dpLoads,dpPlant,seaWeather,environmentalFlow,tidalStream,hullFlow,crewSize,crewExchange,roster,dutyWatch,shipMinutes,station,dpRadius,driveOutput,bedAt,tideAt,keel,depthSettings,recoverGrounding,trainingBank,practiceStart,shoals,soundings,fairways,signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
 

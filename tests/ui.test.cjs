@@ -442,3 +442,24 @@ console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à 
  assert.equal(run('JSON.stringify(s.voyage)'),old);
  console.log('PASS — planta, inspeção em 22 pontos, porta estanque e volta à viagem');
 }
+{
+ const run=src=>vm.runInContext(src,c),old=run('JSON.stringify(s.voyage)');
+ run('inspectStern()');assert.equal(run('cam'),11);assert.equal(nodes.sternPanel.hidden,false);
+ nodes.sternBE.onclick();assert.equal(run('sternFocus'),1);
+ nodes.sternBB.onclick();assert.equal(run('sternFocus'),-1);
+ nodes.sternPair.onclick();assert.equal(run('sternFocus'),0);
+ nodes.sternExit.onclick();assert.equal(run('cam'),0);
+ run('dpTrial(40,1,90)');assert.equal(nodes.dpTestPanel.hidden,false);
+ assert.equal(run('s.dp&&s.dpExercise'),true);
+ assert.match(nodes.testLoad.textContent,/Desvio/);assert.match(nodes.mode.textContent,/DP .*%/);
+ // This VM has no HTML parser. Supply the controls created by the modal.
+ for(const id of ['testStart','testWind','testKnots','testFrom','testCurrentFrom'])nodes[id]=node(id);
+ nodes.testEdit.onclick();assert.match(nodes.modalbody.innerHTML,/Corrente de/);
+ for(const [id,v] of Object.entries({testWind:50,testKnots:2,testFrom:90,testCurrentFrom:270})){
+  assert.ok(nodes.modalbody.innerHTML.includes('id="'+id+'"'));nodes[id].value=String(v);
+ }
+ nodes.testStart.onclick();assert.equal(run('s.exerciseFrom'),270);
+ nodes.testExit.onclick();assert.equal(nodes.dpTestPanel.hidden,true);
+ assert.equal(run('JSON.stringify(s.voyage)'),old);
+ console.log('PASS — inspeção da popa, ajuste do DP e retorno à campanha');
+}
