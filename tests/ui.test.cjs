@@ -489,3 +489,18 @@ console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à 
  assert.equal(run('JSON.stringify(s.voyage)'),old);
  console.log('PASS — fundo, recuperação, cena de fundeio, repetição, luzes e campanha preservada');
 }
+{
+ const run=src=>vm.runInContext(src,c),old=run('JSON.stringify(s.voyage)');
+ run("startTrial('carga')");
+ assert.equal(nodes.heelPanel.hidden,false);
+ nodes.loadBE.onclick();assert.equal(run('s.arrangement'),'BE');
+ nodes.loadEven.onclick();assert.equal(run('s.arrangement'),'centro');
+ run("startTrial('naufragio')");
+ assert.ok(run('s.balance.tons>=1030&&!s.balance.loss'));
+ nodes.floodStop.onclick();assert.ok(run('s.balance.bilge'));
+ run("startTrial('temporal');for(let i=0;i<90;i++)S.step(s,.2);update()");
+ assert.equal(run("s.balance.loss"),'emborcamento');
+ nodes.trialAgain.onclick();assert.ok(run("s.trial==='temporal'&&!s.balance?.loss"));
+ nodes.trialExit.onclick();assert.equal(run('JSON.stringify(s.voyage)'),old);
+ console.log('PASS — controles de estiva, contenção, repetição e retomada da campanha');
+}
