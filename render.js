@@ -1469,9 +1469,17 @@ for(let z=20;z<200;z+=30)for(let x=-173;x<-115;x+=6){g.append(container(['#9e4c3
 const moved=(id,p)=>{let o=Offshore.worldOffset(id);return [p[0]+o.x,p[1],p[2]+o.z]};
 const portXYZ=(x,y,z)=>{let q=Offshore.dockLocal(x+70,z-100);return[q.x,y,q.z]};
 const craneBases={port:portXYZ(-92,4,90)};
+for(const b of Offshore.berths.filter(b=>b.kind==='supply')){
+ const p=Offshore.pierPoint(b,-8,-15);craneBases[b.id]=[p.x,b.height,p.z];
+}
 for(let id of ['a','b','c','d'])for(let side of ['leste','oeste'])for(let crane of ['vante','ré']){let c=Offshore.unitCenter(id),sign=side==='leste'?1:-1;craneBases[id+'-'+side+'-'+crane]=[c.x+sign*18,Offshore.isFPSO(id)?27:35,c.z+(crane==='vante'?1:-1)*(Offshore.isFPSO(id)?40:16)]}
 function craneKey(anim){if(anim.unit==='interno'||anim.unit==='port')return anim.unit;return anim.load&&!anim.voyage?'port':anim.unit+'-'+(anim.side||'oeste')+'-'+(anim.crane||'vante')}
-function shoreCargo(i,unit,s){if(unit==='port')return portXYZ(-101-i%2*5,3.8,85+Math.floor(i/2)*8);let u=Offshore.unitCenter(unit),plan=s.approachPlans?.[unit],side=plan?.unitSide==='leste'?1:-1,z=plan?plan.z:u.z;
+function shoreCargo(i,unit,s){
+ if(unit==='port'&&s.berthId&&s.berthId!=='bport'){
+  const b=Offshore.berthById(s.berthId),p=Offshore.pierPoint(b,-7-4*(i%2),3+Math.floor(i/2)*7);
+  return [p.x,b.height,p.z];
+ }
+ if(unit==='port')return portXYZ(-101-i%2*5,3.8,85+Math.floor(i/2)*8);let u=Offshore.unitCenter(unit),plan=s.approachPlans?.[unit],side=plan?.unitSide==='leste'?1:-1,z=plan?plan.z:u.z;
  return [u.x+side*(Offshore.isFPSO(unit)?17.8:13),Offshore.isFPSO(unit)?18.3:34.6,z+(i%3-1)*7]}
 function deckCamera(s,yaw,pitch){let local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z],eye=local(0,5.08,2.72);return{eye,look:local(Math.sin(yaw)*Math.cos(pitch)*45,5.08+Math.sin(pitch)*45,2.72+Math.cos(yaw)*Math.cos(pitch)*45)}}
 const LIFT_DURATION=22;
@@ -1629,10 +1637,11 @@ function crewMeshes(){return Array.from({length:8},(_,i)=>{let g=new Geo();deckW
 function mooringGeo(s,t,local){
  if(!s.mooringOp&&!s.mooringLines?.some(Boolean))return null;
  let g=new Geo(),o=s.mooringOp;
+ const face=Offshore.berthById(s.berthId),height=face?.height??(s.slipId?3.32:3.78);
  Offshore.mooringStations(s).forEach(([x,y,z,bx,bz],i)=>{
   let on=s.mooringLines[i]?1:0,active=o?.index===i;
   if(active){let progress=o.waiting?0:Math.min(1,o.elapsed/3.5);on=o.mode==='tie'?progress:1-progress;}
-  let from=local(x,y,z),shore=Offshore.dockLocal(bx,bz),to=[shore.x,4.76,shore.z],p=from;
+  let from=local(x,y,z),shore=Offshore.dockLocal(bx,bz),to=[shore.x,height+(s.slipId?.86:.9),shore.z],p=from;
   const sign=Math.sign(x),deck=y-.62;
   const lead=local(sign*(i===0?5.36:8.84),deck+(i===0?1.37:1.93),z);
   if(on>.001){
@@ -1646,7 +1655,8 @@ function mooringGeo(s,t,local){
    const grip=local(x-sign*.13,y+.22,z+(i===0?0:.5));
    deckWorker(g,local(bx,deck+.01,bz),s.h+Math.atan2(x-bx,z-bz),reach,0,grip);
    g.beam(grip,from,.055,'#c5ad82',10);
-   deckWorker(g,[shore.x-1.4,4,shore.z+1],Offshore.dockHeading+Math.PI/2,reach,phase*.7);}
+   const normal=face?face.h+Math.PI/2:s.slipId?s.h+sign*Math.PI/2:Offshore.dockHeading+Math.PI/2;
+   deckWorker(g,[shore.x-1.35*Math.sin(normal),height+.03,shore.z-1.35*Math.cos(normal)],normal,reach,phase*.7);}
  });
  return g;
 }
@@ -1774,11 +1784,19 @@ function liftPose(s,anim,t,local,positions){
 function liftFocus(s,anim,t,local,positions){let {pos,h,p,high}=liftPose(s,anim,t,local,positions);let hook=pos[1]+h+1.5;return [pos[0],p<.16?hook+(Math.max(8,high-hook+8))*(1-smooth(p/.16)):hook,pos[2]]}
 function lifting(s,anim,t,local,positions){
  let {x,z,from,to,deck,land,p,high,pos,h,hw,hl,heading}=liftPose(s,anim,t,local,positions);
- let base=craneBases[craneKey(anim)],geo=new Geo(),hookY=pos[1]+h+1.5,topY=Math.max(base[1]+21,high+12);
+ const b=craneKey(anim)==='port'&&Offshore.berthById(s.berthId);
+ const pier=b&&!b.legacy?Offshore.pierPoint(b,-8,-15):null;
+ let base=pier?[pier.x,b.height,pier.z]:craneBases[craneKey(anim)],geo=new Geo(),hookY=pos[1]+h+1.5,topY=Math.max(base[1]+21,high+12);
  if(p<.16)hookY=topY-1+(hookY-(topY-1))*smooth(p/.16);
  if(p>.94)hookY+=(topY-1-hookY)*smooth((p-.94)/.06);
  let hook=[pos[0],hookY,pos[2]],top=[pos[0],topY,pos[2]],a=V.add(base,[0,3,0]),dx=top[0]-a[0],dz=top[2]-a[2],n=Math.hypot(dx,dz)||1,rx=dz/n*.65,rz=-dx/n*.65;
- geo.cyl(base[0],base[1]+1,base[2],1.4,2,C.orange);geo.box(base[0],base[1]+2.7,base[2],2.8,1.5,3.4,C.yellow);
+ if(craneKey(anim)==='port'){
+  const g=new Geo(),h=b?.h??Offshore.dockHeading;
+  crawlerBase(g,Math.atan2(dx,dz)-h,false);
+  geo.append(poseGeo(g,base[0],base[1],base[2],h));
+ }else{
+  geo.cyl(base[0],base[1]+1,base[2],1.4,2,C.orange);geo.box(base[0],base[1]+2.7,base[2],2.8,1.5,3.4,C.yellow);
+ }
  for(let sign of [-1,1]){let aa=V.add(a,[rx*sign,0,rz*sign]),bb=V.add(top,[rx*sign,0,rz*sign]);geo.beam(aa,bb,.18,C.yellow);geo.beam(V.add(aa,[0,1.1,0]),V.add(bb,[0,1.1,0]),.15,C.yellow);
  for(let i=0;i<10;i++){let u=interpolate(aa,bb,i/10),v=interpolate(aa,bb,(i+1)/10);geo.beam(u,V.add(v,[0,1.1,0]),.09,C.yellow,5);geo.beam(u,V.add(u,[-2*sign*rx,0,-2*sign*rz]),.075,C.yellow,5)}}
  geo.beam(top,hook,.065,C.dark,5);drawHook(geo,hook);
@@ -1791,7 +1809,7 @@ function lifting(s,anim,t,local,positions){
  if(anim.load&&p<.32&&anim.unit!=="interno"){let rigger=[land[0]+2.6-.8*reach,land[1],land[2]];deckWorker(geo,rigger,-Math.PI/2,smooth((p-.16)/.1)*(1-smooth((p-.27)/.05)),p*40)}}
  return {pos,heading,geo,phase:liftPhase(p)};
 }
-function idleCrane(id){let g=new Geo(),b=craneBases[id];crane(g,0,b[1],0,id==='port'?26:34,id.includes('-leste-')?1:-1);return g}
+function idleCrane(id){const b0=Offshore.berthById(id);if(b0)return poseGeo(trackedCrane(),0,b0.height,0,b0.h);if(id==='port')return poseGeo(trackedCrane(),0,3.78,0,Offshore.dockHeading);let g=new Geo(),b=craneBases[id];crane(g,0,b[1],0,id==='port'?26:34,id.includes('-leste-')?1:-1);return g}
 function hosePoints(s,local){let plan=s.approachPlans?.b,c=Offshore.unitCenter('b'),side=plan?.side==='BB'?-1:1,unitSide=plan?.unitSide==='leste'?1:-1;return [local(side*6.15,4.33,3),[c.x+unitSide*22,8,plan?.z??c.z]]}
 function fleetShip(kind='support',color=null){
  let g=new Geo(),paint=color|| (kind==='merchant'?'#324b60':kind==='tug'?'#273d45':'#385b71');
@@ -1978,13 +1996,313 @@ function buildingFeatures(g,b,ox,oz){
 function dockMesh(g){let out=new Geo(),h=Offshore.dockHeading,c=Math.cos(h),si=Math.sin(h);for(let i=0;i<g.d.length;i+=9){let [x,y,z,nx,ny,nz,r,gg,b]=g.d.slice(i,i+9),p=Offshore.dockLocal(x,z);out.d.push(p.x,y,p.z,c*nx+si*nz,ny,-si*nx+c*nz,r,gg,b)}return out}
 function poseGeo(geo,x,y,z,a){let out=new Geo(),c=Math.cos(a),s=Math.sin(a);for(let i=0;i<geo.d.length;i+=9){let [u,v,w,nx,ny,nz,r,gg,b]=geo.d.slice(i,i+9);out.d.push(x+u*c+w*s,y+v,z-u*s+w*c,nx*c+nz*s,ny,-nx*s+nz*c,r,gg,b)}return out}
 const portRoof='#c2c5c1',portSteel='#809096',portConcrete='#a5aaa1';
+// A crawler undercarriage, revolving upperworks, A-frame and lattice boom.
+// Local Z follows the crawler track. The upperworks turn independently.
+function crawlerBase(g,angle=0,detail=true){
+ const steel='#39464b',tyre='#202b30',paint='#e5aa2e',cab='#f7e8bf';
+ g.box(0,1.04,0,4.7,.83,4.2,steel);
+ for(const side of [-1,1]){
+  const x=side*2.3;
+  g.box(x,.82,0,1.35,1.49,6.66,tyre);
+  for(const z of [-3.28,3.28])g.beam([x-.67,.82,z],[x+.67,.82,z],.74,tyre,10);
+  if(detail){
+   for(let j=-4;j<=4;j++){
+    g.beam([x+side*.65,.82,j*.8],[x+side*.74,.82,j*.8],Math.abs(j)===4?.51:.34,'#667073',8);
+    g.box(x+side*.75,.82,j*.8,.10,.19,.19,tyre);
+   }
+   for(let j=-9;j<=9;j++)g.box(x,.83,j*.37,1.43,1.59,.097,steel);
+  }
+ }
+ g.cyl(0,1.66,0,2.11,.45,tyre,14);
+ const t=new Geo();
+ t.box(0,2.4,-.56,4.98,1.2,6.4,paint);
+ t.box(.58,3.81,-1.26,3.25,1.84,3.64,'#dea12e');
+ for(let j=0;j<4;j++)t.box(0,2.6+.58*j,-3.57,5.16,.53,1.7,j===0?steel:paint);
+ for(let i=-3;i<=3;i++)t.box(i*.7,2.6,-4.43,.35,.49,.05,'#eae3c4');
+ t.box(-2.01,3.96,1.49,1.79,2.32,2.56,cab);
+ t.box(-2.01,4.32,2.8,1.49,1.33,.08,'#163f54');
+ t.box(-2.93,4.3,1.48,.07,1.32,2.18,'#204858');
+ t.box(-2.01,5.14,1.49,1.99,.14,2.78,paint);
+ for(const k of [-1,1]){
+  t.beam([k,3,.6],[k,8,-1.8],.16,steel,6);
+  t.beam([k,8,-1.8],[k,4.8,-3.5],.077,tyre,5);
+ }
+ t.beam([-1,8,-1.8],[1,8,-1.8],.19,steel,7);
+ for(let j=0;j<6;j++)t.box(2.233,3.28+j*.21,-1.21,.067,.10,2.67,steel);
+ g.append(poseGeo(t,0,0,0,angle));
+}
+function trackedCrane(detail=true){
+ const g=new Geo(),gold='#edb334',dark='#253238';
+ crawlerBase(g,Math.PI/2,detail);
+ const P=(j,i,k)=>[1.43+1.62*j-.79*i,3.24+2.58*j+.51*i,k*.79];
+ for(const k of [-1,1]){
+  for(const i of [-1,1])g.beam(P(0,i,k),P(12,i,k),.128,gold,5);
+  for(let j=0;j<12;j++){
+   const i=j%2?1:-1;
+   g.beam(P(j,i,k),P(j+1,-i,k),.083,gold,4);
+   if(detail)g.beam(P(j,k,i),P(j+1,k,-i),.067,gold,4);
+  }
+  g.beam([-1.8,8,k],P(12,1,k),.054,dark,5);
+  g.beam([20.87+k*.135,34.2,0],[20.87+k*.135,15.6,0],.046,dark,4);
+ }
+ g.box(20.87,34.2,0,1.54,1.12,2.1,gold);
+ drawHook(g,[20.87,15.4,0],1.25);
+ return g;
+}
+// Two travelling bridges per shed. The twin beams of each bridge share
+// a trolley, rails and hoist. The two travel envelopes do not overlap.
+function travellingBridge(side){
+ const g=new Geo(),gold='#f0b02c',dark='#31404a',z=side*7.6;
+ for(const x of [-.94,.94]){
+  g.box(x,20.59,0,.69,1.16,31.66,gold);
+  g.box(x,21.16,0,.88,.13,31.8,'#ffe492');
+  g.box(x,20.07,0,.87,.16,31.8,'#986124');
+ }
+ for(const k of [-1,1]){
+  g.box(0,20.54,k*15.7,4.7,.81,1.3,gold);
+  for(let x of [-1.7,1.7])g.box(x,20.15,k*15.7,.69,.34,.85,dark);
+  g.beam([k*.24,19.1,z],[k*.24,13.6,z],.052,dark,5);
+ }
+ g.box(0,19.57,z,3.65,1.16,2.86,'#df8823');
+ g.cyl(0,18.94,z,.78,.24,dark,10);
+ g.box(1.68,19.29,z,1.32,2.16,2.06,gold);
+ g.box(2.36,19.4,z,.081,1.09,1.77,'#24495c');
+ drawHook(g,[0,13.35,z],1.27);
+ return poseGeo(g,0,0,0,Offshore.dockHeading);
+}
+function railTraffic(s,t,draw){
+ if(Math.abs(s.x)>1600||Math.abs(s.z)>1600)return;
+ const closed=Offshore.deckClosed(s);
+ for(const q of Offshore.slips)for(let j=0;j<2;j++){
+  const travel=q.occupied||closed?0:5.6*Math.sin(t*.136+q.id*1.1+j);
+  const p=Offshore.dockLocal(q.back+(j?40:13)+travel,q.along);
+  draw(j,p.x,p.z);
+ }
+}
+function launchModel(green){
+ const g=new Geo(),paint=green?'#29a96b':'#15476d',ivory='#f1ebd6';
+ const outline=[[-2.4,-7.4],[2.4,-7.4],[2.4,4.5],[1.43,6.32],[0,8.1],[-1.43,6.32],[-2.4,4.5]];
+ hull(g,outline,1.65,paint);g.poly(outline,1.66,'#949d93');
+ g.box(0,2.75,0,3.85,2.24,9.25,ivory);
+ g.box(0,3.96,0,4.13,.21,9.7,paint);
+ g.box(0,3.1,4.65,3.47,1.1,.1,'#152f41');
+ for(let k of [-1,1]){
+  for(let j=0;j<7;j++)g.box(k*1.941,3.01,3.8-j*1.23,.07,.92,1.04,'#213e4b');
+  g.box(k*2.39,1.32,-1.04,.24,.32,12.38,'#242f30');
+  for(let j=-6;j<5;j+=2)g.box(k*2.24,2.03,j,.065,.76,.063,ivory);
+  g.box(k*2.25,2.41,-1,.07,.07,11.4,ivory);
+  g.box(k*.78,1.37,-7.53,.85,1.2,.91,'#24353c');
+  g.cyl(k*1.48,4.14,-2.55,.43,.26,'#f78b32',10);
+ }
+ g.box(0,4.85,1,.096,1.88,.096,'#f6f4df');
+ g.box(0,5.45,1,1.26,.13,.23,ivory);
+ return g;
+}
+function pierEquipment(g,b){
+ const z=b.length/2,H=b.height,steel='#46565b',gold='#d9a63a',ink='#263337',white='#e0e1ce';
+ const pad=b.pad;
+ for(let i=0,n=Math.ceil(b.length/11);i<n;i++){
+  const u=-z+(i+.5)*b.length/n;
+  g.box(pad*.5,H*.48,u,pad,H*.84,2.19,ink);
+  for(const k of [-1,1])g.box(pad-.06,H*.51,u+.55*k,.12,H*.83,.74,'#374747');
+  if(i%4===0)for(let j=0;j<6;j++)g.box(.12,.72+j*.48,u+2.16,.25,.064,.93,gold);
+ }
+ const len=Math.min(z-2,51);
+ for(const u of [-len,-10,10,len]){
+  g.box(-1.55,H+.07,u,1.83,.15,1.43,gold);
+  g.cyl(-1.55,H+.43,u,.37,.76,ink,9);g.cyl(-1.55,H+.83,u,.58,.16,ink,9);
+ }
+ for(let u=-z+6;u<z;u+=23)g.box(-.5,H+.048,u,.9,.095,2.5,ink);
+ if(b.kind==='imbetiba'&&b.id.endsWith('b'))return;
+ const mac=b.kind==='imbetiba',off=b.group==='T1';
+ for(let u=-z+12;u<z;u+=57){
+  const x=mac?-6:-12;
+  g.cyl(x,H+6.5,u,.17,13,steel,6);
+  g.box(x+.98,H+13,u,2.14,.16,.19,steel);
+  g.box(x+1.83,H+12.79,u,1.4,.25,.98,'#ffefba');
+ }
+ if(['fuel','oil'].includes(b.kind)){
+  for(let j=0;j<4;j++){
+   const x=-4-j*1.32;
+   g.beam([x,H+1,-z],[x,H+1,z],.42,[white,steel,'#ba6846','#699a9b'][j],8);
+   g.beam([x,H+1,0],[x,H+9,0],.36,steel,7);
+   g.beam([x,H+9,0],[x+2,H+16,0],.31,'#ad6244',6);
+   g.beam([x+2,H+16,0],[x+4,H+11,2],.27,white,6);
+  }
+  if(!off)for(let u of [-26,26]){g.cyl(-36,H+9,u,16,18,white,24);g.cyl(-36,H+18,u,16.3,.45,steel,24)}
+ }else if(b.kind==='ore'){
+  g.box(-8,H+7,0,3.65,2,b.length,steel);
+  g.box(-9,H+14,0,9.4,26,12,'#a95735');
+  g.beam([-9,H+24,0],[21,H+33,0],1.54,'#d28131',6);
+  for(let u=-z+8;u<z;u+=18)g.box(-8,H+3,u,1,7,1.32,steel);
+ }else if(b.kind==='reels'){
+  for(let j=-3;j<=3;j++)for(let m=0;m<2;m++){
+   const x=-23-m*15,u=j*14;
+   const reel=(d,e,r,k)=>g.beam([x+d,H+6,u],[x+e,H+6,u],r,k,18);
+   reel(-3,3,4.75,ink);
+   for(let k of [-1,1]){
+    reel(k*3,k*3.6,6,m?'#b4472c':'#dfa12e');reel(k*3.6,k*3.8,1.8,steel);
+   }
+  }
+ }else if(b.kind==='anchors'){
+  for(let j=-3;j<=3;j++)for(let i=0;i<8;i++){
+   const x=-15-3*i,u=j*9+Math.sin(i)*2;
+   g.box(x,H+.97,u,3.9,1.9,3.33,'#6c4b36');
+   g.ring(x,H+2.03,u,1.34,.22,'#93654b');
+  }
+ }else if(b.kind==='bulk'){
+  for(let u of [-52,48]){
+   g.box(-56,H+9,u,62,18,82,'#b9c1c0');
+   g.box(-56,H+18,u,64,.57,84,'#698292');
+   crane(g,-12,H,u,46,1);
+  }
+ }else if(b.kind==='repair'){
+  // Repair apron, high-bay workshops and racks of pipe beside the dock.
+  g.box(-83,2.62,0,148,1.38,b.length,'#aaa99e');
+  g.box(-39,3.34,0,8.5,.05,b.length,'#656967');
+  for(let u=-52;u<55;u+=9)g.box(-39,3.39,u,.17,.04,4.4,white);
+  const blue='#416b78',roof='#789094';
+  for(const u of [-26,24]){
+   g.box(-103,11.25,u,68,16,43,'#d8d8ce');
+   g.box(-103,19.39,u,69,.61,44,roof);
+   g.box(-68.82,17.34,u,.41,2.16,43,blue);
+   for(const k of [-1,1]){
+    g.box(-68.6,9.11,u+k*10.3,.9,11.6,14.85,blue);
+    g.box(-68.1,9.02,u+k*10.3,.18,11.1,13.64,'#344551');
+    g.box(-67.5,14.85,u+k*10.3,3.15,.3,15.1,gold);
+    for(let j=0;j<4;j++)g.box(-67.92,10.37,u+k*10.3+j*3.16-4.74,.19,1.06,2.5,'#84a6ac');
+   }
+   for(let x=-129;x<-69;x+=12)g.box(x,19.79,u,1.83,.24,40,'#aabcba');
+   for(let j=0;j<4;j++){
+    const x=-48-j*1.53;
+    g.beam([x,4.27,u-12],[x,4.27,u+12],.73,'#834937',8);
+    g.beam([x,5.72,u-12],[x,5.72,u+12],.73,steel,8);
+   }
+  }
+  for(const u of [-41,-34,14,21])for(const x of [-25,-29]){
+   g.box(x,4.65,u,2.58,2.57,6.2,x===-25?blue:'#a44e30');
+   g.box(x,6,u,2.64,.15,6.22,'#cccbc0');
+  }
+  for(const u of [32,39,46]){
+   g.cyl(-26,8.1,u,2.27,9.6,white,12);
+   g.cyl(-26,11.7,u,2.29,.47,blue,12);
+  }
+ }else{
+  for(let i=0;i<5;i++){
+   const x=mac?-8:-18,u=(i-2)*8+11;
+   g.box(x,H+1.28,u,2.5,2.56,6.12,[steel,'#b2603f',white,'#47758a',gold][i]);
+   if(!mac)g.box(x-4,H+1.28,u,2.5,2.56,6.12,'#4c676f');
+  }
+ }
+}
+function floatingDock(){
+ const a=Offshore.atlas,g=new Geo(),red='#ad4133',trim='#e1e1d9',steel='#394747',yellow='#ecb63e';
+ const top=a.height-3.6;
+ g.box(0,-1,0,a.beam,5.2,a.length,red);
+ g.box(0,1.62,0,40,.16,a.length,'#6e7c74');
+ for(const d of [-1,1]){
+  g.box(d*22,7.4,0,5,12,a.length,red);
+  g.box(d*22,top,0,5,.17,a.length,steel);
+  g.box(d*22,top+.12,0,4.7,.16,a.length,yellow);
+ }
+ const low=poseGeo(g,0,0,0,a.h);
+ for(let z=-59;z<=60;z+=3.9)for(const x of [-6,0,6]){
+  g.box(x,2.12,z,1.75,.9,1.43,steel);g.box(x,2.69,z,1.73,.24,1.39,'#b79968');
+ }
+ for(const d of [-1,1]){
+  for(let z=-62;z<63;z+=5){
+   g.box(d*19.43,7.4,z,.35,11.8,.52,'#89382e');
+   g.box(d*24.51,8,z,.18,10.6,.48,'#84322b');
+   g.box(d*24.36,14.1,z,.12,1.33,.12,trim);
+   if(z%10===-2||z%10===8)g.box(d*19.1,10.9,z,1.2,.33,1.1,'#fff0be');
+  }
+  g.box(d*24.36,14.7,0,.12,.12,126,trim);
+  g.box(d*19.1,6.2,0,1.25,.24,125,yellow);
+  for(let z of [-52,-10,30,54]){
+   g.box(d*22,7.6,z,5.13,1.31,2.48,trim);
+   g.box(d*22,7.6,z,5.17,1,2.14,steel);
+  }
+  const x=d*22,z=d*22;
+  g.cyl(x,14.72,z,1.74,2.3,steel,10);
+  g.box(x,16.2,z,3.35,1.66,5,yellow);
+  g.box(x-d,17.55,z+1,1.62,1.66,2.1,trim);g.box(x-d,17.68,z+1,1.7,.84,2.17,'#234653');
+  g.beam([x,16,z],[d*11,24,z+8],.64,yellow,6);
+  g.beam([d*11,24,z+8],[d*11,12,z+8],.064,steel,4);
+  drawHook(g,[d*11,12,z+8],.86);
+  for(const u of [-60,60]){
+   g.cyl(x,16.6,u,.14,5.76,trim,6);
+   g.box(x,19.5,u,3,.68,.53,'#fff0c6');
+  }
+ }
+ g.box(-22,15.9,-47,5.15,4.64,9,trim);g.box(-22,16.63,-47,5.23,1.17,9.15,'#294a56');
+ g.box(-22,18.26,-47,5.5,.24,9.65,red);
+ return {x:a.x,z:a.z,geo:poseGeo(g,0,0,0,a.h),low,range:3900};
+}
+function imbetibaApron(){
+ // The yard shares the centre pier frame. Leave the OSM tanks and sheds clear.
+ const b=Offshore.berthById('im2b'),g=new Geo(),H=3.29;
+ g.box(24,H-.51,-114,233,1.02,136,'#aea995');
+ const low=poseGeo(g,0,0,0,b.h);
+ for(const z of [-58,-100,-142]){
+  g.box(24,H+.02,z,232,.04,9,'#656967');
+  for(let x=-90;x<139;x+=9)g.box(x,H+.053,z,4.6,.05,.18,'#e3d9ba');
+  for(const d of [-1,1])g.box(24,H+.067,z+4.1*d,232,.06,.17,'#fbc349');
+ }
+ const paints=['#8f4b34','#267975','#ecb041','#dadbd1','#44677b'];
+ for(const x of [-81,-69,-11,56,69,97,110,124]){
+  for(const z of [-75,-121]){
+   if(z===-121&&x===-11)continue;
+   for(let i=0;i<3;i++){
+    const u=x+i*3.2,h=i===1?2.7:5.4;
+    g.box(u,H+h/2,z,2.73,h,11,paints[(Math.abs(x)+i)%5]);
+    g.box(u,H+h+.05,z,2.76,.10,11.04,'#d2cbc0');
+    for(const d of [-1,1])g.box(u,H+2.6,z+d*5.53,2.75,.13,.12,'#4a5251');
+   }
+  }
+ }
+ for(const x of [-88,-57,12,50,90,135]){
+  g.cyl(x,H+9,-65,.22,18,'#535f60',6);
+  g.box(x,H+18,-65,3.4,.75,.95,'#ffebb3');
+ }
+ for(let k=0;k<5;k++){
+  const z=-111-k*3;
+  g.beam([22,H+1,z],[47,H+1,z],.76,'#484d50',8);
+  g.beam([22,H+2.48,z],[47,H+2.48,z],.76,'#555451',8);
+ }
+ for(const x of [85,108,131]){
+  g.cyl(x,H+6,-162,9,12,'#ebeadc',20);
+  g.cyl(x,H+12.2,-162,9.19,.4,'#8d9b99',20);
+  g.beam([x,H+2,-153],[x,H+2,-150],.56,'#b55d3a',8);
+ }
+ g.beam([71,H+2,-150],[131,H+2,-150],.56,'#b55d3a',8);
+ return {x:b.wallX,z:b.wallZ,geo:poseGeo(g,0,0,0,b.h),low,range:3300};
+}
+function portObjects(){
+ const items=[floatingDock(),imbetibaApron()],cranes=trackedCrane(),supports=launchModel(true),taxi=launchModel(false);
+ for(const b of Offshore.berths){
+  if(b.legacy)continue;
+  const g=new Geo(),H=b.height,z=b.length/2,w=b.group==='T1'?12:b.kind==='imbetiba'?3:19;
+  g.box(-w/2,H-1.38,0,w,2.73,b.length,'#687679');
+  g.box(-w/2,H-.181,0,w,.36,b.length,'#b8b5a7');
+  g.box(-.54,H+.026,0,1.07,.055,b.length,'#e6b23b');
+  if(b.kind==='ore')g.box(-8,H+7,0,3.65,2,b.length,'#6a6a68');
+  const low=poseGeo(g,0,0,0,b.h);
+  pierEquipment(g,b);
+  if(['repair','yard','anchors','imbetiba','reels'].includes(b.kind)&&!(b.kind==='imbetiba'&&b.id.endsWith('b'))){
+   g.append(cranes,b.kind==='imbetiba'?-8.34:-8,H,b.kind==='imbetiba'?-17:-15);
+  }
+  items.push({x:b.wallX,z:b.wallZ,geo:poseGeo(g,0,0,0,b.h),low,range:4750});
+ }
+ for(const t of Offshore.launches)items.push({geo:poseGeo(t.kind==='B-Port'?supports:taxi,0,0,0,t.h),x:t.x,z:t.z,range:1550});
+ return items;
+}
 function slipStructure(q,low=false){
  let g=new Geo(),a=q.along-q.width/2,b=q.along+q.width/2,back=q.back,edge=q.edge,x0=back-17,x1=edge+2;
  // Concrete walkways follow the water rectangle; they never fill the slip.
  for(let z of [a-3.2,b+3.2]){
   g.box((back+edge)/2,2.78,z,edge-back,1.07,6.4,portConcrete);
   g.box((back+edge)/2,3.35,z+(z<a?3:-3),edge-back,.09,.34,'#d3b54a');
-  for(let x=back+5;x<edge-4;x+=low?24:12){g.box(x,1.48,z+(z<a?3.05:-3.05),2.6,1.75,.32,'#303c3e');g.box(x,3.4,z,2.1,.15,1.2,'#6e7777');g.cyl(x,3.8,z,.29,.69,'#333c3d',9);g.cyl(x,4.17,z,.43,.13,'#333c3d',9);}
+  for(let x=back+5;x<edge-3;x+=low?24:12){g.box(x,1.48,z+(z<a?3.28:-3.28),2.6,2.95,.52,'#303c3e');g.box(x,3.4,z,2.1,.15,1.2,'#6e7777');g.cyl(x,3.8,z,.29,.69,'#333c3d',9);g.cyl(x,4.17,z,.43,.13,'#333c3d',9);}
   for(let x=back+3;x<edge;x+=24){g.box(x,13.2,z,1.12,20,1.12,portSteel);g.box(x,3.47,z,1.85,.37,1.85,'#c9c5b6');g.beam([x,20.5,z],[Math.min(x+4,edge),23.1,z],.17,portSteel,5)}
   for(let x=back+15;!low&&x<edge-7;x+=32){let side=z<a?1:-1;for(let y=.6;y<3.4;y+=.45)g.beam([x-.42,y,z+side*2.99],[x+.42,y,z+side*2.99],.055,C.yellow,4)}
   g.box((x0+x1)/2,19.5,z,x1-x0,.60,.48,'#4d666e');g.box((x0+x1)/2,20.0,z,x1-x0,.10,.33,'#263b42');
@@ -1992,21 +2310,17 @@ function slipStructure(q,low=false){
  }
  g.box(back-3.5,2.75,q.along,7,1.1,q.width+12,portConcrete);
  // Roof with a low dual pitch, seams and realistic open steel front.
- let y0=24.1,y1=26.25,L=b-a+10,z1=a-5,z2=b+5;
+ let y0=24.1,y1=26.25,L=b-a+9,z1=a-4.5,z2=b+4.5;
  g.quad([x0,y0,z1],[x1,y0,z1],[x1,y1,q.along],[x0,y1,q.along],portRoof);
  g.quad([x0,y1,q.along],[x1,y1,q.along],[x1,y0,z2],[x0,y0,z2],'#abb4b4');
  g.box((x0+x1)/2,y1+.09,q.along,x1-x0,.18,.25,'#e0ddd0');
  for(let x=x0+1;x<x1;x+=low?12:3.5){g.beam([x,y0+.04,z1],[x,y1+.04,q.along],.035,'#9aa3a1',4);g.beam([x,y1+.04,q.along],[x,y0+.04,z2],.035,'#969fa0',4)}
  for(let x=x0;x<x1;x+=24){g.beam([x,23.2,z1],[x,23.2,z2],.25,portSteel,6);g.beam([x,23.2,z1],[x,25.8,q.along],.15,portSteel,5);g.beam([x,25.8,q.along],[x,23.2,z2],.15,portSteel,5);for(let k=0;k<(low?0:4);k++){let zz=z1+L*k/4;g.beam([x,23.2,zz],[x,24.0+1.8*(1-Math.abs((zz+L/8-q.along)/(L/2))),zz+L/8],.075,portSteel,4)}}
- // Two girder overhead bridge crane, trolley and suspended hook.
- let cx=back+42+(q.id%3)*16;
- for(let dx of [-1.05,1.05])g.box(cx+dx,20.3,q.along,.62,1.12,q.width+6,'#d0a12c');
- for(let dz of [-q.width/2,q.width/2])g.box(cx,19.75,q.along+dz,4.3,.72,1.45,'#c4a13a');
- g.box(cx,19.15,q.along+4,3.0,1.05,2.6,'#d6b144');g.box(cx,18.3,q.along+4,1.3,.65,1.2,'#2e4448');g.beam([cx,18,q.along+4],[cx,12,q.along+4],.047,'#293538',5);drawHook(g,[cx,12,q.along+4]);
+ // Moving overhead bridges are shared meshes rendered by railTraffic.
  // End wall and loading zone; visible framework rather than a closed box.
- g.box(x0-1,12.8,q.along,.7,20.6,q.width+10,'#acb7ba');
+ g.box(x0-1,12.8,q.along,.7,20.6,q.width+8.9,'#acb7ba');
  for(let z=a+3;z<b;z+=5)g.box(x0-.55,13,z,.08,6.1,3.15,'#68818a');
- g.box(edge+1.65,22.9,q.along,.38,.95,q.width+10,'#6c8288');
+ g.box(edge+1.65,22.9,q.along,.38,.95,q.width+8.9,'#6c8288');
  // Number plates at the entrance: custom seven-segment mesh on steel.
  g.box(edge+1.92,21.35,q.along,.25,2.7,3.9,'#213943');
  drawDockDigit(g,q.id,edge+2.08,21.35,q.along,1.5,'#f0eddb');
@@ -2032,7 +2346,7 @@ function portYard(){
  return dockMesh(g)
 }
 function mooredPortModel(t,i){let g=poseGeo(fleetShip('support',['#b94e32','#244f66','#26919e','#c75038'][i]),t.x,0,t.z,t.h),q=Offshore.slipById(t.slip),line=new Geo();
- for(let side of [-1,1])for(let lon of [-25,26]){let a=Offshore.dockLocal(q.edge-22+lon,q.along+side*8.8),b=Offshore.dockLocal(q.edge-22+lon*.68,q.along+side*20.2);g.beam([a.x,5.2,a.z],[b.x,3.95,b.z],.095,'#a49c81',5)}return g}
+ for(let side of [-1,1])for(let lon of [-25,26]){let a=Offshore.dockLocal(q.edge-21+lon,q.along+side*8.8),b=Offshore.dockLocal(q.edge-21+lon*.68,q.along+side*(q.width/2+3.2));g.beam([a.x,5.2,a.z],[b.x,3.95,b.z],.095,'#a49c81',5)}return g}
 function quayEdges(){
  let g=new Geo(),p=Offshore.geo.land.p;
  // Sandy beach bands on the channel's natural banks and rock embankments by the entrance.
@@ -2130,17 +2444,7 @@ function acuObjects(data=Offshore.geo){
  }
  if(f.type==='pier'){
   geoSolid(ground,f,-1,3.4,'#6f7e7b','#b1ae99');
-  if(data===Offshore.macae&&f.name?.startsWith('Pier')){
-   const [x,z]=center(f.p),t=tile(x,z);
-   crane(t.geo,x-t.x,3.4,z-t.z,31,1);
-   for(let i=0;i<f.p.length;i++){
-    const [a,b]=f.p[i],[c,d]=f.p[(i+1)%f.p.length],count=Math.floor(Math.hypot(c-a,d-b)/9);
-    for(let j=0;j<count;j++){
-     const u=(j+.5)/count,px=a+(c-a)*u-t.x,pz=b+(d-b)*u-t.z;
-     t.geo.cyl(px,2,pz,.47,2.7,'#252f36',7);t.geo.cyl(px,3.65,pz,.26,.5,'#d5a146',7)
-    }
-   }
-  }
+  // Imbetiba uses the same surveyed edges for equipment and collision.
   continue;
  }let pal={port:'#b0afa0',water:'#42899c',wetland:'#668b6c',sand:'#d7c79a',wood:'#618a63',tank:'#9a9c85'}[f.type]||'#789471';geoSurface(ground,f,2.32,pal);let [x,z]=center(f.p),t=tile(x,z),g=t.geo,lx=x-t.x,lz=z-t.z;
  if(f.type==='tank'){let radius=Math.max(4,Math.min(28,Math.sqrt(Math.abs(f.p.reduce((s,a,i)=>{let b=f.p[(i+1)%f.p.length];return s+a[0]*b[1]-a[1]*b[0]},0))/Math.PI/2)));g.cyl(lx,10,lz,radius,15,'#d2d5cb',16);g.cyl(lx,17.8,lz,radius*.96,.5,'#a1b0ac',16)}
@@ -2174,7 +2478,7 @@ function semiPlatform(){
  for(let x of [-15,15]){g.box(x,1.05,0,10,3,58,'#963b2e');for(let z of [-20,20])g.cyl(x,5,z,5.4,9,'#cc6240',16)}
  g.box(0,9,0,34,2.2,8,'#ab4c35');return g;
 }
-function worldObjects(){let models={fpso:fpso(),fixed:platform(),semi:semiPlatform(),tlp:platform()};return [...acuObjects(),...acuObjects(Offshore.macae),...Offshore.allUnits.map(u=>({geo:models[u.type]||models.fixed,x:u.x,z:u.z,range:12000}))]}
+function worldObjects(){let models={fpso:fpso(),fixed:platform(),semi:semiPlatform(),tlp:platform()};return [...portObjects(),...acuObjects(),...acuObjects(Offshore.macae),...Offshore.allUnits.map(u=>({geo:models[u.type]||models.fixed,x:u.x,z:u.z,range:12000}))]}
 const bridgePosts=[-7.45,-5,-2.35,2.35,5,7.45];
 function bridgeCamera(s,aft,yaw,pitch,wing=0,consoleView=false){
  let local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z],x=wing*8.91,z=(wing?15.2:consoleView?(aft?12.92:17.38):aft?9.57:21.01)+bridgeOffset,y=walkLevels[3]+1.72,dy=Math.sin(pitch)*45,f=Math.cos(pitch)*45;
@@ -2188,6 +2492,7 @@ function targetMarker(s){
  if(zone&&Offshore.dist(s,zone)<3500&&Offshore.dist(s,zone)>50)return {x:zone.x,z:zone.z,y:16,label:zone.name,kind:'anchor'};
  let u=Offshore.displayUnit(s),w=Offshore.workMarker(s);
  if(u){if(Offshore.dist(s,u)>5000)return null;return {x:u.x,z:u.z,y:u.type==='fpso'?66:71,label:u.id,kind:'unit'};}
+ if(s.berthId&&w&&!s.moored&&Offshore.dist(s,w)<1500)return {x:w.x,z:w.z,y:7,label:w.name,kind:'berth'};
  if(s.slipId&&w&&Offshore.dist(s,w)<1800)return {x:w.x,z:w.z,y:27,label:'SLIP '+s.slipId,kind:'berth'};
  if(!s.moored&&w?.id==='port'&&Offshore.dist(s,w)<1800)return {x:w.x,z:w.z,y:6,label:'BERÇO T2',kind:'berth'};
  return null;
@@ -2663,7 +2968,7 @@ function bridgeData(s,full=true){
  const d=Offshore.driveOutput(s),a=Math.sin(s.h),c=Math.cos(s.h),vel=Offshore.bodyMotion(s);
  const range=rangesNM[displayRange]*Offshore.NM;
  const radar=p=>({x:(p.x-s.x)*c-(p.z-s.z)*a,y:(p.x-s.x)*a+(p.z-s.z)*c});
- const marks=full?[...Offshore.nearbyTraffic(s,range*2),...Offshore.parkedVessels,...Offshore.allUnits]
+ const marks=full?[...Offshore.nearbyTraffic(s,range*2),...Offshore.parkedVessels,...Offshore.launches,...Offshore.allUnits]
   .filter(q=>Offshore.dist(s,q)<=range*1.6):[];
  const water=full?Offshore.keel(s):null,power=s.engines.map((on,i)=>on?((s.azMode||s.dp)?d.power[i]:s.throttle):0);
  return {marks,range,radar,water,power,vel,hdg:((Math.round(s.h*180/Math.PI)%360)+360)%360,
@@ -2727,6 +3032,10 @@ function updateDisplays(s,t){
     for(const poly of [coast.land,...coast.features.filter(v=>v.type==='pier'||v.type==='island')]){
      ctx.beginPath();poly.p.forEach(([x,z],n)=>{const q=point({x,z});if(n)ctx.lineTo(...q);else ctx.moveTo(...q)});
      ctx.closePath();ctx.fillStyle=radar?'#165537':'#a79970';ctx.fill();ctx.lineWidth=2.4;ctx.strokeStyle=radar?green:'#ffdf96';ctx.stroke();
+    }
+    for(const b of Offshore.berths){
+     const [a,c]=point(Offshore.pierPoint(b,0,-b.length/2)),[u,v]=point(Offshore.pierPoint(b,0,b.length/2));
+     line(a,c,u,v,s.berthId===b.id?mint:radar?green:'#ecb970',s.berthId===b.id?4:2);
     }
     for(const p of coast.marks){const [x,y]=point(p);box(x-3,y-3,6,6,radar?mint:p.colour.includes('red')?'#ff594d':p.colour.includes('green')?'#5bffa8':amber)}
    }
@@ -3154,7 +3463,8 @@ void main(){
   deep+=vec3(.29,.39,.18)*shallows*(.60+.65*mottled);
  }
  deep*=mix(vec3(.12,.20,.32),vec3(1.),uDay);
- float cover=step(-150.,dock.x)*(1.-step(8.,dock.x))*max(step(-466.,dock.y)*(1.-step(-201.,dock.y)),step(179.,dock.y)*(1.-step(395.,dock.y)))*harbor;
+ float roofEdge=-19.3+(dock.y+322.)*.04655;
+ float cover=(1.-smoothstep(roofEdge-3.,roofEdge+2.,dock.x))*(1.-smoothstep(151.,155.,abs(dock.y+322.)))*harbor;
  vec3 reflection=mix(vec3(.08,.12,.19),mix(vec3(.79,.87,.93),vec3(.28,.57,.83),smoothstep(.0,.72,ref.y)),uDay);
  reflection=mix(reflection,vec3(1.,.60,.35),uDusk*(1.-smoothstep(.0,.60,ref.y))*.84);
  vec3 color=mix(deep*(.76+.34*max(dot(n,sun),0.)),reflection,fres)+glint*mix(vec3(.30,.46,.77),vec3(1.,.88,.65),uDay)*1.70;
@@ -3191,7 +3501,7 @@ for(let program of [this.p,this.w]){
 }
 g.useProgram(this.w);g.uniform1i(g.getUniformLocation(this.w,'uWake'),2);g.uniform1i(g.getUniformLocation(this.w,'uShoal'),3);
 g.useProgram(this.p);g.uniform1i(g.getUniformLocation(this.p,'uShadows'),1);
-this.wbuf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,this.wbuf);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,0,1,-1,0,-1,1,0,-1,1,0,1,-1,0,1,1,0]),g.STATIC_DRAW);g.enable(g.DEPTH_TEST);g.clearColor(.53,.69,.79,1);let shared=new Map();this.objects=worldObjects().map(o=>{if(!shared.has(o.geo))shared.set(o.geo,this.mesh(o.geo));return {x:o.x,z:o.z,range:o.range,mesh:shared.get(o.geo),low:o.low?this.mesh(o.low):null}});this.fleet=Object.fromEntries(["support","merchant","tug"].map(k=>[k,this.mesh(fleetShip(k))]));this.farFleet=this.mesh(fleetFar());this.cranes=Object.fromEntries(Object.keys(craneBases).map(id=>[id,this.mesh(idleCrane(id))]));this.ship=this.mesh(ship());this.gate=this.mesh(transferGate());this.deckArm=this.mesh(deckCraneAssembly());this.bridge=this.ship;this.glazing=this.mesh(bridgeGlazing());this.crew=crewMeshes().map(b=>this.mesh(b));this.cargo=offshoreCargo().map(b=>this.mesh(b));this.marker=this.mesh(new Geo().ring(0,.3,0,11,.32,'#51ffac'));this.pos=cargoPositions;this.hook=this.mesh(new Geo().cyl(0,0,0,.22,.55,C.dark).ring(0,-.4,0,.23,.1,C.yellow))}
+this.wbuf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,this.wbuf);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,0,1,-1,0,-1,1,0,-1,1,0,1,-1,0,1,1,0]),g.STATIC_DRAW);g.enable(g.DEPTH_TEST);g.clearColor(.53,.69,.79,1);let shared=new Map();this.bridges=[-1,1].map(side=>this.mesh(travellingBridge(side)));this.objects=worldObjects().map(o=>{if(!shared.has(o.geo))shared.set(o.geo,this.mesh(o.geo));return {x:o.x,z:o.z,range:o.range,mesh:shared.get(o.geo),low:o.low?this.mesh(o.low):null}});this.fleet=Object.fromEntries(["support","merchant","tug"].map(k=>[k,this.mesh(fleetShip(k))]));this.farFleet=this.mesh(fleetFar());this.cranes=Object.fromEntries(Object.keys(craneBases).map(id=>[id,this.mesh(idleCrane(id))]));this.ship=this.mesh(ship());this.gate=this.mesh(transferGate());this.deckArm=this.mesh(deckCraneAssembly());this.bridge=this.ship;this.glazing=this.mesh(bridgeGlazing());this.crew=crewMeshes().map(b=>this.mesh(b));this.cargo=offshoreCargo().map(b=>this.mesh(b));this.marker=this.mesh(new Geo().ring(0,.3,0,11,.32,'#51ffac'));this.pos=cargoPositions;this.hook=this.mesh(new Geo().cyl(0,0,0,.22,.55,C.dark).ring(0,-.4,0,.23,.1,C.yellow))}
 program(v,f){let g=this.g,shader=(s,k)=>{let h=g.createShader(k);g.shaderSource(h,s);g.compileShader(h);if(!g.getShaderParameter(h,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(h));return h},p=g.createProgram();g.attachShader(p,shader(v,g.VERTEX_SHADER));g.attachShader(p,shader(f,g.FRAGMENT_SHADER));
 // Both programs share the same position index. The ocean has no color or normal array.
 g.bindAttribLocation(p,0,'aP');
@@ -3254,7 +3564,7 @@ g.depthMask(true);g.enable(g.DEPTH_TEST);g.useProgram(this.p);uniformLight(this.
    g.uniform1f(inside,0);return;
   }
  }
- const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range||12000))this.draw(o.low&&eye[1]>110?o.low:o.mesh,M.pose(o.x,0,o.z));for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))this.draw(this.cranes[id],M.pose(b[0],0,b[2]));for(let t of Offshore.nearbyTraffic(s,12000))this.draw(near(t.x,t.z,1200)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,M.pose(t.x,0,t.z,t.h));let target=Offshore.target(s),local=motion.point;let mark=Offshore.workMarker(s);if(!s.trial&&!s.moored&&cam!==10&&mark&&Offshore.dist(s,mark)<2600)this.draw(this.marker,M.pose(mark.x,0,mark.z));let wake=cam===10&&realEye[1]<4?null:wakeGeo(s,t);if(wake)this.drawTransient(wake,M.pose(s.x,.12,s.z));this.draw((cam===1||cam===6)?this.bridge:this.ship,motion.matrix);
+ const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;railTraffic(s,t,(i,x,z)=>this.draw(this.bridges[i],M.pose(x,0,z)));for(let o of this.objects)if(near(o.x,o.z,o.range||12000))this.draw(o.low&&(eye[1]>220||!near(o.x,o.z,1050))?o.low:o.mesh,M.pose(o.x,0,o.z));for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==(craneKey(anim)==='port'&&s.berthId&&s.berthId!=='bport'?s.berthId:craneKey(anim))))this.draw(this.cranes[id],M.pose(b[0],0,b[2]));for(let t of Offshore.nearbyTraffic(s,12000))this.draw(near(t.x,t.z,1200)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,M.pose(t.x,0,t.z,t.h));let target=Offshore.target(s),local=motion.point;let mark=Offshore.workMarker(s);if(!s.trial&&!s.moored&&cam!==10&&mark&&Offshore.dist(s,mark)<2600)this.draw(this.marker,M.pose(mark.x,0,mark.z));let wake=cam===10&&realEye[1]<4?null:wakeGeo(s,t);if(wake)this.drawTransient(wake,M.pose(s.x,.12,s.z));this.draw((cam===1||cam===6)?this.bridge:this.ship,motion.matrix);
  if(cam===10&&realEye[1]<7){
   if(!this.machinery)this.machinery=this.mesh(machinery());
   const uniform=g.getUniformLocation(this.p,'uInside');
@@ -3469,7 +3779,7 @@ function rasterFaces(renderer,ctx,W,H,faces){
  }catch(e){return false}
 }
 class SoftRender{
-constructor(c){this.c=c;this.ctx=c.getContext('2d');if(!this.ctx)throw Error('Canvas indisponível');this.objects=worldObjects();this.fleet=Object.fromEntries(["support","merchant","tug"].map(k=>[k,fleetShip(k)]));this.farFleet=fleetFar();this.cranes=Object.fromEntries(Object.keys(craneBases).map(id=>[id,idleCrane(id)]));this.ship=ship();this.gate=transferGate();this.deckArm=deckCraneAssembly();this.bridge=this.ship;this.glazing=bridgeGlazing();this.crew=crewMeshes();this.cargo=offshoreCargo();this.pos=cargoPositions;this.marker=new Geo().ring(0,.25,0,11,.32,'#51ffac');this.hook=new Geo().cyl(0,0,0,.25,.6,C.dark);this.last=0;this.wave=[];for(let i=0;i<520;i++)this.wave.push([Math.sin(i*12.31)*.5+.5,Math.cos(i*3.71)*.5+.5,3+(i%9)]);}
+constructor(c){this.c=c;this.ctx=c.getContext('2d');if(!this.ctx)throw Error('Canvas indisponível');this.bridges=[-1,1].map(travellingBridge);this.objects=worldObjects();this.fleet=Object.fromEntries(["support","merchant","tug"].map(k=>[k,fleetShip(k)]));this.farFleet=fleetFar();this.cranes=Object.fromEntries(Object.keys(craneBases).map(id=>[id,idleCrane(id)]));this.ship=ship();this.gate=transferGate();this.deckArm=deckCraneAssembly();this.bridge=this.ship;this.glazing=bridgeGlazing();this.crew=crewMeshes();this.cargo=offshoreCargo();this.pos=cargoPositions;this.marker=new Geo().ring(0,.25,0,11,.32,'#51ffac');this.hook=new Geo().cyl(0,0,0,.25,.6,C.dark);this.last=0;this.wave=[];for(let i=0;i<520;i++)this.wave.push([Math.sin(i*12.31)*.5+.5,Math.cos(i*3.71)*.5+.5,3+(i%9)]);}
 frame(s,eye,look,time,anim,cam=0,nav=null,anchorAge=Infinity){applyDents(this,s);if(time-this.last<1/graphicsConfig(this.quality,this.c.clientWidth).fps)return;this.last=time;let c=this.c,g=this.ctx,W=Math.round(c.clientWidth),H=Math.round(c.clientHeight);if(!W||!H)return;if(c.width!==W||c.height!==H){c.width=W;c.height=H}const motion=shipMotion(s),vertical=onboardUp(cam,motion);let forward=V.norm(V.sub(look,eye)),right=V.norm(V.cross(vertical,forward)),up=V.cross(forward,right),f=H/(2*viewHalfTan),horizon=H*.5+f*forward[1]/Math.max(.1,Math.sqrt(1-forward[1]*forward[1]));let sky=g.createLinearGradient(0,0,0,Math.max(1,H*.75));sky.addColorStop(0,'#4a8dc0');sky.addColorStop(.8,'#bfd8df');sky.addColorStop(1,'#d6e3e3');g.fillStyle=sky;g.fillRect(0,0,W,H);let hy=Math.max(0,Math.min(H,horizon)),sea=g.createLinearGradient(0,hy,0,Math.max(hy+1,H));sea.addColorStop(0,'#7b9fae');sea.addColorStop(.3,'#275d71');sea.addColorStop(1,'#10394d');g.fillStyle=sea;g.fillRect(0,hy,W,H-hy);if(cam!==11)softOcean(this,g,W,H,eye,forward,right,up,time,s);
  else{
   const blue=g.createLinearGradient(0,0,0,H);
@@ -3525,7 +3835,7 @@ const local=motion.point;
    return;
   }
  }
- const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range===2800?1600:o.range||12000))mesh(o.low&&eye[1]>110?o.low:o.geo,o.x,0,o.z);for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))mesh(this.cranes[id],b[0],0,b[2]);for(let t of Offshore.nearbyTraffic(s,12000))mesh(near(t.x,t.z,550)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,t.x,0,t.z,t.h);let t=Offshore.target(s);let mark=Offshore.workMarker(s);if(!s.trial&&!s.moored&&cam!==10&&mark&&Offshore.dist(s,mark)<2600)mesh(this.marker,mark.x,0,mark.z);let wake=cam===10&&eye[1]<4?null:wakeGeo(s,time);if(wake)mesh(wake,s.x,.12,s.z);aboard((cam===1||cam===6)?this.bridge:this.ship);if(cam===10&&eye[1]<7){aboard(machinery());if(s.balance?.tons)aboard(floodedRooms(s));for(const z of doorFrames)aboard(pressureDoor(),leafPose(s,z))}if(exteriorGlazing(s,eye,cam))aboard(this.glazing);let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){this.lashGeo=s.stowage?stowageGeo(s,anim):cargoLashings(s,anim?.i);this.lashKey=lashKey}aboard(this.lashGeo);if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])aboard(bridgeInstruments(s,time,cam===6,true));aboard(accommodations(s,time,cam));if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(time,s))aboard(this.crew[walkFrame(ph)],M.pose(x,3.32,z,a));mesh(wildlifeGeo(s,time),s.x,0,s.z);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)aboard(this.cargo[i],M.pose(x,3.28,z));else{let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))mesh(this.cargo[i],...p)}}if(s.voyage?.index<3)aboard(launchScene(s,anim,time));if(!gateOpen(anim))aboard(this.gate);aboard(anim?.unit==='interno'&&anim.k!=='crew'?deckCraneAssembly(anim,time,s):this.deckArm);
+ const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;railTraffic(s,time,(i,x,z)=>mesh(this.bridges[i],x,0,z));for(let o of this.objects)if(near(o.x,o.z,o.range===2800?1600:o.range||12000))mesh(o.low&&(eye[1]>220||!near(o.x,o.z,1050))?o.low:o.geo,o.x,0,o.z);for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==(craneKey(anim)==='port'&&s.berthId&&s.berthId!=='bport'?s.berthId:craneKey(anim))))mesh(this.cranes[id],b[0],0,b[2]);for(let t of Offshore.nearbyTraffic(s,12000))mesh(near(t.x,t.z,550)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,t.x,0,t.z,t.h);let t=Offshore.target(s);let mark=Offshore.workMarker(s);if(!s.trial&&!s.moored&&cam!==10&&mark&&Offshore.dist(s,mark)<2600)mesh(this.marker,mark.x,0,mark.z);let wake=cam===10&&eye[1]<4?null:wakeGeo(s,time);if(wake)mesh(wake,s.x,.12,s.z);aboard((cam===1||cam===6)?this.bridge:this.ship);if(cam===10&&eye[1]<7){aboard(machinery());if(s.balance?.tons)aboard(floodedRooms(s));for(const z of doorFrames)aboard(pressureDoor(),leafPose(s,z))}if(exteriorGlazing(s,eye,cam))aboard(this.glazing);let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){this.lashGeo=s.stowage?stowageGeo(s,anim):cargoLashings(s,anim?.i);this.lashKey=lashKey}aboard(this.lashGeo);if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])aboard(bridgeInstruments(s,time,cam===6,true));aboard(accommodations(s,time,cam));if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(time,s))aboard(this.crew[walkFrame(ph)],M.pose(x,3.32,z,a));mesh(wildlifeGeo(s,time),s.x,0,s.z);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)aboard(this.cargo[i],M.pose(x,3.28,z));else{let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))mesh(this.cargo[i],...p)}}if(s.voyage?.index<3)aboard(launchScene(s,anim,time));if(!gateOpen(anim))aboard(this.gate);aboard(anim?.unit==='interno'&&anim.k!=='crew'?deckCraneAssembly(anim,time,s):this.deckArm);
 if(anim&&anim.unit!=='interno'){let lift=lifting(s,anim,time,local,this.pos);mesh(anim.item?voyageCargo(anim.item):this.cargo[anim.i],...lift.pos,lift.heading);mesh(lift.geo,0,0,0)}let drops=cam===10&&eye[1]<4?null:squall(s,time,[eye[0]-s.x,eye[1],eye[2]-s.z],forward,right,up,graphicsConfig(this.quality,W).detail,weather);
 const spray=cam===10&&eye[1]<4?null:waveSpray(s,oceanState(s,weather),cam,graphicsConfig(this.quality,W).detail);
 if(cam===0||cam===3||s.anchor==='fundeado')mesh(anchorAssembly(s,anchorAge,motion,false),s.x,0,s.z);

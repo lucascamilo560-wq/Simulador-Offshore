@@ -1,13 +1,16 @@
-"""Add an ORIGINAL schematic B-Port layout to the frozen OSM map.
-Nine fictional training slips are arranged in two covered groups alongside the
-original straight berth. Public sources document nine slips, not these dimensions
-or exact positions. The openings are shared by chart, renderer and collision.
+"""Game adaptation of B-Port: one continuous bank of nine openings.
+Approximate siting and occupancy. Not for navigation. See data/ACU-LICENSE.md.
 """
 from pathlib import Path
 import json,math
 base=Path(__file__).resolve().parent.parent
 p=base/'data/acu-geo.json'
 g=json.loads(p.read_text())
+if g.get('layoutVersion')==2:
+ # Remove only the previous overlay and preserve all original OSM vertices.
+ old=[v for q in g.pop('slips') for v in q['corners']]
+ for shape in [g['land'],next(f for f in g['features'] if f.get('name')=='Terminal B-Port')]:
+  shape['p']=[v for v in shape['p'] if v not in old]
 if not g.get('slips'):
  h=g['dockHeading'];c=math.cos(h);s=math.sin(h)
  def local(p):x,z=p;return [(x+70)*c-(z-100)*s,(x+70)*s+(z-100)*c]
@@ -24,21 +27,17 @@ if not g.get('slips'):
     result.append([a,b,c]);order.pop(j);break
    else:raise ValueError('Unable to triangulate')
   result.append(order);return result
- # The original two shoreline sections are identified in local coordinates.
+ # Project one row onto the straight 312 m reach next to InterMoor.
  def find(poly,x,z):return min(range(len(poly)),key=lambda i:math.dist(local(poly[i]),(x,z)))
- groups=[((-28.5,-477.2),(-14,-165.7),[-449,-392,-335,-278,-221]),((-1.9,163.7),(12.3,417.0),[198,256,314,372])]
- slips=[];new=[]
- for (a,b,centers) in groups:
-  ax,az=a;bx,bz=b
-  def shore(z):return ax+(bx-ax)*(z-az)/(bz-az)
-  # Depth and width are game design values; not surveyed port data.
-  for z in centers:
-   i=len(slips)+1;w=34;edge=shore(z);depth=116
-   slips.append({'id':i,'z':z,'edge':round(edge,3),'back':round(edge-depth,3),'width':w,'depth':depth,'occupied':i in [1,3,7,9],
-                 'corners':[world(shore(z-w/2),z-w/2),world(edge-depth,z-w/2),world(edge-depth,z+w/2),world(shore(z+w/2),z+w/2)]})
-  cut=[]
-  for slot in slips[-len(centers):]:cut+=slot['corners']
-  new.append((a,b,cut))
+ a,b=(-28.5,-477.2),(-14,-165.7)
+ def shore(z):return a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1])
+ slips=[];cut=[]
+ for i in range(1,10):
+  z=-458+(i-1)*34;w=25;edge=shore(z);depth=70
+  corners=[world(shore(z-w/2),z-w/2),world(edge-depth,z-w/2),world(edge-depth,z+w/2),world(shore(z+w/2),z+w/2)]
+  slips.append(dict(id=i,z=z,edge=round(edge,3),back=round(edge-depth,3),width=w,depth=depth,occupied=i in [1,3,7,9],corners=corners))
+  cut+=corners
+ new=[(a,b,cut)]
  def patch(shape):
   poly=shape['p'][:]
   for a,b,cut in reversed(new):
@@ -48,7 +47,7 @@ if not g.get('slips'):
   shape['p']=poly;shape['t']=triangulate(poly)
  patch(g['land'])
  patch(next(f for f in g['features'] if f.get('name')=='Terminal B-Port'))
- g['slips']=slips;g['layoutVersion']=2;g['layoutNote']='Original fictional game layout: nine slips, dimensions/locations/occupancy approximate, not chart data.'
+ g['slips']=slips;g['layoutVersion']=3;g['layoutNote']='Original fictional game layout: nine slips, dimensions/locations/occupancy approximate, not chart data.'
  encoded=json.dumps(g,ensure_ascii=False,separators=(',',':'))
  p.write_text(encoded+'\n')
 else:encoded=json.dumps(g,ensure_ascii=False,separators=(',',':'))

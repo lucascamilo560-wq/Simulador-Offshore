@@ -10,3 +10,12 @@ Alpha 0.8.4: `tools/add-acu-slips.py` introduces nine original schematic navigab
 
 ## Macaé, Imbetiba and Santana islands
 The derivative database in `../macae-map.js` is © OpenStreetMap contributors, distributed under ODbL 1.0. Local snapshot dated 17 December 2026. See `../tools/build-macae.py` for three source bounding boxes, geometry simplification, clipping, elevation approximations and triangulation. The application and fictional game assets are separate from the geographic database.
+
+## Alpha 0.9.20
+
+The version 3 overlay in `tools/add-acu-slips.py` replaces the split groups with nine 25 m by 70 m openings on one reach. The OSM snapshot dates above are unchanged. The pier placements, operating sides, depths and cranes in the game are schematic. Models were constructed procedurally. No photographs or charts were embedded.
+
+- [Porto do Açu, operational parameters, February 2026](https://portodoacu.com.br/wp-content/uploads/2026/02/PARAMETROS-Ingles-FEV26-1.pdf) and [Capitania dos Portos de Macaé, terminal characteristics](https://www.marinha.mil.br/cpm/sites/www.marinha.mil.br.cpm/files/banner/11.-ANEXO-A-CARACTERISTICAS-DOS-PORTOS-E-TERMINAIS-NPCP-CPM.pdf)
+- [B-Port, equipment](https://bport.com.br/servicos/), [Navship, Açu branch](https://navship.com.br/grupo-chouest/) and [Portos e Navios, ATLAS dimensions](https://www.portosenavios.com.br/noticias/ind-naval-e-offshore/b-port-recebe-dique-flutuante-atlas)
+- [DOME, five berths](https://dome.services/dome-expande-o-cais-e-passa-a-operar-com-cinco-bercos/) and [TLA](https://dome.services/dome-tla/)
+- [Petrobras, Imbetiba piers](https://petrobras.com.br/pt/quem-somos/porto-de-macae)
