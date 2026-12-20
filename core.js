@@ -213,6 +213,54 @@ function crewExchange(p){
 }
 function shipMinutes(s){return Math.floor(390+s.seconds/60)%1440}
 function dutyWatch(s){return shipMinutes(s)<720?'A':'B'}
+// The game clock drives shifts, individual jobs and two meal sittings.
+// The weather cut-off is a scenario setting, not operating guidance.
+function deckClosed(s,w=seaWeather(s)){
+ return s.sky==='temporal'||w.knots>=35||w.height>=5.5||w.rain>.82;
+}
+function crewRoutine(s){
+ const m=shipMinutes(s),duty=dutyWatch(s),closed=deckClosed(s);
+ const slot=[360,690,1050,1410].map(a=>(m-a+1440)%1440).find(v=>v<60);
+ const menu=m<60||m>=1410?'Ceia':m<600?'Café da manhã':m<900?'Almoço':'Jantar';
+ // Incoming watch eats first at the noon and midnight turnovers.
+ const first=[1,3,4,6,9,12],second=[0,2,5,7,8,10,11];
+ const reverse=m>=1410||m<30||m>=1050&&m<1110;
+ const eating=slot===undefined?[]:(slot<30)!==reverse?first:second;
+ let seat=0;
+ return roster.map((person,i)=>{
+  const watch=person.watch||(i===0||i===8?'A':i===1||i===9?'B':null);
+  const on=watch===duty,day=m>=330&&m<1170;
+  const meal=eating.includes(i);
+  const row=(station,task,place,position=0)=>({id:i,...person,station,task,place,position});
+  if(s.balance?.loss)return row('shelter','Emergência','Posto de reunião');
+  if((s.mooringOp||s.liftActive)&&on&&i>=4&&i<=7&&!closed)
+   return row('operation',s.mooringOp?'Cabos':'Operação de carga','Convés',i%2);
+  if(meal)return row('meal',menu,'Refeitório',seat++);
+  if(i>=13){
+   if(slot!==undefined)return row(i===13?'cook':'serve',i===13?'Finalizar pratos':'Servir refeições',i===13?'Cozinha':'Refeitório');
+   if((m>=30&&m<60)||(m>=420&&m<450)||(m>=750&&m<780)||(m>=1110&&m<1140))return row('meal',menu,'Refeitório',seat++);
+   if(day)return row(i===13?'cook':'wash',i===13?'Preparo e organização':'Higienização','Cozinha');
+   return row('sleep','Descanso','Camarote');
+  }
+  if(i===10)return day?row('engine','Inspeção dos geradores','Geradores',2):row('sleep','Descanso','Camarote');
+  if(i<4&&i>=2&&eating.includes(i===2?3:2))return row('pilot','Rendição para refeição','Passadiço');
+  if(i>=8&&i<=9&&eating.includes(i===8?9:8))return row('engine','Rendição para refeição','Centro de controle',0);
+  if(i>=11&&i<=12&&eating.includes(i===11?12:11))return row('engine','Rendição para refeição','Praça de máquinas',1);
+  if(i<2&&eating.includes(1-i))return row('command','Supervisão da navegação','Passadiço');
+  if(!on){
+   if(day&&i<8&&Math.floor(m/30)%8===i)return row('rest','Leitura e descanso','Sala de convivência',i);
+   return row('sleep','Descanso','Camarote');
+  }
+  if(i<2)return row('command',s.dp?'Supervisão do DP':'Supervisão da navegação','Passadiço');
+  if(i<4)return row('pilot',s.dp?'Controle de posição':'Quarto de navegação','Passadiço');
+  if(i<8){
+   if(closed)return row(i%2?'watch':'shelter',i%2?'Vigia abrigada':'Conferência de materiais',i%2?'Passadiço':'Paiol de serviço',i%2);
+   return row('deck',i%2?'Ronda de segurança':'Inspeção das peações','Convés',i%2);
+  }
+  if(i<10)return row('engine','Controle de máquinas','Centro de controle',0);
+  return row('engine','Ronda dos motores','Praça de máquinas',1);
+ });
+}
 const roles=[['Moço de Convés','Convés','Limpar convés 2','Limpar banheiro e corredores','Preparar pintura do manifold'],['Marinheiro de Convés','Convés','Engatar gato de carga','Inspecionar lingadas','Receber mangote'],['Contramestre','Convés','Distribuir tarefas','Conferir amarrações','Inspecionar convés'],['Moço de Máquinas','Máquinas','Limpar dalas','Limpar praça de máquinas','Preparar pintura'],['Marinheiro de Máquinas','Máquinas','Trocar filtro','Inspecionar gerador','Inspecionar motor principal'],['Condutor de Máquinas','Máquinas','Conferir quadro elétrico','Simular partida de gerador','Registrar leitura de motor'],['Oficial de Máquinas','Máquinas','Avaliar redundância','Registrar manutenção','Revisar propulsão'],['Chefe de Máquinas','Máquinas','Coordenar manutenção','Verificar energia','Avaliar avaria'],['2º Oficial de Náutica','Passadiço','Conferir derrota','Registrar comunicação VHF','Conferir carta esquemática'],['1º Oficial de Náutica','Passadiço','Revisar manifesto','Conferir documentação','Conduzir exercício DP'],['Imediato','Passadiço','Conferir CDM','Coordenar convés','Conferir distribuição de cargas'],['Comandante','Passadiço','Aceitar ordem de serviço','Autorizar manobra','Registrar comunicação']];
 const stages=[
 ['Chamada do porto','Receba a ordem e o manifesto da base.','Aceitar chamada','call','port'],
@@ -511,8 +559,13 @@ function migrate(saved){let s={...fresh(),...saved,guide:false,autoMode:'manual'
  if(s.dp)dpForces(s,environmentalFlow(s));
  return s}
 function advance(s){let prev=current(s)[4];s.stage=Math.min(13,s.stage+1);let next=current(s)[4],end=s.plot?.points?.at(-1);if(prev!==next&&end?.id===(missionIds[prev]||prev))s.plot=null;s.xp+=15;return {ok:true,msg:'Etapa concluída · +15 XP'}}
-function pendingLift(s){if(s.voyage)return voyageLift(s);let k=current(s)[3],unit=current(s)[4];if(!['load','unload'].includes(k))return null;let why=reason(s);if(why)return{ok:false,msg:why};let i=s.cargo.findIndex((v,j)=>k==='load'?v===0:v===1&&cargo[j][1]===unit);if(i<0)return null;return{ok:true,anim:{i,load:k==='load',unit,crane:s.approachPlans[unit]?.crane||'vante',side:s.approachPlans[unit]?.unitSide||'oeste'}}}
-function completeLift(s,anim){if(s.voyage)return commitVoyageLift(s,anim);let p=pendingLift(s);if(!p?.ok||p.anim.i!==anim.i||p.anim.load!==anim.load||p.anim.unit!==anim.unit)return{ok:false,msg:p?.msg||'Ordem alterada.'};return action(s)}
+function pendingLift(s){
+ const order=liftOrder(s);
+ if(order&&deckClosed(s))return {ok:false,msg:'Convés fechado · aguarde a melhora do tempo.'};
+ return order;
+}
+function liftOrder(s){if(s.voyage)return voyageLift(s);let k=current(s)[3],unit=current(s)[4];if(!['load','unload'].includes(k))return null;let why=reason(s);if(why)return{ok:false,msg:why};let i=s.cargo.findIndex((v,j)=>k==='load'?v===0:v===1&&cargo[j][1]===unit);if(i<0)return null;return{ok:true,anim:{i,load:k==='load',unit,crane:s.approachPlans[unit]?.crane||'vante',side:s.approachPlans[unit]?.unitSide||'oeste'}}}
+function completeLift(s,anim){if(deckClosed(s))return {ok:false,msg:'Convés fechado · operação suspensa.'};if(s.voyage)return commitVoyageLift(s,anim);let p=pendingLift(s);if(!p?.ok||p.anim.i!==anim.i||p.anim.load!==anim.load||p.anim.unit!==anim.unit)return{ok:false,msg:p?.msg||'Ordem alterada.'};return action(s)}
 // Four illustrative lines. The lines draw the vessel alongside the T2 fenders.
 const lineNames=['Lançante de proa','Espringue de proa','Espringue de popa','Lançante de popa'];
 // Shared by the steelwork, deck crew, lines and camera. Height is the turn on the bitt.
@@ -523,8 +576,9 @@ function mooringStations(s){
  if(s.berthSide==='BE')return lineStations.map(([x,y,z,bx,bz])=>[-x,y,z,bx,-bz]);
  return lineStations;
 }
-function mooringLabel(s){let o=s.mooringOp;if(!o)return '';return (o.mode==='tie'?'Amarração':'Desamarração')+' · '+(o.index+1)+'/4 · '+lineNames[o.index]+(o.manual&&o.waiting?' · sua vez':' · tripulação em ação')}
+function mooringLabel(s){let o=s.mooringOp;if(o&&deckClosed(s))return 'Cabos suspensos · convés fechado';if(!o)return '';return (o.mode==='tie'?'Amarração':'Desamarração')+' · '+(o.index+1)+'/4 · '+lineNames[o.index]+(o.manual&&o.waiting?' · sua vez':' · tripulação em ação')}
 function startMooring(s,mode,practice=false){
+ if(deckClosed(s))return {ok:false,msg:'Convés fechado · aguarde a melhora do tempo.'};
  if(s.grounded)return {ok:false,msg:propulsionBlock(s)};
  if(s.mooringOp)return {ok:false,msg:'Manobra de cabos em andamento.'};
  if(mode==='tie'){let why=s.slipId?slipAssessment(s):reason(s);if((!s.slipId&&current(s)[3]!=='dock')||why||s.moored)return {ok:false,msg:why||'Aproxime-se do cais.'}}
@@ -534,8 +588,8 @@ function startMooring(s,mode,practice=false){
  s.mooringOp={mode,index:0,elapsed:0,waiting:s.role<=1,manual:s.role<=1,practice,x:s.x,z:s.z};if(mode==='tie'&&s.role>1)s.thrusters=lateral;
  return {ok:true,msg:s.role<=1?'Assuma o posto de amarração e execute cada cabo.':'Tripulação iniciou a manobra de cabos.'}
 }
-function mooringCommand(s){let o=s.mooringOp;if(!o?.manual||!o.waiting)return {ok:false,msg:'Aguarde a tripulação.'};o.waiting=false;o.elapsed=0;return {ok:true,msg:lineNames[o.index]+' · em movimento.'}}
-function tickMooring(s,dt){let o=s.mooringOp;if(!o||o.waiting)return;o.elapsed+=dt;if(o.elapsed<3.5)return;
+function mooringCommand(s){let o=s.mooringOp;if(o&&deckClosed(s))return {ok:false,msg:'Manobra suspensa · convés fechado.'};if(!o?.manual||!o.waiting)return {ok:false,msg:'Aguarde a tripulação.'};o.waiting=false;o.elapsed=0;return {ok:true,msg:lineNames[o.index]+' · em movimento.'}}
+function tickMooring(s,dt){let o=s.mooringOp;if(!o||o.waiting||deckClosed(s))return;o.elapsed+=dt;if(o.elapsed<3.5)return;
  s.mooringLines[o.index]=o.mode==='tie';o.index++;o.elapsed=0;
  if(o.index<4){o.waiting=o.manual;return;}
  s.moored=o.mode==='tie';s.mooringOp=null;zeroThrusters(s);
@@ -1164,7 +1218,7 @@ s.navSeconds+=sim;s.seconds+=service;s.sea+=service;
 function trafficBlocked(x,z,h){let candidate={x,z,h};for(let t of closeTraffic){let old=hullDepth(s,t),next=hullDepth(candidate,t);if(next>old+1e-7){trafficHit=t.id;return true}}return false}
 function poseAllowed(x,z,h){return obstacleDepth(x,z,h)<=obstacleDepth(s.x,s.z,s.h)+1e-7&&!trafficBlocked(x,z,h)}
 if(s.grounded){stop(s);steer(s,0,p);s.u=s.w=s.yaw=0;}else if(s.mooringOp||s.moored||s.anchor==='fundeado'){steer(s,0,p);s.u=s.w=s.yaw=s.throttle=0;cancelAuto(s);s.dp=false;zeroAz(s);
- if(s.mooringOp?.mode==='tie'&&!s.slipId){
+ if(s.mooringOp?.mode==='tie'&&!s.slipId&&!deckClosed(s,weather)){
   const o=s.mooringOp,pos=dockFrame(s.x,s.z),initial=dockFrame(o.x,o.z);
   const shortcut=(hold.be?1:0)-(hold.bb?1:0);
   s.thrusterActual=s.thrusters.map((v,i)=>!o.manual&&s.thrusterAvailable[i]?(shortcut||v/100):0);
@@ -1299,8 +1353,14 @@ if(s.voyage?.encounter&&s.voyage.index===20)scoreEncounter(s);
 tickMooring(s,sim);updateShafts(s,sim);recordWake(s);tickDrift(s,sim,hold);
 for(let id of ['a','b','c','d']){let inside=!outsideZone(s,id);if(inside&&!s.clearance[id]&&!s.zoneBreach[id]){s.zoneBreach[id]=true;s.incidents++;}if(!inside)s.zoneBreach[id]=false;}
 if(s.pump){if(!stable(s)||dist(s,workPoint(s,'b'))>13||!s.hose)s.pump=false;else{s.volume=Math.min(600,s.volume+s.rate*service/3600);if(s.volume>=600)s.pump=false}}
-if(s.task&&!s.task.ready){s.task.progress=Math.min(1,s.task.progress+service/90);s.task.ready=s.task.progress>=1}}
-function task(s,i){if(s.task||!roles[s.role][i+2])return false;s.task={name:roles[s.role][i+2],progress:0,ready:false};return true}
+if(s.task&&!s.task.ready&&!jobSuspended(s)){s.task.progress=Math.min(1,s.task.progress+service/90);s.task.ready=s.task.progress>=1}}
+const exteriorJobs=new Set([roles[0][2],...roles[1].slice(2),roles[2][3],roles[2][4]]);
+function jobSuspended(s,name=s.task?.name){return exteriorJobs.has(name)&&deckClosed(s)}
+function task(s,i){
+ const name=roles[s.role][i+2];
+ if(s.task||!name||jobSuspended(s,name))return false;
+ s.task={name,progress:0,ready:false};return true;
+}
 function finishTask(s){if(!s.task?.ready)return false;s.xp+=25;s.tasks++;s.task=null;return true}
-return{holds,arrangeTrial,damageControl,quay,quayGap,quayDepth,dockFrame,shellY,sternGear,dpLoads,dpPlant,seaWeather,environmentalFlow,tidalStream,hullFlow,crewSize,crewExchange,roster,dutyWatch,shipMinutes,station,dpRadius,driveOutput,bedAt,tideAt,keel,depthSettings,recoverGrounding,trainingBank,practiceStart,shoals,soundings,fairways,signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
+return{jobSuspended,deckClosed,crewRoutine,holds,arrangeTrial,damageControl,quay,quayGap,quayDepth,dockFrame,shellY,sternGear,dpLoads,dpPlant,seaWeather,environmentalFlow,tidalStream,hullFlow,crewSize,crewExchange,roster,dutyWatch,shipMinutes,station,dpRadius,driveOutput,bedAt,tideAt,keel,depthSettings,recoverGrounding,trainingBank,practiceStart,shoals,soundings,fairways,signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
 
