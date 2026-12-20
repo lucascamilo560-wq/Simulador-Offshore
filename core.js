@@ -4,7 +4,9 @@ const Offshore=(()=>{
 const anp=typeof AnpUnits!=='undefined'?AnpUnits:require('./anp-units.js');
 const geo=typeof AcuMap!=='undefined'?AcuMap:require('./acu-map.js');
 // Dimensions from the supplied vessel particulars. Local origin intentionally preserved.
-const vesselSpec=Object.freeze({loa:84.73,beam:18.29,depth:7.32,designDraft:5.87,designFreeboard:1.45,bow:34,stern:-50.73,deckAft:-49.2,deckForward:.4,bays:10,bayPitch:5.35,bayFirst:2.9});
+// Distances from centreline. The outboard face leaves 1.10 m to the inner plating.
+const cargoRail=Object.freeze({inner:7.46,outer:7.60,side:8.70,passage:1.10,containerHalf:1.395});
+const vesselSpec=Object.freeze({cargoRail,loa:84.73,beam:18.29,depth:7.32,designDraft:5.87,designFreeboard:1.45,bow:34,stern:-50.73,deckAft:-49.2,deckForward:.4,bays:10,bayPitch:5.35,bayFirst:2.9});
 const NM=1852,rad=d=>d*Math.PI/180,port={x:-70,z:100,name:'Porto do Açu · T2'};
 const dockHeading=geo.dockHeading,dockDegrees=(Math.round(dockHeading*180/Math.PI)+360)%360;
 const dockLocal=(x,z)=>({x:port.x+x*Math.cos(dockHeading)+z*Math.sin(dockHeading),z:port.z-x*Math.sin(dockHeading)+z*Math.cos(dockHeading)});
@@ -195,9 +197,34 @@ const stages=[
 ['Viagem concluída','Manifesto finalizado. Navegue livre ou inicie nova viagem.','Nova viagem','complete','b']];
 const fresh=()=>({v:3,draft:5,tideFixed:null,groundings:0,grounded:false,lastDeep:null,geoVersion:1,worldVersion:2,x:portEntry.x,z:portEntry.z,h:0,u:0,w:0,yaw:0,throttle:0,rudder:0,rudderOrder:0,azMode:false,azimuth:[0,0],power:[0,0],thrusters:[0,0],thrusterAvailable:[true,true],thrusterActual:[0,0],dp:false,dpX:0,dpZ:0,dpH:0,guide:false,autoMode:'manual',setHeading:0,anchor:'peado',moored:false,mooringLines:[false,false,false,false],mooringOp:null,engines:[true,true],stage:0,cargo:cargo.map(()=>0),hose:false,pump:false,volume:0,rate:100,seconds:0,navSeconds:0,sea:0,factor:1,role:11,xp:0,task:null,tasks:0,incidents:0,plan:'free',rough:false,voyages:0,clearance:{a:false,b:false,c:false,d:false},zoneBreach:{},approachPlans:{},driftReports:{},driftTest:null,liftActive:false,trafficContact:null,trafficDelay:{},wakeTrail:[],collisionCount:0,damage:0,groundVX:0,groundVZ:0,runMetres:0});
 // Service orders are fictional game scenarios. Packing is geometric only, not a stability calculation.
-const stowTypes={container:['Contêiner',2.9,6.5,8],reefer:['Reefer',2.9,6.5,9],basket:['Cesta offshore',2.0,4.2,3],pipes:['Tubos',3.4,7.7,12],tree:['Árvore de Natal',3.9,4.5,18],skid:['Equipamento / skid',2.1,3.2,5]};
+const stowTypes={container:['Contêiner',2.79,6.5,8],reefer:['Reefer',2.79,6.5,9],basket:['Cesta offshore',2.0,4.2,3],pipes:['Tubos',3.4,7.7,12],tree:['Árvore de Natal',3.9,4.5,18],skid:['Equipamento / skid',2.1,3.2,5]};
 const serviceKinds={full:'Suprimento · convés cheio',partial:'Suprimento · carga parcial',emergency:'Entrega urgente',backload:'Backload · coleta de cargas',cement:'Transferência de cimento',wait:'Fundeio · aguardar nova chamada'};
-function packStowage(list,type,unit,direction,id){let [name,w,l,weight]=stowTypes[type];for(let z=.4-l/2;z-l/2>=vesselSpec.deckAft;z-=.25)for(let side of [-1,1])for(let x=1.65+w/2;x+w/2<=6.8;x+=.25){let X=x*side;if(side<0&&Math.abs(X+6.2)<w/2+1.2&&Math.abs(z+4)<l/2+1.2)continue;if(list.every(c=>Math.abs(c.x-X)>=(c.w+w)/2+.24||Math.abs(c.z-z)>=(c.l+l)/2+.24))return {id,type,name,w,l,weight,x:X,z,bay:Math.max(1,Math.min(vesselSpec.bays,Math.round((vesselSpec.bayFirst-z)/vesselSpec.bayPitch)+1)),unit,direction}}return null}
+function packStowage(list,type,unit,direction,id){
+ const [name,w,l,weight]=stowTypes[type];
+ // Fill the outboard rows first. Only smaller non-container pieces can use an inner row.
+ const rows=[cargoRail.inner-w/2];
+ if(type!=='container'&&type!=='reefer')rows.push(1.65+w/2);
+ for(const row of rows)for(let z=vesselSpec.deckForward-l/2;z-l/2>=vesselSpec.deckAft;z-=.25){
+  for(const side of [-1,1]){
+   const x=row*side;
+   if(list.every(c=>Math.abs(c.x-x)>=(c.w+w)/2+.24-1e-7||Math.abs(c.z-z)>=(c.l+l)/2+.24-1e-7)){
+    return {id,type,name,w,l,weight,x,z,bay:clamp(Math.round((vesselSpec.bayFirst-z)/vesselSpec.bayPitch)+1,1,vesselSpec.bays),unit,direction};
+   }
+  }
+ }
+ return null;
+}
+function alignOldCargo(batch){
+ if(!Array.isArray(batch))return;
+ for(const c of batch){
+  if(!c||!['container','reefer'].includes(c.type))continue;
+  const x=Math.sign(c.x)*(cargoRail.inner-cargoRail.containerHalf);
+  // Preserve an old tightly packed manifest if shifting would crush another load.
+  if(batch.every(b=>b===c||!b||Math.abs(b.x-x)>=b.w/2+cargoRail.containerHalf+.24||Math.abs(b.z-c.z)>=(b.l+c.l)/2+.24-1e-7)){
+   c.x=x;c.w=2*cargoRail.containerHalf;
+  }
+ }
+}
 function generateService(kind,random=Math.random){let keys=Object.keys(serviceKinds),types=Object.keys(stowTypes);if(!keys.includes(kind))kind=keys[Math.floor(random()*keys.length)];let units=['a','b','c','d'],u=units.splice(Math.floor(random()*units.length),1)[0],v=units[Math.floor(random()*units.length)],order={kind,title:serviceKinds[kind],units:[u],index:0,phase:kind==='wait'?'wait':'approach',pickups:[],delivered:0,collected:0,bulkTotal:kind==='cement'?120:0,bulkSent:0,bulkRate:40,waitDuration:1800,waitStart:null},stowage=[];let count=kind==='full'?60:kind==='partial'?3+Math.floor(random()*4):kind==='emergency'?1+Math.floor(random()*2):kind==='backload'?Math.floor(random()*3):0;if(kind==='full'||kind==='partial'&&count>=4)order.units.push(v);
  for(let i=0;i<count;i++){let type=types[Math.floor(random()*types.length)],p=packStowage(stowage,type,order.units[i%order.units.length],'ida','I'+(i+1));if(p)stowage.push(p);else if(kind==='full'){p=packStowage(stowage,'skid',order.units[i%order.units.length],'ida','I'+(i+1));if(p)stowage.push(p);else break}}
  if(kind==='backload'||kind==='full'||kind==='partial'){let n=kind==='backload'?6+Math.floor(random()*5):kind==='full'?2+Math.floor(random()*3):Math.floor(random()*3);for(let i=0;i<n;i++)order.pickups.push({id:'B'+(i+1),type:types[Math.floor(random()*types.length)],unit:order.units.at(-1)})}
@@ -436,6 +463,7 @@ function migrate(saved){let s={...fresh(),...saved,guide:false,autoMode:'manual'
   for(let id of Object.keys(oldPorts)){let p=s.approachPlans[id];if(p){p.x+=ports[id].x-oldPorts[id].x;p.z+=ports[id].z-oldPorts[id].z}}
  }if(!saved.worldVersion||(!saved.plot?.routeVersion&&saved.plot?.points?.some(p=>p.id)))s.plot=null;s.worldVersion=2;
  s.geoVersion=1;
+ for(const b of [s.stowage,s.voyage?.initial,s.voyage?.out,s.voyage?.back])alignOldCargo(b);
  if(![4.5,5,5.87].includes(s.draft))s.draft=5;
  if(![null,0,.6,1.2].includes(s.tideFixed))s.tideFixed=null;
  s.mooringOp=null;s.mooringLines=Array(4).fill(!!s.moored);
@@ -452,7 +480,8 @@ function pendingLift(s){if(s.voyage)return voyageLift(s);let k=current(s)[3],uni
 function completeLift(s,anim){if(s.voyage)return commitVoyageLift(s,anim);let p=pendingLift(s);if(!p?.ok||p.anim.i!==anim.i||p.anim.load!==anim.load||p.anim.unit!==anim.unit)return{ok:false,msg:p?.msg||'Ordem alterada.'};return action(s)}
 // Four illustrative lines. The ship stays at its accepted approach pose during the animation.
 const lineNames=['Lançante de proa','Espringue de proa','Espringue de popa','Lançante de popa'];
-const lineStations=[[-6.4,4.15,27,-17,43],[-7.6,4.4,9,-17,-9],[-7.9,4.4,-25,-17,7],[-7.6,4.4,-47,-17,-59]];
+// Shared by the steelwork, deck crew, lines and camera. Height is the turn on the bitt.
+const lineStations=[[-4.68,6.35,27.7,-17,43],[-8.34,3.92,-10.5,-17,-19],[-8.34,3.92,-29,-17,-6],[-8.34,3.92,-45.1,-17,-59]];
 function mooringStations(s){
  let q=s.slipId&&slipById(s.slipId);
  if(q){let sign=q.side==='BB'?-1:1;return lineStations.map(([x,y,z,bx,bz],i)=>{let nominal=q.edge-57+bz,shoreX=clamp(q.back+5+Math.round((nominal-q.back-5)/12)*12,q.back+5,q.edge-3);return [Math.abs(x)*sign,y,z,shoreX,q.along+(q.side==='BB'?1:-1)*20.2]})}

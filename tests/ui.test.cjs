@@ -160,7 +160,7 @@ const bow88=vm.runInContext(`(()=>{
 assert.equal(bow88.p.level,1);assert.equal(bow88.names.length,4);assert.match(bow88.names[1],/Tripulação/);assert.match(bow88.names[2],/Oficiais/);assert.match(bow88.names[3],/Passadiço/);assert.ok(bow88.blocked&&bow88.light>.3);
 console.log('PASS — Deck 01 contínuo, proa acessível, molinetes sólidos e luz noturna');
 const stow87=vm.runInContext(`(()=>{
- let largest=0,smallest=99,valid=true,geometry=true;for(let i=0;i<25;i++){let a=Offshore.generateService('full'),b=Offshore.generateService('emergency'),p=a.stowage;largest=Math.max(largest,p.length);smallest=Math.min(smallest,p.length);valid&&=b.stowage.length>=1&&b.stowage.length<=2&&p.every((x,j)=>Math.abs(x.x)-x.w/2>=1.65-1e-6&&Math.abs(x.x)+x.w/2<=7.15+1e-6&&p.every((y,k)=>j===k||Math.abs(x.x-y.x)>=(x.w+y.w)/2+.24-1e-6||Math.abs(x.z-y.z)>=(x.l+y.l)/2+.24-1e-6));if(i===0)geometry=stowageGeo({stowage:p}).d.every(Number.isFinite)}return {largest,smallest,valid,geometry}
+ let largest=0,smallest=99,valid=true,geometry=true;for(let i=0;i<25;i++){let a=Offshore.generateService('full'),b=Offshore.generateService('emergency'),p=a.stowage;largest=Math.max(largest,p.length);smallest=Math.min(smallest,p.length);valid&&=b.stowage.length>=1&&b.stowage.length<=2&&p.every((x,j)=>Math.abs(x.x)-x.w/2>=1.65-1e-6&&Math.abs(x.x)+x.w/2<=Offshore.vesselSpec.cargoRail.inner+1e-6&&p.every((y,k)=>j===k||Math.abs(x.x-y.x)>=(x.w+y.w)/2+.24-1e-6||Math.abs(x.z-y.z)>=(x.l+y.l)/2+.24-1e-6));if(i===0)geometry=stowageGeo({stowage:p}).d.every(Number.isFinite)}return {largest,smallest,valid,geometry}
 })()`,c);assert.ok(stow87.smallest>5&&stow87.valid&&stow87.geometry);
 vm.runInContext("campaign=null;s=Offshore.fresh();s.xp=123;startService('emergency',true);serviceManifest()",c);assert.match(nodes.modaltitle.textContent,/ordem variável/);assert.match(nodes.modalbody.innerHTML,/Baia/);assert.equal(vm.runInContext('campaign.xp',c),123);
 vm.runInContext(`(()=>{let u=s.serviceOrder.units[0];s.driftReports[u]={x:.15,z:.12,speed:.37,heading:51,elapsed:60};Offshore.reportDrift(s,u);Offshore.authorize(s,u);let p=Offshore.workPoint(s,u);s.x=p.x;s.z=p.z;s.h=s.approachPlans[u].h;Offshore.dp(s);s.dpError=0;for(let i=0;i<100;i++)Offshore.step(s,.1);update()})()`,c); 
@@ -185,7 +185,7 @@ const marine091=vm.runInContext(`(()=>{
  const q=S.fresh(),renderer={},l=lighting({...q,seconds:19800});
  q.cargo.fill(1);
  const at=(x,z,skip)=>deckShadows(renderer,q,l,skip)[Math.floor((52+z)*8)*256+Math.floor((10+x)*12.8)];
- const shadow=at(4,-.9),empty=at(4,-.9,0);
+ const shadow=at(...cargoPositions[0]),empty=at(...cargoPositions[0],0);
  q.stowage=S.generateService('full',()=>.14).stowage;
  const load=q.stowage[0],loaded=at(load.x,load.z);
  q.stowage=[];const removed=at(load.x,load.z);
@@ -421,4 +421,24 @@ console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à 
  run('togglePractice()');
  assert.equal(run('JSON.stringify(s.voyage)'),old);
  console.log('PASS — treino a 6 nós no fundo, enchente, vazante, mar de proa e retorno à viagem');
+}
+
+{
+ const run=src=>vm.runInContext(src,c),old=run('JSON.stringify(s.voyage)');
+ run('inspectDeck(false);beginWalk(-1)');
+ nodes.walkPlan.onclick();
+ assert.match(nodes.modaltitle.textContent,/Praça de máquinas/);
+ assert.match(nodes.modalbody.innerHTML,/data-visit="controle"/);
+ run('close()');
+ for(const id of run('visitPoints.map(p=>p[0])')){
+  run('visitPoint("'+id+'")');
+  assert.ok(run('visitPoints.some(p=>p[0]==="'+id+'"&&p[2]===walker.level&&p[3]===walker.x&&p[4]===walker.z)'),'Ponto bloqueado '+id);
+ }
+ run('visitPoint("mcp")');
+ assert.equal(nodes.walkDoor.hidden,false);
+ nodes.walkDoor.onclick();assert.match(nodes.walkDoor.textContent,/Abrir/);
+ nodes.walkDoor.onclick();assert.match(nodes.walkDoor.textContent,/Fechar/);
+ nodes.walkExit.onclick();run('togglePractice()');
+ assert.equal(run('JSON.stringify(s.voyage)'),old);
+ console.log('PASS — planta, inspeção em 22 pontos, porta estanque e volta à viagem');
 }

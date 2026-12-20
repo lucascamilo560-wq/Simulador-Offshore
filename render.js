@@ -52,7 +52,8 @@ function bowDetails(g){
 // Deck coordinates are metric. These original details are inspired by working-deck photographs.
 // Build the paint and timber as shallow surface geometry as well as WebGL materials:
 // the software renderer retains the numbered lanes even with no GPU.
-const cargoPositions=[[4.0,-.9],[4.0,-17.0],[-4.1,-23.0],[4.1,-40.0],[-4.0,-.9]];
+const spread=Offshore.vesselSpec.cargoRail,outerRow=spread.inner-spread.containerHalf;
+const cargoPositions=[[outerRow,-3.1],[outerRow,-17],[-5.6,-23],[5.4,-40],[-outerRow,-3.1]];
 const PSV=Offshore.vesselSpec;
 const deckPaint='#e8ba32',timber='#4d4840';
 function flatRect(g,x,y,z,w,l,k){
@@ -82,8 +83,24 @@ function cargoDeck(g){
  for(let x=-7.6;x<7.65;x+=.6)flatRect(g,x,3.265,7.0,.57,3.35,'#505c60');
  for(let i=0;i<14;i++)flatRect(g,-6.8+i*1.04,3.281,5.23,1.03,.32,i%2?'#292d2a':deckPaint);
  for(let n=1;n<=PSV.bays;n++){let z=PSV.bayFirst-(n-1)*PSV.bayPitch;deckNumber(g,n,0,3.284,z);for(let side of [-1,1]){flatRect(g,side*4.68,3.277,z-2.75,6.15,.102,'#ac4e2c');for(let k=0;k<3;k++)flatRect(g,side*(1.7+k*.22),3.28,z-1.95,.14,.55,'#bc952c')}}
- for(let side of [-1,1]){for(let z=PSV.stern+2.1;z<5;z+=2.8){let x=side*7.54;g.box(x,3.286,z,.58,.045,.48,'#384341');g.beam([x,3.32,z-.17],[x,3.47,z],.042,'#9da39a',6);g.beam([x,3.47,z],[x,3.32,z+.17],.042,'#9da39a',6); // welded padeyes
- g.box(side*8.02,3.64,z,.075,.75,.18,'#b0492d');g.beam([side*7.73,3.35,z],[side*8.15,4.13,z],.07,'#b74e2b',4)}
+ for(let side of [-1,1]){for(let z=PSV.stern+2.1;z<5;z+=2.8){let x=side*7.15;g.box(x,3.286,z,.58,.045,.48,'#384341');g.beam([x,3.32,z-.17],[x,3.47,z],.042,'#9da39a',6);g.beam([x,3.47,z],[x,3.32,z+.17],.042,'#9da39a',6); // welded padeyes
+ }
+ // Continuous cargo stops. Leave a gate for the crew transfer and a step-through at each end.
+ const railX=side*(spread.inner+spread.outer)/2;
+ for(const [start,end] of (side<0?[[-48.1,.8]]:[[-48.1,-7.74],[-6.26,.8]])){
+  for(const h of [3.57,4.14,4.71])g.box(railX,h,(start+end)/2,.14,.14,end-start,'#b64d28');
+  const n=Math.ceil((end-start)/2.4);
+  for(let j=0;j<=n;j++){
+   const z=start+.07+(end-start-.14)*j/n;
+   g.box(railX,4,z,.14,1.48,.14,'#963d26');g.box(railX,4.77,z,.14,.12,.14,'#efbf4b');
+  }
+  if(!builtWalkPlan)obstacleWalk(0,railX-.07,railX+.07,start,end);
+ }
+ flatRect(g,side*(spread.outer+spread.passage/2),3.292,-23.6,spread.passage,48.6,'#32695a');
+ for(const [a,b] of (side<0?[[-46,.8]]:[[-46,-7.74],[-6.26,.8]])){
+  g.box(side*(spread.side+.065),3.77,(a+b)/2,.13,1.03,b-a,'#af492c');
+ }
+ flatRect(g,side*7.74,3.297,-23.6,.06,48.6,'#efc650');
  // Steel tubular passage protection, reflective life ring, coiled blue line.
  for(let z of [4.7,7.15]){let x=side*7.13;g.beam([x,3.29,z],[x,4.73,z],.112,C.orange,12);g.beam([x,3.32,z],[x,3.79,z],.119,deckPaint,12);g.beam([x,4.73,z],[side*8.14,4.73,z],.112,C.orange,12);g.beam([side*8.14,4.73,z],[side*8.14,4.19,z],.11,C.orange,12)}
  let x=side*8.04,z=5.8,y=4.28;
@@ -115,8 +132,8 @@ function cargoContainer(k,reefer=false){
  for(let side of [-1,1]){g.box(side*1.295,2.18,2.10,.012,.28,.65,'#d8d5c4');for(let j=0;j<4;j++)g.box(side*1.303,2.08+j*.05,2.10,.012,.015,.50,'#61655c');}
  // Loose wire-rope slings draped over both sides and green master links.
  for(let side of [-1,1])for(let j=0;j<2;j++){let z=.65+j*.29,x=side*1.34;
- riggingLine(g,[[side*.76,2.75,z-.2],[side*1.13,2.79,z],[x,2.64,z+.075],[x+side*.075,2.25,z+.15],[x+side*.11,1.86,z+.22],[x+side*.06,1.61,z+.10]],.025,'#455354',7);
- let yy=1.57,zz=z+.1;for(let i=0;i<16;i++){let a=i*Math.PI/8,b=(i+1)*Math.PI/8,P=t=>[x+side*.095,yy+Math.sin(t)*.19,zz+Math.cos(t)*.115];g.beam(P(a),P(b),.038,'#397e61',7)}
+ riggingLine(g,[[side*.76,2.75,z-.2],[side*1.13,2.79,z],[x,2.64,z+.075],[x+side*.028,2.25,z+.15],[x+side*.029,1.86,z+.22],[x+side*.016,1.61,z+.10]],.025,'#455354',7);
+ let yy=1.57,zz=z+.1;for(let i=0;i<16;i++){let a=i*Math.PI/8,b=(i+1)*Math.PI/8,P=t=>[x+side*.016,yy+Math.sin(t)*.19,zz+Math.cos(t)*.115];g.beam(P(a),P(b),.038,'#397e61',7)}
  }
  // Chipped coating concentrated at the foot of posts and corrugations.
  for(let j=0;j<72;j++){let side=j%2?1:-1,z=-2.77+seed(j*2+8)*5.54,y=.13+seed(j+438)*2.15,w=.025+.075*seed(j+14),l=.015+.09*seed(j+26);g.box(side*1.31,y,z,.008,w,l,seed(j+1)>.65?'#8f583e':tint(k,.79))}
@@ -144,7 +161,319 @@ const BOX=(x0,x1,z0,z1)=>({x0,x1,z0,z1});
 const within=(r,x,z,m=0)=>x>=r.x0+m&&x<=r.x1-m&&z>=r.z0+m&&z<=r.z1-m;
 function area(level,x0,x1,z0,z1,name){walkSurfaces.push({...BOX(x0,x1,z0,z1),level,y:walkLevels[level],name});}
 function obstacleWalk(level,x0,x1,z0,z1){walkBlocks.push({...BOX(x0,x1,z0,z1),level});}
-const passages=[{name:'Refeitório',side:-1,z0:7.52,z1:14.1,door:10.1,kind:'mess'},{name:'Cozinha',side:1,z0:7.52,z1:14.1,door:10.1,kind:'galley'},{name:'Sala de convivência',side:-1,z0:14.1,z1:21.48,door:17.0,kind:'lounge'},{name:'Paiol de serviço',side:1,z0:14.1,z1:21.48,door:17.0,kind:'store'}];
+// Common ship coordinates: +Z forward, +X starboard, Y measured from the static waterline.
+// Steel divisions, walking areas, wayfinding and openings use this same arrangement.
+walkLevels[-1]=-1.30;
+walkNames[-1]='Praça de máquinas';
+const lowerRooms=[
+ [-45,-39,'Praça de leme','steering'],
+ [-39,-32,'Compartimento do stern thruster','stern'],
+ [-32,-21,'Silos de granéis','silos'],
+ [-21,-14,'Praça de bombas','pumps'],
+ [-14,.0,'Motores principais · MCP','mcp'],
+ [0,7.6,'Geradores · MCA','gens'],
+ [7.6,16.8,'Acesso ao casario','access'],
+ [16.8,23.6,'Compartimento do bow thruster','bow']
+];
+const innerFlight={x:1.78,x0:1.16,x1:2.40,z0:11.4,z1:14.8};
+const escapeFlight={x:-2.15,x0:-2.77,x1:-1.53,z0:3.05,z1:6.45};
+const stairways=[];
+for(const [z0,z1,name] of lowerRooms)area(-1,-6.2,6.2,z0,z1,name);
+for(const [box,level] of [[escapeFlight,-1],...[ -1,0,1,2 ].map(i=>[innerFlight,i])]){
+ const from=box.z0-(level===-1?(box===escapeFlight?1.80:2.6):0),to=box.z1;
+ const flight={...box,z0:from,level,from,to,stair:true,inside:true,
+  name:box===escapeFlight?'Saída BB · convés de cargas':(level<0?'Máquinas':walkNames[level])+' ↔ '+walkNames[level+1]};
+ stairways.push(flight);walkSurfaces.push(flight);
+}
+function riserAt(x,z,oldY){
+ for(const q of stairways){
+  if(!within(q,x,z))continue;
+  const y=walkLevels[q.level]+(walkLevels[q.level+1]-walkLevels[q.level])*(z-q.from)/(q.to-q.from);
+  if(Math.abs(y-oldY)<.32)return {...q,y};
+ }
+ return null;
+}
+function inOpening(level,x,z){
+ return level>=0&&within(innerFlight,x,z)||level===0&&within(escapeFlight,x,z);
+}
+// Cut a rectangular stair aperture through the existing plate, including its finish.
+// Clipped triangles retain their normal and material. No hidden solid floor under a flight.
+function aperture(g,r,low,high){
+ const a=g.d,out=[];
+ for(let i=0;i<a.length;i+=27){
+  const axis=(k,op)=>op(a[i+k],a[i+9+k],a[i+18+k]);
+  if(axis(0,Math.max)<=r.x0||axis(0,Math.min)>=r.x1||axis(2,Math.max)<=r.z0||axis(2,Math.min)>=r.z1||axis(1,Math.max)>high||axis(1,Math.min)<low){
+   for(let j=i;j<i+27;j++)out.push(a[j]);continue;
+  }
+  let poly=[a.slice(i,i+9),a.slice(i+9,i+18),a.slice(i+18,i+27)];
+  for(const [k,b,d] of [[0,r.x0,1],[0,r.x1,-1],[2,r.z0,1],[2,r.z1,-1]]){
+   const inside=[],outside=[];
+   for(let j=0;j<poly.length;j++){
+    const p=poly[j],q=poly[(j+1)%poly.length],u=(p[k]-b)*d,v=(q[k]-b)*d;
+    (u>=0?inside:outside).push(p);
+    if((u>=0)!==(v>=0)){const f=u/(u-v),t=p.map((n,k)=>n+f*(q[k]-n));inside.push(t);outside.push(t)}
+   }
+   for(let j=2;j<outside.length;j++)out.push(...outside[0],...outside[j-1],...outside[j]);
+   poly=inside;if(!poly.length)break;
+  }
+ }
+ g.d=out;
+}
+function fitStairs(g){
+ for(const q of stairways){
+  const base=walkLevels[q.level],top=walkLevels[q.level+1],n=q.level<0?24:13;
+  const dz=(q.to-q.from)/n,dy=(top-base)/n;
+  for(let j=0;j<n;j++){
+   const z=q.from+(j+.5)*dz,y=base+dy*(j+1);
+   g.box(q.x,y-.05,z,1.16,.10,dz+.01,'#3e6363');
+   g.box(q.x,y+.005,z-dz*.39,1.15,.017,.052,'#ffd352');
+  }
+  for(const x of [q.x0,q.x1]){
+   for(const [h,r,k] of [[-.03,.064,'#385054'],[.92,.036,'#ebb73f']])g.beam([x,base+h,q.from],[x,top+h,q.to],r,k,6);
+   for(let j=0;j<=4;j++)g.cyl(x,base+.45+(top-base)*j/4,q.from+(q.to-q.from)*j/4,.028,.93,'#dcb247',6);
+   if(!builtWalkPlan){
+    obstacleWalk(q.level,x-.02,x+.02,q.from+.12,q.to-.12);
+    obstacleWalk(q.level+1,x-.02,x+.02,q.to-3.35,q.to-.12);
+   }
+   // Guard the open well at the landing.
+   g.beam([x,top+.97,q.to-3.38],[x,top+.97,q.to],.03,'#fac446',6);
+   for(let k=0;k<=3;k++)g.cyl(x,top+.48,q.to-k*1.12,.026,.96,'#eabd50',6);
+  }
+  if(q.level===2||q.x<0){
+   g.box(q.x,top+.95,q.to-3.4,1.27,.065,.065,'#efb847');
+   if(!builtWalkPlan)obstacleWalk(q.level+1,q.x0,q.x1,q.to-3.45,q.to-3.35);
+  }
+ }
+}
+function gym(g,y){
+ for(const z of [15.6,17.4]){
+  const x=-5.58;
+  g.box(x,y+.17,z,2.34,.32,1.0,'#415359');g.box(x,y+.34,z,1.97,.04,.78,'#1f323a');
+  for(const d of [-.43,.43]){
+   g.beam([x-.83,y+.15,z+d],[x-.67,y+1.35,z+d],.05,'#cad3cc',6);
+   g.beam([x-.67,y+1.10,z+d],[x-.08,y+1.10,z+d],.035,C.dark,6);
+  }
+  g.box(x-.68,y+1.3,z,.14,.35,.88,'#203742');g.box(x-.60,y+1.34,z,.026,.16,.37,'#4dc5bc');
+ }
+ g.box(-3.05,y+.43,16.54,.68,.13,1.74,'#3d5560');
+ for(const z of [15.85,17.12])g.box(-3.05,y+.20,z,.54,.39,.14,'#889894');
+ for(const x of [-3.98,-2.12])g.beam([x-.10,y+1.08,17.17],[x+.10,y+1.08,17.17],.28,'#23333a',12);
+ g.beam([-4.3,y+1.08,17.17],[-1.8,y+1.08,17.17],.034,'#c4cece',8);
+ for(const x of [-3.69,-2.41])g.cyl(x,y+.54,17.17,.046,1.08,C.steel);
+ obstacleWalk(0,-6.8,-4.35,15.05,17.97);obstacleWalk(0,-4.18,-1.94,15.61,17.56);
+}
+// Lower hull modules. Build once, retain collision data across graphics resets,
+// and send their geometry to the GPU only when inspecting the ship on foot.
+const doorFrames=lowerRooms.slice(1).map(r=>r[0]);
+function nearestDoor(p){
+ if(p.level!==-1||Math.abs(p.x)>1.76)return null;
+ return doorFrames.find(z=>Math.abs(z-p.z)<1.92)??null;
+}
+function changeDoor(s,p){
+ const z=nearestDoor(p);
+ if(z===null||Math.abs(p.z-z)<.51)return false;
+ if(!s.shutDoors)s.shutDoors={};
+ s.shutDoors[z]=!s.shutDoors[z];return true;
+}
+let doorLeaf;
+function pressureDoor(){
+ if(doorLeaf)return doorLeaf;
+ const g=doorLeaf=new Geo();
+ g.box(0,1.11,0,1.72,2.19,.14,'#55736f');
+ for(const sign of [-1,1]){
+  g.box(0,1.11,sign*.08,1.49,1.97,.05,'#90b2a9');
+  for(const x of [-.69,.69])for(const y of [.36,1.1,1.9])g.box(x,y,sign*.145,.26,.05,.10,'#53686d');
+  ringPlane(g,[0,1.1,sign*.235],.27,.27,.035,'#ce4f31','z',16);
+  for(let j=0;j<3;j++)g.beam([0,1.10,sign*.235],[.265*Math.cos(j*2.094),1.10+.265*Math.sin(j*2.094),sign*.235],.024,'#ce4f31',6);
+  g.box(0,1.71,sign*.115,.39,.18,.026,'#36595d');
+ }
+ return g;
+}
+function leafPose(s,z){
+ return s.shutDoors?.[z]?M.pose(0,walkLevels[-1],z):M.pose(-1.85,walkLevels[-1],z-.21,Math.PI);
+}
+
+let machineryModel;
+function machinery(){
+ if(machineryModel)return machineryModel;
+ const g=new Geo(),Y=walkLevels[-1],H=walkLevels[0]-Y;
+ const steel='#52686e',ivory='#d8e1d7',mint='#43877a',dark='#23363b',yellow='#f6bd37',red='#cc4b35',blue='#4e92af';
+ const box=(x,y,z,w,h,d,k)=>g.box(x,Y+y,z,w,h,d,k);
+ const tube=(p,q,r,k,n=8)=>g.beam([p[0],Y+p[1],p[2]],[q[0],Y+q[1],q[2]],r,k,n);
+ const cyl=(x,y,z,r,h,k,n=10)=>g.cyl(x,Y+y,z,r,h,k,n);
+ const block=(x,z,w,d)=>obstacleWalk(-1,x-w/2,x+w/2,z-d/2,z+d/2);
+ const plinth=(x,z,w,d)=>{box(x,.12,z,w,.24,d,steel);block(x,z,w,d)};
+ function valve(x,y,z,r=.20){
+  tube([x,y-.3,z],[x,y,z],.035,steel);
+  g.ring(x,Y+y,z,r,.026,red);
+  for(const a of [0,Math.PI/2])tube([x-r*Math.cos(a),y,z-r*Math.sin(a)],[x+r*Math.cos(a),y,z+r*Math.sin(a)],.018,red,5);
+ }
+ function switchboard(x,z,n){
+  const side=Math.sign(x);
+  block(x,z,.74,n*.84);
+  for(let j=0;j<n;j++){
+   const m=z+(j-(n-1)*.5)*.84,X=x-side*.38;
+   box(x,1.12,m,.73,2.24,.828,'#79999a');box(X,1.18,m,.04,2.02,.76,'#a6b9b7');
+   box(X-side*.028,1.59,m,.035,.39,.52,dark);
+   box(X-side*.05,1.62,m,.035,.19,.38,'#397889');
+   for(let i=0;i<4;i++)box(X-side*.05,1.20,m-.22+i*.14,.04,.065,.066,[red,'#54f0b5',yellow,'#54f0b5'][i]);
+   for(let i=0;i<5;i++)box(X-side*.03,.36+i*.045,m,.025,.018,.43,steel);
+   box(X-side*.06,.91,m+.23,.06,.23,.035,dark);
+  }
+ }
+ function watertight(z){
+  const mid=.86;
+  for(const side of [-1,1]){
+   const w=6.42-mid,x=side*(mid+w/2);
+   box(x,2.22,z,w,4.44,.14,ivory);block(x,z,w,.14);
+   box(side*mid,1.12,z,.12,2.24,.31,steel);
+   for(let j=0;j<6;j++)box(side*(mid+.26+j*.20),.19,z,.16,.36,.18,j%2?steel:yellow);
+  }
+  box(0,3.34,z,1.72,2.24,.16,ivory);box(0,2.26,z,1.92,.12,.32,steel);
+  box(0,.034,z,1.68,.068,.24,yellow);
+  for(const d of [-1,1])box(0,2.55,z+d*.10,.67,.19,.055,'#208866');
+  block(-1.85,z-.2,1.72,.4);
+ }
+ // Keel girder, double-bottom plating, frames, deck beams, drainage channels and gratings.
+ box(0,-3.34,-10,.40,.46,65,steel);box(0,-.63,-10.7,12.84,.18,69.4,'#21383b');
+ for(const x of [-5.2,-2.2,0,2.2,5.2])box(x,-.34,-10.7,.15,.68,69.4,steel);
+ for(const x of [-6.34,6.34])for(let i=0;i<23;i++)box(x,1.98,-43.675+i*3,.16,5.15,3.024,ivory);
+ // Underside of the main deck, independent of sea clipping on the outer shell.
+ for(let j=0;j<23;j++)box(0,4.47,-43.675+j*3,12.65,.05,3.002,'#96a9a3');
+ aperture(g,escapeFlight,3.12,3.24);aperture(g,innerFlight,3.12,3.24);
+ for(const z of [-45.14,23.82])box(0,1.96,z,12.8,5.2,.19,ivory);
+ for(let j=0;j<23;j++){
+  const z=-43.675+j*3;
+  box(0,-.30,z,12.6,.36,.16,steel);
+  box(0,-.055,z,2.6,.11,3.001,j%2?'#466661':'#496b62');
+  for(const side of [-1,1]){
+   box(side*4.06,-.055,z,4.35,.11,3.001,'#53786e');
+   box(side*6.15,2.22,z,.22,4.44,.14,'#94aaa2');
+   box(side*1.19,.012,z,.065,.021,2.96,yellow);
+   box(side*1.60,-.18,z,.59,.06,2.98,dark);
+   for(let r=0;r<15;r++)box(side*1.60,-.02,z-1.4+.20*r,.59,.04,.078,'#9aafab');
+   if(z<.1||z>15.5)box(side*3.16,4.25,z,6.30,.22,.14,'#92a7a2');
+  }
+  box(0,4.05,z,1.15,.12,.33,steel);box(0,3.97,z,1.05,.05,.23,'#fff9dd');
+ }
+ for(const side of [-1,1]){
+  for(let i=0;i<3;i++){
+   const x=side*(5.08+i*.39);
+   tube([x,3.72,-45],[x,3.72,23.65],.12,[blue,ivory,red][i]);
+   for(let z=-44;z<23;z+=5)tube([x,3.72,z],[x,3.72,z+.11],.165,steel);
+  }
+  for(let j=0;j<5;j++)box(side*5.96,.56+j*.112,-10.5,.12,.075,68,[blue,ivory,yellow,steel,red][j]);
+ }
+ for(const r of lowerRooms.slice(1))watertight(r[0]);
+ function diesel(x,z,main){
+  const side=Math.sign(x),L=main?7.5:4.3,N=main?8:5,k=main?mint:'#357d8c';
+  plinth(x,z,2.78,L+.4);
+  box(x,.64,z,2.48,.87,L,dark);box(x,1.31,z,2.26,1.05,L,k);
+  for(let j=0;j<N;j++){
+   const Z=z+((j+.5)/N-.5)*L;
+   box(x,1.98,Z,2.03,.38,L/N-.056,'#69a697');
+   box(x,2.21,Z,1.46,.13,L/N-.13,'#94bbb0');
+   for(const d of [-1,1]){
+    tube([x+d*1.11,1.36,Z],[x+d*1.16,1.36,Z],.29,steel,10);
+    tube([x+d*1.17,1.36,Z],[x+d*1.20,1.36,Z],.24,k,10);
+    tube([x+d*1.10,1.7,Z],[x+d*.8,2.31,Z],.048,ivory,6);
+   }
+   // Cylinder covers, injector lines and rocker access bolts.
+   for(const h of [-.13,.13])box(x-side*1.202,1.36+h,Z,.034,.047,.055,ivory);
+   tube([x-side*1.12,1.93,Z-.17],[x-side*1.12,1.93,Z+.17],.045,'#b8c7b8',6);
+   box(x-side*1.06,2.06,Z,.05,.105,.27,'#254d4b');
+   tube([x,2.18,Z],[x,2.72,Z],.15,steel);
+  }
+  tube([x,2.7,z-L/2],[x,2.7,z+L/2],.24,'#b0b6aa');
+  tube([x,2.7,z+L*.42],[x,4.35,z+L*.42],.24,steel);
+  for(let j=0;j<3;j++)tube([x-side*1.25,.43+j*.20,z-L/2],[x-side*1.25,.43+j*.20,z+L/2],.058,[blue,ivory,yellow][j]);
+  box(x-side*1.23,1.63,z,.22,.69,1.08,steel);box(x-side*1.36,1.74,z,.04,.32,.62,dark);
+  for(let i=0;i<4;i++)box(x-side*1.36,1.42,z-.30+i*.2,.065,.06,.10,i===2?red:'#68e9ac');
+  if(main){
+   tube([x,.96,z-L/2],[x,.96,z-L/2-1.1],.81,steel,16);
+   tube([x,.96,z-L/2-1.08],[x,-.58,z-L/2-2.35],.26,'#849698');
+   block(x,z-L/2-1.14,1.74,2.26);
+  }else{
+   tube([x,1.18,z-L/2],[x,1.18,z-L/2-.93],.91,steel,14);
+   block(x,z-L/2-.53,1.84,1.04);
+  }
+ }
+ for(const side of [-1,1]){
+  diesel(side*3.63,-6.38,true);
+  diesel(side<0?-4.54:3.60,4.02,false);
+  for(const z of [-29.3,-24.05]){
+   const x=side*3.84;
+   plinth(x,z,3.36,3.36);cyl(x,2.29,z,1.49,3.02,'#b9c8c3',20);
+   for(const y of [.91,2.12,3.74])cyl(x,y,z,1.53,.095,steel,20);
+   for(const u of [-1,1])for(const v of [-1,1])cyl(x+u, .56,z+v,.11,.94,steel);
+   tube([x,1.23,z],[x-side*1.67,1.23,z],.14,blue);
+   valve(x-side*1.62,1.64,z);
+  }
+  for(let i=0;i<3;i++){
+   const z=-19.7+i*2.14,x=side*3.67,k=[blue,mint,'#b95840'][i];
+   plinth(x,z,2.86,1.24);tube([x,1.02,z],[x+side*1.21,1.02,z],.53,k,12);
+   for(let j=0;j<6;j++)tube([x+side*j*.17,1.02,z],[x+side*(j*.17+.05),1.02,z],.565,steel);
+   cyl(x-side*.68,.94,z,.54,1.25,k,12);
+   tube([x-side*.68,1.48,z],[x-side*.68,3.72,z],.15,k);
+   tube([x-side*.68,3.72,z],[side*5.46,3.72,z],.15,k);
+   tube([x-side*.68,1.14,z],[x-side*1.50,1.14,z],.10,ivory);valve(x-side*1.40,1.52,z);
+  }
+  // Steering gear, rudder stocks and opposing hydraulic cylinders.
+  const x=side*3.67;
+  plinth(x,-42,3.4,3.28);cyl(x,.88,-42,.51,1.57,steel);cyl(x,1.53,-42,.78,.23,mint);
+  for(const z of [-43,-41]){
+   tube([x-1.54,1.04,z],[x+1.54,1.04,z],.21,'#97a5aa');
+   for(const u of [-1,1])tube([x+u*.74,1.04,z],[x+u*1.54,1.04,z],.34,yellow);
+   tube([x,1.04,z],[x,1.53,-42],.17,mint);
+  }
+ }
+ for(const z of [-36,20.72]){
+  // The drive rises above the grating. Tunnel, hub and blades are below it.
+  tube([-6.32,-1.42,z],[6.32,-1.42,z],1.05,steel,18);
+  tube([-1,-1.42,z],[1,-1.42,z],.32,dark);
+  for(let i=0;i<4;i++){
+   const a=i*Math.PI/2;tube([0,-1.42,z],[0,-1.42+.87*Math.cos(a),z+.87*Math.sin(a)],.14,'#b09057');
+  }
+  plinth(0,z,2.55,2.55);cyl(0,.42,z,1.19,.38,steel,18);cyl(0,1.61,z,.87,2.18,blue,18);
+  for(let i=0;i<16;i++){const a=i*Math.PI/8;box(.88*Math.cos(a),1.67,z+.88*Math.sin(a),.11,1.75,.11,'#72aeb6')}
+  cyl(0,2.72,z,1.0,.18,steel,18);cyl(0,2.92,z,.75,.27,dark,18);
+  tube([0,3.05,z],[0,3.82,z],.21,steel);tube([0,3.82,z],[4.92,3.82,z],.21,steel);
+  switchboard(5.15,z,4);
+ }
+ for(const side of [-1,1]){
+  const x=side<0?-2.12:3.25,door=12.15;
+  walkRooms.push({...BOX(side<0?-6.24:x,side<0?x:6.24,7.6,16.8),level:-1,name:side<0?'Centro de controle · chefe de máquinas':'Compartimento elétrico · QEP'});
+  for(const [a,b] of [[7.6,door-.81],[door+.81,16.8]]){
+   box(x,2.18,(a+b)/2,.14,4.36,b-a,ivory);block(x,(a+b)/2,.14,b-a);
+   if(side<0)box(x+.08,1.73,(a+b)/2,.05,1.12,b-a-.38,'#345867');
+  }
+  box(x,3.32,door,.18,2.21,1.62,ivory);
+  for(const z of [door-.81,door+.81])box(x,1.15,z,.22,2.3,.1,yellow);
+ }
+ switchboard(5.52,12.1,9);
+ for(const z of [8.51,15.95]){box(4.22,1.0,z,1.20,2,.65,steel);block(4.22,z,1.2,.65)}
+ box(-5.48,.49,12.13,1.20,.98,7.44,steel);block(-5.48,12.13,1.2,7.44);
+ for(let j=0;j<5;j++){
+  const z=9.43+j*1.35;
+  box(-5.47,1.53,z,.17,.78,1.28,dark);box(-5.37,1.55,z,.05,.63,1.10,'#205063');
+  for(let k=0;k<7;k++)box(-5.33,1.31+.38*seed(k*5+j),z-.44+k*.14,.02,.046,.122,k===4?yellow:'#68e9b7');
+  box(-5.13,1.01,z,.36,.06,.77,dark);
+ }
+ for(const z of [10.12,14.15]){
+  cyl(-4,.32,z,.08,.64,steel);box(-4,.63,z,.68,.14,.66,dark);box(-3.68,1.03,z,.12,.85,.66,dark);block(-4,z,.75,.74);
+ }
+ machineryModel=g;
+ return g;
+}
+
+const passages=[
+ {name:'Refeitório',side:-1,z0:7.52,z1:14.1,door:10.1,kind:'mess'},
+ {name:'Cozinha',side:1,z0:7.52,z1:14.1,door:10.1,kind:'galley'},
+ {name:'Academia',side:-1,z0:14.1,z1:18.56,door:14.94,kind:'gym'},
+ {name:'Banheiro',side:-1,z0:18.56,z1:21.48,door:19.92,kind:'bath'},
+ {name:'Sala de convivência',side:1,z0:14.1,z1:18.55,door:16.33,kind:'lounge'},
+ {name:'Paiol de serviço',side:1,z0:18.55,z1:21.48,door:19.93,kind:'store'}
+];
 function roomsFor(level){
  if(level===0)return passages;
  if(level===2)return [
@@ -172,7 +501,14 @@ const platforms=[
  [[5.86,9.1,6,7.5,'Chegada da escada BE'],[7.5,9.1,7.5,20.3,'Asa BE'],[-9.1,-7.5,7.5,20.3,'Asa BB'],[-9.1,9.1,20.3,21.94,'Passarela de vante']]
 ];
 for(let i=0;i<walkLevels.length;i++){
- if(i===0)area(i,-7.6,7.6,PSV.deckAft,2.7,'Convés de cargas');
+ if(i===0){
+  area(i,-7.6,7.6,PSV.deckAft,2.7,'Convés de cargas');
+  for(const side of [-1,1]){
+   area(i,side<0?-8.49:7.42,side<0?-7.42:8.49,-48.1,7.42,side<0?'Passagem BB':'Passagem BE');
+   area(i,side<0?-8.36:7.52,side<0?-7.52:8.36,7.42,20.72,'Corredor externo '+(side<0?'BB':'BE'));
+  }
+  area(i,-8.45,8.45,5.26,7.43,'Acesso lateral');
+ }
  for(const rect of platforms[i])area(i,...rect);
  if(i<3)area(i,-7.25,7.25,7.52,21.48,'Corredor interno');
  if(i<3){let door=1.0;for(let sign of [-1,1]){
@@ -182,7 +518,7 @@ for(let i=0;i<walkLevels.length;i++){
    if(i!==1)obstacleWalk(i,sign<0?-7.5:0,sign<0?0:7.5,21.42,21.54);
    else obstacleWalk(i,sign<0?-7.5:door,sign<0?-door:7.5,21.42,21.54);
  }}
- if(i===1){for(let sign of [-1,1]){area(i,sign<0?-9.21:7.50,sign<0?-7.50:9.21,7.52,21.76,'Corredor '+(sign<0?'BB':'BE'));obstacleWalk(i,sign<0?-9.2:8.88,sign<0?-8.88:9.2,12.3,14.4);}
+ if(i===1){area(1,-9.2,-1.24,6,7.52,'Patamar BB');for(let sign of [-1,1]){area(i,sign<0?-9.21:7.50,sign<0?-7.50:9.21,7.52,21.76,'Corredor '+(sign<0?'BB':'BE'));obstacleWalk(i,sign<0?-9.2:8.88,sign<0?-8.88:9.2,12.3,14.4);}
  area(i,-8.5,8.5,21.48,22.3,'Acesso à proa');area(i,-6.5,6.5,22.3,24.8,'Proa · Deck 01');area(i,-5.3,5.3,24.8,27.1,'Proa · Deck 01');area(i,-3.2,3.2,27.1,30.3,'Proa · Deck 01');area(i,-1.35,1.35,30.3,32.2,'Proa · Deck 01');
  }
  if(i===3){
@@ -196,18 +532,27 @@ for(let i=0;i<walkLevels.length;i++){
  }
  if(i<3)walkSurfaces.push(walkStair(i));
 }
-function walkDeckAt(x,z,oldY){const possible=walkSurfaces.filter(r=>within(r,x,z)).map(r=>({...r,y:r.stair?walkLevels[r.level]+(walkLevels[r.level+1]-walkLevels[r.level])*Math.max(0,Math.min(1,(z-r.from)/(r.to-r.from))):r.y})).filter(r=>Math.abs(r.y-oldY)<.32);possible.sort((a,b)=>Math.abs(a.y-oldY)-Math.abs(b.y-oldY));return possible[0]||null;}
+function walkDeckAt(x,z,oldY){
+ const flight=riserAt(x,z,oldY);
+ if(flight)return flight;
+ const possible=walkSurfaces.filter(r=>!r.inside&&within(r,x,z)&&!inOpening(r.level,x,z)).map(r=>({...r,y:r.stair?walkLevels[r.level]+(walkLevels[r.level+1]-walkLevels[r.level])*Math.max(0,Math.min(1,(z-r.from)/(r.to-r.from))):r.y})).filter(r=>Math.abs(r.y-oldY)<.32);possible.sort((a,b)=>Math.abs(a.y-oldY)-Math.abs(b.y-oldY));return possible[0]||null;}
 function walkCollision(surface,x,z,s){
  if(!surface)return true;
+ if(surface.level===-1){
+  machinery();
+  if(Math.abs(x)<1.06&&doorFrames.some(d=>s.shutDoors?.[d]&&Math.abs(d-z)<.33))return true;
+ }
  if(walkBlocks.some(r=>r.level===surface.level&&within(r,x,z,-.19)))return true;
  if(surface.level===0&&surface.y<walkLevels[0]+.5){
   if(s.stowage){if(s.stowage.some(c=>Math.abs(x-c.x)<c.w/2+.22&&Math.abs(z-c.z)<c.l/2+.22))return true;}
   else if(s.cargo.some((v,i)=>v===1&&Math.abs(x-cargoPositions[i][0])<(i===3?1.9:i===2?1.65:1.38)+.23&&Math.abs(z-cargoPositions[i][1])<(i===3?2.2:i===2?3.75:3.10)+.23))return true;
-  if(Math.abs(x)>5.35&&z>.45&&z<5.2)return true; // loading/manifold fittings
+  if(Math.abs(x)>5.12&&Math.abs(x)<7.68&&z>.45&&z<5.2)return true; // loading/manifold fittings
  }
  return false;
 }
-function newWalker(level=0){level=Math.max(0,Math.min(3,level|0));return{x:0,z:level===3?15.2+bridgeOffset:level===1?8.35:level===0?2.65:8.85,y:walkLevels[level],yaw:level===0?Math.PI:0,pitch:-.04,level,place:walkNames[level]};}
+function newWalker(level=0){
+ if(level===-1){machinery();return {x:0,z:-1.55,y:walkLevels[-1],yaw:Math.PI,pitch:-.09,level,place:'Motores principais · MCP'}}
+ level=Math.max(0,Math.min(3,level|0));return{x:0,z:level===3?15.2+bridgeOffset:level===1?8.35:level===0?2.65:8.85,y:walkLevels[level],yaw:level===0?Math.PI:0,pitch:-.04,level,place:walkNames[level]};}
 function walkStep(p,forward,side,dt,s){
  let f=Math.hypot(forward,side);if(!f)return p;let dx=(Math.sin(p.yaw)*forward+Math.cos(p.yaw)*side)/Math.max(1,f),dz=(Math.cos(p.yaw)*forward-Math.sin(p.yaw)*side)/Math.max(1,f),total=Math.min(.15,dt)*2.05,n=Math.ceil(total/.065);
  for(let i=0;i<n;i++){let vx=dx*total/n,vz=dz*total/n;for(let [a,b] of [[vx,vz],[vx,0],[0,vz]]){
@@ -225,7 +570,8 @@ function walkPartition(g,level,x,z0,z1,door){
 }
 function cabinFurniture(g,level,r){
  let y=walkLevels[level],sg=r.side,xx=v=>sg*v,box=(a,b,c,d,h,k,base=0,collide=true)=>walkBox(g,level,Math.min(xx(a),xx(b)),Math.max(xx(a),xx(b)),c,d,h,k,base,collide),m=(r.z0+r.z1)/2,z=r.z0+.25,Z=r.z1-.25;
- if(r.kind==='mess'){
+ if(r.kind==='gym')gym(g,y);
+ else if(r.kind==='mess'){
   for(let t of [z+1.5,Z-1.5]){box(2.7,4.7,t-.8,t+.8,.08,'#b1aa95',.78);for(let u of [2.85,4.55])for(let v of [t-.65,t+.65])box(u-.08,u+.08,v-.08,v+.08,.78,'#586c6c',0,false);for(let u of [2.35,5.05])for(let v of [t-.5,t+.5]){box(u-.21,u+.21,v-.23,v+.23,.46,'#54777b');box(u-.20,u+.20,v-.27,v-.17,.42,'#54777b',.46,false)}}
  }else if(r.kind==='galley'){
   box(5.8,7.06,z,Z,.88,'#919f9f');box(5.8,7.06,z,Z,.065,'#c2c9c3',.88,false);for(let j=0;j<4;j++)g.cyl(xx(6.55),y+.96,z+.65+j*.38,.14,.027,'#293c41',12);
@@ -325,8 +671,8 @@ function accommodation(g){
   const across=(a,b,z)=>rail(g,(a+b)/2,y+.55,z,b-a,'x',C.yellow,.026);
   const along=(x,a,b)=>rail(g,x,y+.55,(a+b)/2,b-a,'z',C.yellow,.026);
   if(level===1){
-   across(-1.25,3.22,6);across(5.8,9.4,6);along(-1.25,6,7.52);along(9.4,6,7.52);
-   across(-9.36,-7.53,7.38);
+   across(-9.36,3.22,6);across(5.8,9.4,6);along(-9.36,6,7.52);along(9.4,6,7.52);
+   g.box(-5.305,y-.1,6.76,8.11,.20,1.52,green);
   }
   if(level===2){
    across(-1.25,3.22,6.64);along(-1.25,6.64,7.52);along(3.22,1.28,6.64);along(4.48,2.7,7.52);
@@ -374,15 +720,26 @@ function accommodation(g){
    if(level===1)g.box(sg*4.25,y+1.19,21.49,6.50,2.38,.13,'#d6c99d');else g.box(sg*3.75,y+1.19,21.49,7.50,2.38,.13,'#d6c99d');
    for(let z of [7.53,21.48])if(z<8||level===1){g.box(0,y+2.27,z,2.0,.23,.17,wall);for(let a of [-1,1])g.box(a*1.0,y+1.13,z,.11,2.26,.23,trim);}
    for(let z of [7.40,21.60])for(let x of [sg*3.1,sg*5.6]){g.box(x,y+1.55,z,1.10,.79,.09,'#88806d');g.box(x,y+1.55,z+(z<8?-.06:.06),.94,.61,.045,'#2d4650');}
+   // Preserve a separate corridor outboard of the stair trunk on BE.
+   const startGeo=g.d.length,startBlock=walkBlocks.length,startRoom=walkRooms.length;
    // Interior divisions and open room doorways.
    for(let room of roomsFor(level).filter(r=>r.side===sg)){let X=sg*1.20;walkPartition(g,level,X,room.z0,room.z1,room.door);if(room.z0>7.53)walkBox(g,level,Math.min(X,sg*7.38),Math.max(X,sg*7.38),room.z0-.06,room.z0+.06,2.30,wall);
     cabinFurniture(g,level,room);
+    if(level===1){
+     const b=room.z0+.37;
+     g.box(sg*6.39,y+1.40,b+1,1.28,.15,2.05,'#b4bdac');
+     g.box(sg*6.39,y+1.56,b+1,1.17,.16,1.98,'#dae0ce');
+     g.box(sg*6.39,y+1.69,b+.21,1.04,.11,.37,'#efede5');
+     g.box(sg*6.39,y+1.65,b+1.39,1.1,.06,1.07,'#486c79');
+     for(const z of [b+.03,b+2])g.box(sg*5.81,y+.96,z,.07,1.90,.07,trim);
+     for(let j=0;j<4;j++)g.box(sg*5.73,y+.3+j*.3,b+1.8,.09,.06,.44,trim);
+    }
     // Interior finishing: ceiling lighting, skirting and furnished cabin details.
     {let y=walkLevels[level],sg=room.side,z=(room.z0+room.z1)/2;
     g.box(sg*4.6,y+2.26,z,1.15,.045,.32,'#eaf0e5');
     g.box(sg*7.25,y+.075,z,.055,.15,Math.max(.1,room.z1-room.z0-.2),'#52645c');
     if(room.kind==='bath'){g.box(sg*5.07,y+1.45,room.z1-.27,.63,.65,.035,'#a5c2c5');g.beam([sg*5.07,y+.9,room.z1-.37],[sg*5.07,y+1.02,room.z1-.37],.023,'#aebbb9',10);}
-    if(room.kind==='commander'||!['mess','galley','lounge','store','medical','bath','laundry','office'].includes(room.kind)){
+    if(room.kind==='commander'||!['gym','mess','galley','lounge','store','medical','bath','laundry','office'].includes(room.kind)){
       let a=room.z0+.25;g.box(sg*6.35,y+.58,a+.21,1.05,.13,.40,'#eeeae0');g.box(sg*6.35,y+.565,a+1.10,1.12,.07,1.15,'#486c79');
       g.box(sg*7.12,y+1.28,a+.45,.07,.30,.38,'#d7d9cc');
     }}
@@ -390,6 +747,11 @@ walkRooms.push({...BOX(Math.min(X,sg*7.38),Math.max(X,sg*7.38),room.z0,room.z1),
     g.box(sg*1.115,y+1.66,room.door+.83,.034,.21,.68,'#527367');
     // Graphic room-identification strip, no proprietary plan textures.
     for(let j=0;j<Math.min(room.name.length,12);j++)g.box(sg*1.09,y+1.66,room.door+.56+j*.047,.025,.045+(j%3)*.014,.028,'#d8e3d2');
+   }
+   if(sg===1){
+    const fit=x=>3.62+(x-1.2)*(7.38-3.62)/(7.38-1.2);
+    for(let j=startGeo;j<g.d.length;j+=9)g.d[j]=fit(g.d[j]);
+    for(const b of [...walkRooms.slice(startRoom),...walkBlocks.slice(startBlock)]){b.x0=fit(b.x0);b.x1=fit(b.x1)}
    }
   }
   for(let z=8.35;z<21.1;z+=2.1){g.box(0,y+2.255,z,.58,.07,.30,'#fff2ce');g.box(0,y+2.31,z,.75,.06,.38,'#a1ada2');flatRect(g,0,y+.008,z,.07,1.3,'#bacbb4');}
@@ -405,6 +767,7 @@ walkRooms.push({...BOX(Math.min(X,sg*7.38),Math.max(X,sg*7.38),room.z0,room.z1),
  g.beam([deckCrane.x,Y+1.15,deckCrane.z],cranePivot,.17,C.yellow,8);
  if(!builtWalkPlan){obstacleWalk(1,8.88,9.37,9.08,9.62);obstacleWalk(1,-9.25,-8.63,11.10,11.99);}
  for(let sg of [-1,1]){g.box(sg*8.41,Y-.10,21.34,1.94,.20,.93,green);rail(g,sg*9.34,Y+.55,21.34,.97,'z',C.yellow);}
+ fitStairs(g);
  // Reuse geometry without accumulating duplicate collision entries on renderer reset.
  if(builtWalkPlan){walkBlocks.splice(oldBlocks);walkRooms.splice(oldRooms)}else builtWalkPlan=true;
 }
@@ -550,13 +913,14 @@ function outfitting(g,top){
 function transferGate(){
  const g=new Geo();
  g.box(8.84,3.76,-7,.10,1.04,1.48,'#b84b2a');
- rail(g,8.65,4.62,-7,1.48,'z',C.orange);
+ rail(g,8.80,4.62,-7,1.48,'z',C.orange);
  return g;
 }
 function gateOpen(anim){
  return anim?.k==='crew'&&anim.elapsed>=.22*LIFT_DURATION&&anim.elapsed<=.78*LIFT_DURATION;
 }
 function ship(){let g=new Geo();hull(g,Offshore.playerHull,3.24,'#bd492a');cargoDeck(g);
+ aperture(g,escapeFlight,3.20,3.31);aperture(g,innerFlight,3.20,3.31);
  // Visible side plate bands, bow hawse openings and welded reinforcements.
  for(let side of [-1,1]){
   for(let z of [-43,-32,-18,-4,10]){let x=side*9.03;g.box(x,2.92,z,.12,.15,2.4,'#d46b42');}
@@ -579,17 +943,32 @@ function ship(){let g=new Geo();hull(g,Offshore.playerHull,3.24,'#bd492a');cargo
   }
  }}
  for(let side of [-1,1]){
- if(side<0)rail(g,side*8.65,4.62,-19.4,55.7,'z',C.orange);
- else for(const [a,b] of [[-47.25,-7.74],[-6.26,8.45]])rail(g,8.65,4.62,(a+b)/2,b-a,'z',C.orange);
- for(let z of [-47,-39,-31,-25,-17,-9,-1,9,20,27]){let x=side*(z>24?6.4:7.65),y=z>24?walkLevels[1]:3.30;g.box(x,y+.07,z,1.15,.14,.74,'#354344');for(let q of [-.25,.25]){g.cyl(x+q,y+.35,z,.19,.56,C.dark,12);g.cyl(x+q,y+.65,z,.28,.12,C.dark,12)}}
+ if(side<0)rail(g,side*8.80,4.62,-19.4,55.7,'z',C.orange);
+ else for(const [a,b] of [[-47.25,-7.74],[-6.26,8.45]])rail(g,8.80,4.62,(a+b)/2,b-a,'z',C.orange);
+ for(const [rawX,turn,z] of Offshore.lineStations){
+  const x=side*Math.abs(rawX),y=turn-.62,level=z>0?1:0;
+  g.box(x,y+.055,z,.48,.11,1.12,'#34464a');
+  for(const dz of [-.28,.28]){
+   g.cyl(x,y+.39,z+dz,.177,.62,'#222d32',14);
+   g.cyl(x,y+.71,z+dz,.224,.09,'#303d42',14);
+   g.cyl(x,y+.76,z+dz,.185,.025,'#edb542',12);
+  }
+  if(!builtWalkPlan)obstacleWalk(level,x-.24,x+.24,z-.56,z+.56);
+ }
  // Stern fairlead, roller chocks and aft working lamps.
- for(let j=0;j<3;j++)g.ring(side*6.7,3.42+j*.12,-46.4,.58,.085,'#9f8d66');
+ 
  g.box(side*6.8,3.61,-49.42,1.32,.58,.48,'#485859');g.beam([side*6.3,4,-49.4],[side*7.3,4,-49.4],.21,C.steel,12);
  g.beam([side*8.15,4.18,-47.8],[side*8.15,6.75,-47.8],.095,'#b94d2e',7);g.box(side*8.1,6.78,-47.6,.55,.33,.38,C.dark);g.box(side*8.1,6.78,-47.38,.47,.25,.045,'#fff2d0');
- for(let z of [-47,-39,-25,9,27])if(!builtWalkPlan){let x=side*(z>24?6.4:7.65);if(z<0)obstacleWalk(0,x-.68,x+.68,z-.55,z+.55);}
+
  }
- for(let side of [-1,1])for(let i=0;i<4;i++){let z=1+i*1.18;g.beam([side*5.4,3.7,z],[side*7.2,3.7,z],.3,['#c87932','#4c8ab0','#b75435','#878e80'][i],12);g.beam([side*6.15,3.7,z],[side*6.15,4.25,z],.1,C.steel);g.ring(side*6.15,4.33,z,.26,.06,C.rust)}for(let i=0;i<9;i++)g.ring(-6.2,3.42+i*.12,-4,1.05,.085,'#254f79');for(let z of [-25,-13,8]){let x=-6.6;g.box(x,3.38,z,1.8,.25,1.35,C.steel);g.cyl(x,3.82,z,.48,.72,C.dark,10);g.cyl(x,4.18,z,.72,.15,C.yellow,10);for(let r of [.58,.77,.96])g.ring(x,3.33,z+1.45,r,.065,'#a39374');}
- accommodation(g);
+ for(let side of [-1,1])for(let i=0;i<4;i++){let z=1+i*1.18;g.beam([side*5.4,3.7,z],[side*7.2,3.7,z],.3,['#c87932','#4c8ab0','#b75435','#878e80'][i],12);g.beam([side*6.15,3.7,z],[side*6.15,4.25,z],.1,C.steel);g.ring(side*6.15,4.33,z,.26,.06,C.rust)}
+ const house=new Geo();accommodation(house);
+ for(const y of walkLevels)aperture(house,innerFlight,y-.23,y+.09);
+ g.append(house);
+ for(const side of [-1,1]){
+  g.box(side*8.07,3.26,14.94,1.20,.08,12.96,'#317052');
+  rail(g,side*8.6,3.86,15.23,12,'z',C.yellow,.033);
+ }
  // Mast and exhaust structures atop the deck 03 roof.
  const top=walkLevels[3]+3.05;
  outfitting(g,top);
@@ -682,7 +1061,7 @@ function deckWorker(g,base,heading,reach=0,walk=0,grip=null){
  g.beam(P(0,.91+h,.128),P(0,1.32+h,.12),.007,'#8b3b23',8);
  for(let s of [-1,1]){g.beam(P(s*.08,1.19+h,.127),P(s*.16,1.19+h,.12),.009,'#a94a26',8);}
 }
-function crewCycle(t,s){return [[s?.stowage?-.85:-6.18,-34+5*Math.sin(t*.27),Math.cos(t*.27)>0?0:Math.PI,t*5.6],[s?.stowage ? .85 : 6.15,-11+4*Math.sin(t*.21+2),Math.cos(t*.21+2)>0?0:Math.PI,t*5.6+1.6]]}
+function crewCycle(t,s){return [[-.85,-34+5*Math.sin(t*.27),Math.cos(t*.27)>0?0:Math.PI,t*5.6],[.85,-11+4*Math.sin(t*.21+2),Math.cos(t*.21+2)>0?0:Math.PI,t*5.6+1.6]]}
 function crewMeshes(){return Array.from({length:8},(_,i)=>{let g=new Geo();deckWorker(g,[0,0,0],0,0,i*Math.PI/4);return g})}
 function mooringGeo(s,t,local){
  if(!s.mooringOp&&!s.mooringLines?.some(Boolean))return null;
@@ -691,8 +1070,20 @@ function mooringGeo(s,t,local){
   let on=s.mooringLines[i]?1:0,active=o?.index===i;
   if(active){let progress=o.waiting?0:Math.min(1,o.elapsed/3.5);on=o.mode==='tie'?progress:1-progress;}
   let from=local(x,y,z),shore=Offshore.dockLocal(bx,bz),to=[shore.x,4.76,shore.z],p=from;
-  if(on>.001){let end=interpolate(from,to,on),span=Math.hypot(end[0]-from[0],end[2]-from[2]),sag=Math.min(.65,span*.08)+(active&&!o.waiting?.45*Math.sin(Math.PI*on):0);for(let j=1;j<=32;j++){let f=j/32,q=interpolate(from,end,f);q[1]-=sag*Math.sin(Math.PI*f);g.beam(p,q,.055,j%2?'#b8a17a':'#c5ad82',12);p=q;} }
-  if(active){let phase=o.waiting?0:o.elapsed*6,reach=o.waiting?.22:.65+.29*Math.sin(phase);let grip=local(x-Math.sign(x)*.30,y+.10,z-.15);deckWorker(g,local(x-Math.sign(x)*.95,y-.75,z-.35),s.h+Math.sign(x)*Math.PI/2,reach,0,grip);g.beam(grip,from,.055,'#c5ad82',10);deckWorker(g,[shore.x-1.4,4,shore.z+1],Offshore.dockHeading+Math.PI/2,reach,phase*.7);}
+  const sign=Math.sign(x),deck=y-.62;
+  const lead=local(sign*(i===0?5.36:8.84),deck+(i===0?1.37:1.93),z);
+  if(on>.001){
+   g.beam(from,lead,.057,'#d9b57a',8);
+   p=lead;let end=interpolate(lead,to,on),span=Math.hypot(end[0]-lead[0],end[2]-lead[2]),sag=Math.min(.65,span*.08)+(active&&!o.waiting?.45*Math.sin(Math.PI*on):0);
+   for(let j=1;j<=28;j++){let f=j/28,q=interpolate(lead,end,f);q[1]-=sag*Math.sin(Math.PI*f);g.beam(p,q,.055,j%2?'#b8a17a':'#c5ad82',8);p=q;}
+  }
+  if(active){
+   const phase=o.waiting?0:o.elapsed*6,reach=o.waiting?.22:.65+.29*Math.sin(phase);
+   const bx=x-sign*(i===0?.94:.16),bz=z+(i===0?.08:1.03);
+   const grip=local(x-sign*.13,y+.22,z+(i===0?0:.5));
+   deckWorker(g,local(bx,deck+.01,bz),s.h+Math.atan2(x-bx,z-bz),reach,0,grip);
+   g.beam(grip,from,.055,'#c5ad82',10);
+   deckWorker(g,[shore.x-1.4,4,shore.z+1],Offshore.dockHeading+Math.PI/2,reach,phase*.7);}
  });
  return g;
 }
@@ -1639,11 +2030,11 @@ varying vec3 vP,vN,vC,vLocal;uniform vec3 uEye,uSun,uShip;uniform vec3 uWeather;
 float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+19.19);return fract((p.x+p.y)*p.z);}
 float grain(vec3 p){vec3 f=fract(p),i=floor(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),f.z),mix(mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.z),f.y);}
 ${seaGLSL}
-uniform vec3 uDeckUp,uDeckOrigin;
+uniform vec3 uDeckUp,uDeckOrigin;uniform float uInside;
 void main(){
  float level=0.;
  if(vP.y<6.&&dot(vP.xz,vP.xz)<8100.)level=waveY(vP.xz)*(1.-smoothstep(65.,90.,length(vP.xz)));
- if(vP.y<level)discard;
+ if(uInside<.5&&vP.y<level)discard;
  float deckY=dot(vP-uDeckOrigin,uDeckUp);
 vec3 n=normalize(vN),sun=uSun,view=normalize(uEye-vP);
  float d=max(dot(n,sun),0.),dist=length(vP-uEye);vec3 p=mod(vLocal,256.);float closeup=1.-smoothstep(18.,100.,dist);
@@ -1725,6 +2116,13 @@ vec3 n=normalize(vN),sun=uSun,view=normalize(uEye-vP);
  c+=vec3(.09,.13,.15)*uWeather.y*pow(1.-clamp(abs(dot(n,view)),0.,1.),3.)*max(up,.12);
  c*=mix(vec3(1.),vec3(1.17,.91,.74),uDusk*d);
  c=mix(vec3(dot(c,vec3(.23,.68,.09))),c,1.07);
+ if(uInside>.5){
+  float strip=1.-smoothstep(.2,1.55,abs(mod(vLocal.z+43.675+1.5,3.)-1.5));
+  float fill=.58+.12*strip+.16*max(n.y,0.)+.12*abs(n.x);
+  c=base*fill+vec3(.065,.072,.073)*strip;
+  if(vC.g>.89)c=vC;
+  fog*=.18;
+ }
  gl_FragColor=vec4(mix(c,atmosphere,fog),1.);
 }`);
 this.w=this.program('attribute vec3 aP;varying vec2 vUV;void main(){vUV=aP.xy;gl_Position=vec4(aP,1.);}',`
@@ -1884,16 +2282,25 @@ if(this.nextCheck===undefined||t>=this.nextCheck){
  const error=g.getError();
  if(error!==g.NO_ERROR)throw Error('WebGL · falha de renderização '+error);
 }
-g.depthMask(true);g.enable(g.DEPTH_TEST);g.useProgram(this.p);uniformLight(this.p);this.uni(this.p,'uDeckUp',motion.up);this.uni(this.p,'uDeckOrigin',[motion.matrix[12]-s.x,motion.matrix[13],motion.matrix[14]-s.z]);this.uni(this.p,'uVP',vp);this.uni(this.p,'uEye',eye);this.uni(this.p,'uShip',[Math.cos(s.h),Math.sin(s.h),0]);const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range||12000))this.draw(o.low&&eye[1]>110?o.low:o.mesh,M.pose(o.x,0,o.z));for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))this.draw(this.cranes[id],M.pose(b[0],0,b[2]));for(let t of Offshore.nearbyTraffic(s,12000))this.draw(near(t.x,t.z,1200)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,M.pose(t.x,0,t.z,t.h));let target=Offshore.target(s),local=motion.point;let mark=Offshore.workMarker(s);if(mark&&Offshore.dist(s,mark)<2600)this.draw(this.marker,M.pose(mark.x,0,mark.z));let wake=wakeGeo(s,t);if(wake)this.drawTransient(wake,M.pose(s.x,.12,s.z));this.draw((cam===1||cam===6)?this.bridge:this.ship,motion.matrix);if(exteriorGlazing(s,realEye,cam))this.draw(this.glazing,motion.matrix);let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){if(this.lashMesh)g.deleteBuffer(this.lashMesh.buf);this.lashMesh=this.mesh(s.stowage?stowageGeo(s,anim):cargoLashings(s,anim?.i));this.lashKey=lashKey}this.draw(this.lashMesh,motion.matrix);if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])this.drawTransient(bridgeInstruments(s,t,cam===6),motion.matrix);if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(t,s))this.draw(this.crew[walkFrame(ph)],M.mul(motion.matrix,M.pose(x,3.32,z,a)));this.drawTransient(wildlifeGeo(s,t),M.pose(s.x,0,s.z));if(!s.stowage)for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)this.draw(this.cargo[i],M.mul(motion.matrix,M.pose(x,3.28,z)));else {let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))this.draw(this.cargo[i],M.pose(...p))}}if(s.voyage?.index<3)this.drawTransient(launchScene(s,anim,t),motion.matrix);const armPose=motion.matrix;if(!gateOpen(anim))this.draw(this.gate,armPose);
+g.depthMask(true);g.enable(g.DEPTH_TEST);g.useProgram(this.p);uniformLight(this.p);this.uni(this.p,'uDeckUp',motion.up);this.uni(this.p,'uDeckOrigin',[motion.matrix[12]-s.x,motion.matrix[13],motion.matrix[14]-s.z]);this.uni(this.p,'uVP',vp);this.uni(this.p,'uEye',eye);this.uni(this.p,'uShip',[Math.cos(s.h),Math.sin(s.h),0]);const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range||12000))this.draw(o.low&&eye[1]>110?o.low:o.mesh,M.pose(o.x,0,o.z));for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))this.draw(this.cranes[id],M.pose(b[0],0,b[2]));for(let t of Offshore.nearbyTraffic(s,12000))this.draw(near(t.x,t.z,1200)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,M.pose(t.x,0,t.z,t.h));let target=Offshore.target(s),local=motion.point;let mark=Offshore.workMarker(s);if(cam!==10&&mark&&Offshore.dist(s,mark)<2600)this.draw(this.marker,M.pose(mark.x,0,mark.z));let wake=cam===10&&realEye[1]<4?null:wakeGeo(s,t);if(wake)this.drawTransient(wake,M.pose(s.x,.12,s.z));this.draw((cam===1||cam===6)?this.bridge:this.ship,motion.matrix);
+ if(cam===10&&realEye[1]<7){
+  if(!this.machinery)this.machinery=this.mesh(machinery());
+  const uniform=g.getUniformLocation(this.p,'uInside');
+  g.uniform1f(uniform,1);this.draw(this.machinery,motion.matrix);
+  if(!this.door)this.door=this.mesh(pressureDoor());
+  for(const z of doorFrames)this.draw(this.door,M.mul(motion.matrix,leafPose(s,z)));
+  g.uniform1f(uniform,0);
+ }
+ if(exteriorGlazing(s,realEye,cam))this.draw(this.glazing,motion.matrix);let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){if(this.lashMesh)g.deleteBuffer(this.lashMesh.buf);this.lashMesh=this.mesh(s.stowage?stowageGeo(s,anim):cargoLashings(s,anim?.i));this.lashKey=lashKey}this.draw(this.lashMesh,motion.matrix);if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])this.drawTransient(bridgeInstruments(s,t,cam===6),motion.matrix);if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(t,s))this.draw(this.crew[walkFrame(ph)],M.mul(motion.matrix,M.pose(x,3.32,z,a)));this.drawTransient(wildlifeGeo(s,t),M.pose(s.x,0,s.z));if(!s.stowage)for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)this.draw(this.cargo[i],M.mul(motion.matrix,M.pose(x,3.28,z)));else {let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))this.draw(this.cargo[i],M.pose(...p))}}if(s.voyage?.index<3)this.drawTransient(launchScene(s,anim,t),motion.matrix);const armPose=motion.matrix;if(!gateOpen(anim))this.draw(this.gate,armPose);
 if(anim?.unit==='interno'&&anim.k!=='crew')this.drawTransient(deckCraneAssembly(anim,t),armPose);
 else this.draw(this.deckArm,armPose);
 if(anim&&anim.unit!=='interno'){let lift=lifting(s,anim,t,local,this.pos);if(anim.item)this.drawTransient(voyageCargo(anim.item),M.pose(...lift.pos,lift.heading));else this.draw(this.cargo[anim.i],M.pose(...lift.pos,lift.heading));this.drawTransient(shiftGeo(lift.geo,s.x,s.z),M.pose(s.x,0,s.z))}let ropes=mooringGeo(s,t,local);if(ropes){this.drawTransient(shiftGeo(ropes,s.x,s.z),M.pose(s.x,0,s.z))}if(s.hose){let [from,end]=hosePoints(s,local),geo=new Geo(),prev=from;for(let i=1;i<=10;i++){let p=i/10,pt=from.map((v,j)=>v+(end[j]-v)*p);pt[1]-=Math.sin(p*Math.PI)*2;geo.beam(prev,pt,.18,C.black,5);prev=pt}this.drawTransient(shiftGeo(geo,s.x,s.z),M.pose(s.x,0,s.z))}
- const spray=waveSpray(s,ocean,cam,quality.detail);
+ const spray=cam===10&&realEye[1]<4?null:waveSpray(s,ocean,cam,quality.detail);
  if(spray){
   g.enable(g.BLEND);g.blendColor(0,0,0,.57);g.blendFunc(g.CONSTANT_ALPHA,g.ONE_MINUS_CONSTANT_ALPHA);
   g.depthMask(false);this.drawTransient(spray,motion.matrix);g.depthMask(true);g.disable(g.BLEND);
  }
- let drops=squall(s,t,eye,forward,right,up,quality.detail,weather);
+ let drops=cam===10&&realEye[1]<4?null:squall(s,t,eye,forward,right,up,quality.detail,weather);
  if(drops){
   g.enable(g.BLEND);g.blendColor(0,0,0,.46);g.blendFunc(g.CONSTANT_ALPHA,g.ONE_MINUS_CONSTANT_ALPHA);
   this.drawTransient(drops,M.pose(s.x,0,s.z));g.disable(g.BLEND);
@@ -2091,12 +2498,13 @@ let nx=d[i+3]*co+d[i+5]*si,nz=-d[i+3]*si+d[i+5]*co,ny=d[i+4];
  }
  let light=.54+.14*Math.max(0,ny)+Math.max(0,nx*illum.sun[0]+ny*illum.sun[1]+nz*illum.sun[2])*.58*(1-weather.cloud*.86);
 if(geo===deckBase&&cy<3.2)light*=.69+.31*Math.min(1,Math.max(0,cy/2.4));
-let clip=[];for(let j=0;j<p.length;j++){let a=p[j],b=p[(j+1)%p.length],A=a[2]>=.4,B=b[2]>=.4;if(A)clip.push(a);if(A!==B){let t=(.4-a[2])/(b[2]-a[2]);clip.push(a.map((v,k)=>v+(b[k]-v)*t))}}if(clip.length<3)continue;let points=clip.map(screen);if(points.every(q=>q[0]<-10)||points.every(q=>q[0]>W+10)||points.every(q=>q[1]<-10)||points.every(q=>q[1]>H+10))continue;let ar=0;for(let j=0;j<points.length;j++){let a=points[j],b=points[(j+1)%points.length];ar+=a[0]*b[1]-b[0]*a[1]}if(Math.abs(ar)<.12)continue;let fog=1-Math.exp(-Math.max(0,distance)*(.00028+.0036*weather.rain)),emissive=(d[i+7]>.85&&d[i+6]<.48&&d[i+8]>.45)||(d[i+6]>.97&&d[i+7]>.85&&d[i+8]>.70),flood=illum.day<.98?deckIllumination(s,cx,cy,cz,illum.day):0,color=[0,1,2].map(k=>Math.round(Math.min(1,(emissive?Math.max(.72,light)*d[i+6+k]:d[i+6+k]*(light*illum.ambient[k]+flood*[1.03,.92,.74][k]))*(1-fog)+[.57,.68,.74][k]*illum.ambient[k]*fog)*255));let sortDepth=distance;if(geo===deckBase&&Math.abs(ny)>.9&&Math.abs(d[i])<8.0&&d[i+2]<8.8&&d[i+2]>PSV.stern){if(Math.abs(d[i+1]-3)<.015)sortDepth+=4;else if(d[i+1]>3.27&&d[i+1]<3.32)sortDepth-=.40}faces.push({waterTest:!!mat&&geo===deckBase&&d[i+1]<7,points,depths:clip.map(q=>1/q[2]),color,rain:geo.rain,onDeck:geo===deckBase&&Math.abs(ny)>.85&&d[i+1]>3.24&&d[i+1]<3.32&&d[i+2]<7.52,distance:sortDepth,fill:'rgb('+color.join(',')+')'})}}
+const inPlant=geo===machineryModel||geo===doorLeaf;if(inPlant)light=.72+.14*Math.abs(nx)+.16*Math.max(0,ny);
+let clip=[];for(let j=0;j<p.length;j++){let a=p[j],b=p[(j+1)%p.length],A=a[2]>=.4,B=b[2]>=.4;if(A)clip.push(a);if(A!==B){let t=(.4-a[2])/(b[2]-a[2]);clip.push(a.map((v,k)=>v+(b[k]-v)*t))}}if(clip.length<3)continue;let points=clip.map(screen);if(points.every(q=>q[0]<-10)||points.every(q=>q[0]>W+10)||points.every(q=>q[1]<-10)||points.every(q=>q[1]>H+10))continue;let ar=0;for(let j=0;j<points.length;j++){let a=points[j],b=points[(j+1)%points.length];ar+=a[0]*b[1]-b[0]*a[1]}if(Math.abs(ar)<.12)continue;let fog=1-Math.exp(-Math.max(0,distance)*(.00028+.0036*weather.rain)),emissive=(d[i+7]>.85&&d[i+6]<.48&&d[i+8]>.45)||(d[i+6]>.97&&d[i+7]>.85&&d[i+8]>.70),flood=illum.day<.98?deckIllumination(s,cx,cy,cz,illum.day):0,color=[0,1,2].map(k=>Math.round(Math.min(1,(emissive?Math.max(.72,light)*d[i+6+k]:d[i+6+k]*(light*(inPlant?1:illum.ambient[k])+flood*[1.03,.92,.74][k]))*(1-fog)+[.57,.68,.74][k]*illum.ambient[k]*fog)*255));let sortDepth=distance;if(geo===deckBase&&Math.abs(ny)>.9&&Math.abs(d[i])<8.0&&d[i+2]<8.8&&d[i+2]>PSV.stern){if(Math.abs(d[i+1]-3)<.015)sortDepth+=4;else if(d[i+1]>3.27&&d[i+1]<3.32)sortDepth-=.40}faces.push({waterTest:!!mat&&geo===deckBase&&d[i+1]<7,points,depths:clip.map(q=>1/q[2]),color,rain:geo.rain,onDeck:geo===deckBase&&Math.abs(ny)>.85&&d[i+1]>3.24&&d[i+1]<3.32&&d[i+2]<7.52,distance:sortDepth,fill:'rgb('+color.join(',')+')'})}}
 const local=motion.point;
  const aboard=(geo,offset)=>mesh(geo,0,0,0,0,offset?M.mul(motion.matrix,offset):motion.matrix);
- const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range===2800?1600:o.range||12000))mesh(o.low&&eye[1]>110?o.low:o.geo,o.x,0,o.z);for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))mesh(this.cranes[id],b[0],0,b[2]);for(let t of Offshore.nearbyTraffic(s,12000))mesh(near(t.x,t.z,550)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,t.x,0,t.z,t.h);let t=Offshore.target(s);let mark=Offshore.workMarker(s);if(mark&&Offshore.dist(s,mark)<2600)mesh(this.marker,mark.x,0,mark.z);let wake=wakeGeo(s,time);if(wake)mesh(wake,s.x,.12,s.z);aboard((cam===1||cam===6)?this.bridge:this.ship);if(exteriorGlazing(s,eye,cam))aboard(this.glazing);let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){this.lashGeo=s.stowage?stowageGeo(s,anim):cargoLashings(s,anim?.i);this.lashKey=lashKey}aboard(this.lashGeo);if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])aboard(bridgeInstruments(s,time,cam===6));if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(time,s))aboard(this.crew[walkFrame(ph)],M.pose(x,3.32,z,a));mesh(wildlifeGeo(s,time),s.x,0,s.z);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)aboard(this.cargo[i],M.pose(x,3.28,z));else{let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))mesh(this.cargo[i],...p)}}if(s.voyage?.index<3)aboard(launchScene(s,anim,time));if(!gateOpen(anim))aboard(this.gate);aboard(anim?.unit==='interno'&&anim.k!=='crew'?deckCraneAssembly(anim,time):this.deckArm);
-if(anim&&anim.unit!=='interno'){let lift=lifting(s,anim,time,local,this.pos);mesh(anim.item?voyageCargo(anim.item):this.cargo[anim.i],...lift.pos,lift.heading);mesh(lift.geo,0,0,0)}let drops=squall(s,time,[eye[0]-s.x,eye[1],eye[2]-s.z],forward,right,up,graphicsConfig(this.quality,W).detail,weather);
-const spray=waveSpray(s,oceanState(s,weather),cam,graphicsConfig(this.quality,W).detail);
+ const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range===2800?1600:o.range||12000))mesh(o.low&&eye[1]>110?o.low:o.geo,o.x,0,o.z);for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))mesh(this.cranes[id],b[0],0,b[2]);for(let t of Offshore.nearbyTraffic(s,12000))mesh(near(t.x,t.z,550)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,t.x,0,t.z,t.h);let t=Offshore.target(s);let mark=Offshore.workMarker(s);if(cam!==10&&mark&&Offshore.dist(s,mark)<2600)mesh(this.marker,mark.x,0,mark.z);let wake=cam===10&&eye[1]<4?null:wakeGeo(s,time);if(wake)mesh(wake,s.x,.12,s.z);aboard((cam===1||cam===6)?this.bridge:this.ship);if(cam===10&&eye[1]<7){aboard(machinery());for(const z of doorFrames)aboard(pressureDoor(),leafPose(s,z))}if(exteriorGlazing(s,eye,cam))aboard(this.glazing);let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){this.lashGeo=s.stowage?stowageGeo(s,anim):cargoLashings(s,anim?.i);this.lashKey=lashKey}aboard(this.lashGeo);if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])aboard(bridgeInstruments(s,time,cam===6));if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(time,s))aboard(this.crew[walkFrame(ph)],M.pose(x,3.32,z,a));mesh(wildlifeGeo(s,time),s.x,0,s.z);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)aboard(this.cargo[i],M.pose(x,3.28,z));else{let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))mesh(this.cargo[i],...p)}}if(s.voyage?.index<3)aboard(launchScene(s,anim,time));if(!gateOpen(anim))aboard(this.gate);aboard(anim?.unit==='interno'&&anim.k!=='crew'?deckCraneAssembly(anim,time):this.deckArm);
+if(anim&&anim.unit!=='interno'){let lift=lifting(s,anim,time,local,this.pos);mesh(anim.item?voyageCargo(anim.item):this.cargo[anim.i],...lift.pos,lift.heading);mesh(lift.geo,0,0,0)}let drops=cam===10&&eye[1]<4?null:squall(s,time,[eye[0]-s.x,eye[1],eye[2]-s.z],forward,right,up,graphicsConfig(this.quality,W).detail,weather);
+const spray=cam===10&&eye[1]<4?null:waveSpray(s,oceanState(s,weather),cam,graphicsConfig(this.quality,W).detail);
 if(spray)aboard(spray);
 if(drops)mesh(drops,s.x,0,s.z);
 if(!rasterFaces(this,g,W,H,faces)){faces.sort((a,b)=>b.distance-a.distance);for(let a of faces){g.fillStyle=a.fill;g.strokeStyle=a.fill;g.beginPath();g.moveTo(...a.points[0]);for(let j=1;j<a.points.length;j++)g.lineTo(...a.points[j]);g.closePath();g.fill()}}

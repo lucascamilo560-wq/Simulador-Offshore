@@ -78,6 +78,10 @@ for(const index of [0,1,2,5,6]){
   assert.equal(backgrounds,++frames);
  }
 }
+r.frame(s,[s.x,.33,s.z-2],[s.x,0,s.z-9],190,null,10);assert.equal(backgrounds,++frames);
+const interior=buffers;s.shutDoors={0:true};
+r.frame(s,[s.x,.33,s.z-2],[s.x,0,s.z],191,null,10);assert.equal(backgrounds,++frames);
+assert.equal(buffers,interior);assert.ok(r.machinery&&r.door);
 gl.getError=()=>0x502;
 assert.throws(()=>r.frame(s,[s.x,18,s.z-90],[s.x,4,s.z],220,null,0),/WebGL/);
 console.log('PASS — '+backgrounds+' frames, '+Math.round(s.z-start)+' m, 4 weather modes, deck and external cameras, '+buffers+' buffers allocated');
