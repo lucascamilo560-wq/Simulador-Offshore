@@ -323,6 +323,11 @@ function hull(g,p,y,k){
  }
  if(p===Offshore.playerHull){
   underwaterHull(g);transom(g);
+  for(const side of [-1,1]){
+   const outer=PSV.beam/2+Offshore.quay.strake;
+   g.box(side*(outer-.24),2.79,-16,.48,.41,58.6,'#273339');
+   g.box(side*(outer-.02),2.86,-16,.04,.055,58.5,'#566066');
+  }
   const zvals=[...new Set(p.map(q=>q[1]))].sort((a,b)=>a-b);
   const edge=z=>{let xs=[];for(let i=0;i<p.length;i++){let a=p[i],b=p[(i+1)%p.length];if(a[1]===b[1]){if(Math.abs(a[1]-z)<1e-7)xs.push(a[0],b[0]);continue}if(z>=Math.min(a[1],b[1])-1e-7&&z<=Math.max(a[1],b[1])+1e-7)xs.push(a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1]))}return [Math.min(...xs),Math.max(...xs)]};
   for(let j=1;j<zvals.length;j++){let start=zvals[j-1],L=zvals[j]-start,n=Math.ceil(L/1.5);for(let i=0;i<n;i++){let a=start+L*i/n,b=start+L*(i+1)/n,[x,X]=edge(a),[u,U]=edge(b);for(let f=0;f<8;f++){let f0=f/8,f1=(f+1)/8;g.quad([x+(X-x)*f0,y,a],[u+(U-u)*f0,y,b],[u+(U-u)*f1,y,b],[x+(X-x)*f1,y,a],C.deck)}}}
@@ -1296,7 +1301,27 @@ function crane(g,x,y,z,s=26,direction=-1){g.cyl(x,y+1,z,1.4,2,C.orange);g.box(x,
 function platform(){let g=new Geo();for(let x of [-16,16])for(let z of [-22,22]){g.cyl(x,8,z,4,17,C.orange);g.cyl(x,1,z,5,2,C.rust)}for(let s of [-1,1]){g.beam([s*16,3,-22],[s*16,16,22],1.1,C.orange);g.beam([s*16,16,-22],[s*16,3,22],1.1,C.orange);g.beam([-16,3,s*22],[16,16,s*22],1.1,C.orange);g.beam([-16,16,s*22],[16,3,s*22],1.1,C.orange)}g.box(0,17.7,0,44,2,60,C.orange);g.box(0,20.3,0,43,3.1,59,C.steel);for(let y of [22,28,34]){g.box(0,y,0,41,.55,55,C.white);for(let x of [-19,0,19])for(let z of [-24,-8,8,24])g.beam([x,y,z],[x,y+6,z],.28,C.steel);for(let i=0;i<6;i++)if(y!==34||i%3===1)g.box((i%3-1)*12,y+2.5,Math.floor(i/3)*25-13,10,4.4,10,i%2?C.white:C.steel);for(let s of [-1,1]){rail(g,s*20.8,y+.85,0,55);rail(g,0,y+.85,s*27,41,'x')}}for(let x of [-5,5])for(let z of [-6,7])g.cyl(x,38,z,2.4,6,C.white);for(let side of [-1,1])for(let z of [-18,-9,0,9,18]){g.box(side*13,34.32,z,7,.04,7,'#476d65');g.box(side*13,34.36,z-3.2,6.5,.025,.14,C.yellow);g.box(side*13,34.36,z+3.2,6.5,.025,.14,C.yellow)}g.cyl(0,40,0,2,9,C.steel);g.beam([0,44,0],[0,50,0],.25,C.dark);g.box(10,35,25,15,.55,15,C.green);g.ring(10,35.35,25,5,.13,C.white);for(let side of [-1,1]){for(let y of [23.2,29.2,35.2]){for(let dz of [-19,-7,7,19]){g.beam([side*19,y,dz],[side*19,y+4.0,dz+6],.18,'#8d9794',5);g.box(side*18.4,y+1.15,dz,1.5,1.8,2.8,'#adb7b4');}for(let z of [-26,26])g.beam([side*19,y,z],[side*15,y+5.7,z],.2,'#8d9794',5);}for(let x of [3.8,6.1]){g.beam([side*x,37,-24],[side*x,37,19],.27,'#baa381',8);g.beam([side*x,37,19],[side*x,34,19],.27,'#baa381',8);}for(let z of [-17,6,17]){g.cyl(side*7,37.1,z,1.15,4.8,'#a3aca6',10);g.cyl(side*7,39.55,z,1.21,.16,'#82928e',10);}}
  g.box(10,35.4,25,5,.06,.30,C.white);g.box(8,35.4,25,.30,.06,5,C.white);g.box(12,35.4,25,.30,.06,5,C.white);return g}
 function fpso(){let g=new Geo();hull(g,[[-18,-80],[18,-80],[22,-70],[22,67],[13,80],[0,87],[-13,80],[-22,67],[-22,-70]],7,'#cc6a42');g.box(0,7.5,0,42,1,145,C.steel);for(let z=-65;z<65;z+=19){g.box(0,10.8,z,38,6,15,C.white);for(let x of [-17,17]){for(let y of [13.7,18]){g.box(x,y,z,5,.4,17,C.steel);rail(g,x+(x<0?-2.4:2.4),y+.7,z,16)}for(let i=-6;i<=6;i+=3)g.beam([x,8,z+i],[x,18,z+i],.16,C.steel);g.cyl(x,16,z,1.7,5,C.steel)}}for(let x of [-12,-6,0,6,12]){g.beam([x,19,-65],[x,19,64],.34,C.white);g.beam([x,21,-65],[x,21,64],.19,C.rust)}for(let s of [-1,1]){rail(g,s*21,8.5,0,140);for(let z=-60;z<60;z+=22)g.cyl(s*22.2,3.7,z,1.7,4,C.black)}g.box(0,17,62,38,18,22,C.white);for(let y of [12,16,20,24])for(let x=-15;x<16;x+=3)g.box(x,y,73.1,1.85,1.1,.12,'#254a5d');g.beam([14,25,-60],[24,57,-69],.7,C.orange);for(let side of [-1,1]){for(let z=-59;z<55;z+=13){g.beam([side*19,13.8,z],[side*19,18,z+7],.18,'#b6b7aa',5);g.cyl(side*12,22,z,1.3,5,'#a8b7b6',10);g.box(side*15.0,19.5,z,3,.8,2.4,'#83918a');g.beam([side*17,9,z],[side*17,13.5,z+4],.19,C.yellow,5);}for(let x of [15.5,18.5])g.beam([side*x,9,-60],[side*x,9,56],.20,'#bca780',7);}g.box(0,26.3,62,24,.45,18,C.green);g.ring(0,26.65,62,6,.13,C.white);g.box(0,26.67,62,5,.06,.30,C.white);for(let x of [-2.4,2.4])g.box(x,26.67,62,.30,.06,5,C.white);return g}
-function port(){let g=new Geo();g.box(-137,1,110,105,5,245,'#677678');g.box(-137,3.6,110,105,.35,245,'#aaa79a');g.box(-85,3.85,110,2.3,.4,245,C.yellow);for(let z=-5;z<233;z+=13){g.box(-82.1,1.3,z,1.4,3.1,3,C.black);g.cyl(-87,4,z,.55,.65,C.dark)}for(let z=20;z<200;z+=30)for(let x=-173;x<-115;x+=6){g.append(container(['#9e4c3a','#916e3d','#47777a'][Math.abs(x-z)%3]),x,3.8,z);if((x+z)%2===0)g.append(container('#899b97'),x,6.45,z)}g.box(-179,10,180,18,13,38,C.white);g.box(-179,17,180,21,1.5,40,C.steel);return g}
+function port(){
+ const g=new Geo(),q=Offshore.quay;
+ // Convert berth coordinates to the legacy yard origin used by portXYZ.
+ const X=x=>x-70,mid=(q.start+q.end)/2+100,len=q.end-q.start,w=q.wall-q.back;
+ g.box(X(q.wall-w/2),1,mid,w,5,len,'#677678');
+ g.box(X(q.wall-w/2),3.6,mid,w,.35,len,'#aaa79a');
+ g.box(X(q.wall-1.15),3.85,mid,2.3,.4,len,C.yellow);
+ for(let along=q.padStart;along<q.end;along+=q.padSpacing){
+  const z=along+100,face=X(q.face),wall=X(q.wall);
+  // Bracket, rubber blocks, steel panel and bolted vertical wear strips.
+  g.box(wall+.12,1.78,z,.25,3.5,3.24,'#434f52');
+  for(const y of [1,2.55])g.beam([wall,y,z],[face-.38,y,z],.71,'#212c30',10);
+  g.box(face-.36,1.83,z,.36,3.62,q.padLength,'#172429');
+  for(const dz of [-.97,0,.97]){
+   g.box(face-.09,1.83,z+dz,.18,3.51,.89,'#34454a');
+   for(const y of [.52,3.12])g.box(face-.01,y,z+dz,.02,.113,.113,'#79827e');
+  }
+  for(const side of [-1,1])g.beam([wall,3.62,z+side*2.1],[face-.46,2.4,z+side*1.36],.058,'#414849',5);
+  if(!Offshore.lineStations.some(l=>Math.abs(Math.abs(l[4])-Math.abs(along))<1.6))g.cyl(-87,4,z,.55,.65,C.dark);
+ }
+for(let z=20;z<200;z+=30)for(let x=-173;x<-115;x+=6){g.append(container(['#9e4c3a','#916e3d','#47777a'][Math.abs(x-z)%3]),x,3.8,z);if((x+z)%2===0)g.append(container('#899b97'),x,6.45,z)}g.box(-179,10,180,18,13,38,C.white);g.box(-179,17,180,21,1.5,40,C.steel);return g}
 
 const moved=(id,p)=>{let o=Offshore.worldOffset(id);return [p[0]+o.x,p[1],p[2]+o.z]};
 const portXYZ=(x,y,z)=>{let q=Offshore.dockLocal(x+70,z-100);return[q.x,y,q.z]};
@@ -1692,7 +1717,7 @@ function wakeGeo(s,t){
 function geoSurface(g,shape,y,k,ox=0,oz=0){for(let [a,b,c] of shape.t){let p=i=>[shape.p[i][0]-ox,y,shape.p[i][1]-oz];g.tri(p(a),p(c),p(b),k)}}
 function geoSolid(g,shape,base,top,wall,roof,ox=0,oz=0){geoSurface(g,shape,top,roof,ox,oz);let p=shape.p;for(let i=0;i<p.length;i++){let a=p[i],b=p[(i+1)%p.length];g.quad([a[0]-ox,base,a[1]-oz],[b[0]-ox,base,b[1]-oz],[b[0]-ox,top,b[1]-oz],[a[0]-ox,top,a[1]-oz],wall)}}
 function dockGeometry(){let result=new Geo(),raw=port();
- for(let station of Offshore.lineStations){let x=station[3]-70,z=station[4]+100;raw.box(x,3.99,z,2.1,.18,1.9,'#d9ac41');raw.cyl(x,4.32,z,.48,.82,'#263237');raw.cyl(x,4.72,z,.72,.24,'#18272b');}
+ for(const along of new Set(Offshore.lineStations.flatMap(l=>[l[4],-l[4]]))){let x=-87,z=along+100;raw.box(x,3.99,z,2.1,.18,1.9,'#d9ac41');raw.cyl(x,4.32,z,.48,.82,'#263237');raw.cyl(x,4.72,z,.72,.24,'#18272b');}
  for(let z=10;z<226;z+=6){raw.box(-85.2,4.088,z,1.2,.028,2.6,z%12===4?'#293940':'#dcb33e');raw.box(-83.3,2.2,z,.22,2.1,.12,'#4e5b5c');}
  for(let z of [30,85,140,195]){for(let y=.7;y<3.8;y+=.46)raw.beam([-83.8,y,z-.48],[-83.8,y,z+.48],.065,C.yellow,5);for(let side of [-1,1])raw.beam([-83.8,.4,z+side*.48],[-83.8,4.15,z+side*.48],.06,C.yellow,5);}
  for(let z of [22,73,124,175,218]){raw.cyl(-106,9.8,z,.16,11.5,'#6f8589',8);raw.beam([-106,15.45,z],[-102,15.45,z],.11,C.steel,5);raw.box(-101.8,15.38,z,1.2,.22,.55,'#e9e2bd');}
@@ -1930,7 +1955,7 @@ function targetMarker(s){
  let u=Offshore.displayUnit(s),w=Offshore.workMarker(s);
  if(u){if(Offshore.dist(s,u)>5000)return null;return {x:u.x,z:u.z,y:u.type==='fpso'?66:71,label:u.id,kind:'unit'};}
  if(s.slipId&&w&&Offshore.dist(s,w)<1800)return {x:w.x,z:w.z,y:27,label:'SLIP '+s.slipId,kind:'berth'};
- if(w?.id==='port'&&Offshore.dist(s,w)<1800)return {x:w.x,z:w.z,y:6,label:'BERÇO T2',kind:'berth'};
+ if(!s.moored&&w?.id==='port'&&Offshore.dist(s,w)<1800)return {x:w.x,z:w.z,y:6,label:'BERÇO T2',kind:'berth'};
  return null;
 }
 function projectTarget(mark,eye,look,width,height,vertical=[0,1,0]){
@@ -2068,6 +2093,14 @@ function shipMotion(s,o=oceanState(s)){
  }
  pitch=.115*Math.tanh(pitch/.115);roll=.235*Math.tanh(roll/.235);
  if(s.grounded){pitch=0;roll=0;lift=0}
+ // Limit the shoreward roll at a loaded fender while retaining heave.
+ if(Math.abs(s.x-Offshore.ports.port.x)<210&&Math.abs(s.z-Offshore.ports.port.z)<210){
+  const gap=Offshore.quayGap(s.x,s.z,s.h);
+  if(gap<2&&Math.abs(Offshore.dockFrame(s.x,s.z).z)<140){
+   const factor=smooth(Math.max(0,gap)/2);
+   roll*=factor;pitch*=factor;lift*=.42+.58*factor;
+  }
+ }
  lift+=5-(s.draft||5);
  const cp=Math.cos(pitch),sp=Math.sin(pitch),cr=Math.cos(roll),sr=Math.sin(roll);
  const rot=[cr,sr*cp,-sr*sp,0,-sr,cr*cp,-cr*sp,0,0,sp,cp,0,0,0,0,1];
