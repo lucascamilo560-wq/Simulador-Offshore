@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),S=require('../core');let s=S.fresh();function act(){let a=S.action(s);assert.equal(a.ok,true,a.msg);for(let i=0;s.mooringOp&&i<200;i++)S.step(s,.1);assert.equal(s.mooringOp,null)}function positioningFixture(t){s.x=t.x;s.z=t.z;s.h=t===S.ports.port?S.dockHeading:0;s.u=s.w=s.throttle=0;s.dp=false;
  if(t!==S.ports.port){let id=Object.keys(S.ports).find(id=>S.ports[id]===t),u=S.unitCenter(id);s.x=u.x-650;s.z=u.z;s.factor=5;
- assert.equal(S.authorize(s,id),false);let test=S.startDrift(s,id);assert.ok(test.ok,test.msg);for(let i=0;i<150&&s.driftTest.status==='running';i++)S.step(s,.1);
+ assert.equal(S.authorize(s,id),false);let test=S.startDrift(s,id);assert.ok(test.ok,test.msg);for(let i=0;i<610&&s.driftTest.status==='running';i++)S.step(s,.1);
  assert.equal(s.driftTest.status,'ready',s.driftTest.msg);assert.ok(s.driftReports[id].speed>0);assert.ok(S.reportDrift(s,id));assert.ok(S.authorize(s,id));
  let p=S.workPoint(s,id);s.x=p.x;s.z=p.z;s.h=s.approachPlans[id].h;s.u=s.w=s.yaw=s.throttle=0;s.factor=1;assert.ok(S.dp(s));assert.ok(S.stable(s));}}
 
@@ -52,15 +52,15 @@ assert.ok(s.trafficDelay[npc.id]>0);
 // Time selection is physically coherent and leaves throttle untouched; slow near traffic or while steering.
 s=S.fresh();s.x=180000;s.z=-170000;s.factor=120;S.setThrottle(s,100);let sec=s.seconds;
 S.step(s,.5);assert.ok(s.seconds-sec>59);assert.equal(s.throttle,100);assert.equal(S.timeFactor(s),120);assert.equal(S.timeFactor(s,{jx:-1}),5);
-s=S.fresh();ahead(npc,400,0);s.factor=1800;assert.equal(S.timeFactor(s),5);
-assert.deepEqual(S.timeScales,[1,5,20,60,120,600,1800]);console.log('PASS — dois cascos sólidos, NPC retido, avaria única, recuperação e aceleração progressiva');
+s=S.fresh();ahead(npc,400,0);s.factor=1800;assert.equal(S.timeFactor(s),1);
+assert.deepEqual(S.timeScales,[1,5,20,60,120,600,1200,1800]);console.log('PASS — dois cascos sólidos, NPC retido, avaria única, recuperação e aceleração progressiva');
 // Offshore authorization is a two-message workflow using measured actual drift.
 s=S.fresh();s.stage=5;let u=S.unitCenter('a');s.x=u.x-450;s.z=u.z;
 assert.equal(S.startDrift(s,'a').ok,false);s.x=u.x-650;S.setThrottle(s,40);assert.equal(S.startDrift(s,'a').ok,false);
 S.stop(s);s.u=s.w=0;assert.ok(S.startDrift(s,'a').ok);assert.equal(S.authorize(s,'a'),false);
 S.setThrottle(s,30);S.step(s,.1);assert.equal(s.driftTest.status,'cancelled');S.stop(s);s.u=s.w=s.yaw=0;
 s.x=u.x-650;s.z=u.z;s.factor=5;assert.ok(S.startDrift(s,'a').ok);let start={x:s.x,z:s.z};
-for(let i=0;i<125&&s.driftTest.status==='running';i++)S.step(s,.1);
+for(let i=0;i<610&&s.driftTest.status==='running';i++)S.step(s,.1);
 assert.equal(s.driftTest.status,'ready');let dr=s.driftReports.a;assert.ok(Math.abs(dr.speed-Math.hypot(s.x-start.x,s.z-start.z)/60*1.94384)<.002);
 assert.equal(S.authorize(s,'a'),false);assert.ok(S.reportDrift(s,'a'));let pl=s.approachPlans.a;
 assert.equal(pl.side,dr.x>=0?'BB':'BE');assert.equal(pl.crane,dr.z>=0?'vante':'ré');assert.equal(Math.sign(pl.x-u.x),Math.sign(dr.x));assert.ok(S.authorize(s,'a'));assert.equal(S.target(s).x,pl.x);
@@ -110,7 +110,7 @@ assert.equal(m.mooringOp.manual,true);assert.ok(m.mooringOp.waiting);assert.equa
 for(let i=0;i<60;i++)S.step(m,.1);assert.equal(m.mooringOp.index,0);
 for(let j=0;j<4;j++){assert.ok(S.mooringCommand(m).ok);for(let i=0;i<36;i++)S.step(m,.1);assert.equal(m.mooringLines.filter(Boolean).length,j+1);if(j<3)assert.equal(m.moored,false)}
 assert.equal(m.stage,3);assert.equal(m.moored,true);assert.ok(S.migrate(m).mooringLines.every(Boolean));assert.equal(S.setThrottle(m,100),false);
-for(let i=0;i<5;i++)assert.ok(S.action(m).ok);assert.equal(m.stage,4);assert.ok(S.action(m).ok);assert.ok(S.action(m).ok);for(let j=0;j<26;j++)S.step(m,.5);assert.equal(m.bulk.stock,600);assert.ok(S.action(m).ok);assert.ok(S.action(m).ok);
+for(let i=0;i<5;i++)assert.ok(S.action(m).ok);assert.equal(m.stage,4);assert.ok(S.action(m).ok);assert.ok(S.action(m).ok);assert.equal(m.factor,1);m.factor=1800;for(let j=0;j<26;j++)S.step(m,.5);assert.equal(m.bulk.stock,600);assert.ok(S.action(m).ok);assert.ok(S.action(m).ok);
 for(let j=0;j<4;j++){assert.ok(S.mooringCommand(m).ok);for(let i=0;i<36;i++)S.step(m,.1);assert.equal(m.mooringLines.filter(Boolean).length,3-j);if(j<3)assert.equal(m.moored,true)}
 assert.equal(m.stage,5);assert.equal(m.moored,false);assert.ok(S.setThrottle(m,30));
 m=S.fresh();Object.assign(m,S.ports.port,{stage:2,anchor:'pronto',h:S.dockHeading,role:11});assert.ok(S.setThruster(m,0,-75));assert.ok(S.setThruster(m,1,-75));assert.ok(S.action(m).ok);assert.equal(m.mooringOp.manual,false);let initialX=m.x;for(let i=0;i<100;i++)S.step(m,.1);assert.ok(m.x<initialX);assert.equal(S.terrainDepth(m.x,m.z,m.h),0);for(let i=0;i<60;i++)S.step(m,.1);assert.deepEqual(m.thrusters,[0,0]);assert.ok(m.moored);assert.ok(m.mooringLines.every(Boolean));
@@ -140,9 +140,9 @@ assert.ok(southRoute.some(p=>p.name==='Afastamento da costa'));
 console.log('PASS — 75 derrotas de ida e volta, canal e afastamento da costa conforme terreno local');
 
 // Every approach uses one fixed center reference; optional waiting point
-// differs from platform distance, and the commander may test anywhere outside 500 m.
+// differs from platform distance, and the VHF test window runs from 500 m to 2 NM.
 let ref=S.unitCenter('a');
-for(let metres of [500,510,700,800,1000,S.NM,3*S.NM]){
+for(let metres of [500,510,700,800,1000,S.NM,2*S.NM]){
  let q=S.fresh();Object.assign(q,{stage:5,x:ref.x-metres,z:ref.z,u:0,w:0,h:0});
  assert.ok(Math.abs(S.approachDistance(q,'a')-metres)<1e-6);
  assert.ok(S.startDrift(q,'a').ok,metres+' m: '+S.driftConditions(q,'a',true));
@@ -154,7 +154,7 @@ case082.plot={routeVersion:1,origin:{x:case082.x,z:case082.z},points:[optionalWa
 assert.equal(Math.round(S.approachDistance(case082,'a')),1000);
 assert.equal(Math.round(S.dist(case082,optionalWait)),350);
 assert.ok(S.startDrift(case082,'a').ok);
-for(let i=0;i<145&&case082.driftTest.status==='running';i++)S.step(case082,.1);
+for(let i=0;i<610&&case082.driftTest.status==='running';i++)S.step(case082,.1);
 assert.equal(case082.driftTest.status,'ready');assert.ok(case082.driftReports.a);
 case082.x=ref.x-499;case082.z=ref.z;assert.equal(S.startDrift(case082,'a').ok,false);assert.equal(S.reportDrift(case082,'a'),false);assert.equal(S.authorize(case082,'a'),false);
 assert.match(S.reason(case082),/sem autorização/);S.step(case082,.1);assert.equal(case082.zoneBreach.a,true);
@@ -162,7 +162,7 @@ case082.x=ref.x-S.NM;case082.z=ref.z;assert.ok(S.reportDrift(case082,'a'));asser
 case082.x=ref.x-499;assert.equal(S.authorize(case082,'a'),false);case082.x=ref.x-S.NM;
 assert.ok(S.authorize(case082,'a'));assert.ok(S.workMarker(case082));assert.equal(case082.plot.points[0].work,true);assert.equal(case082.plot.points[0].wait,undefined);assert.equal(case082.plot.points[0].x,case082.approachPlans.a.x);
 assert.equal(case082.guide,false);assert.equal(case082.throttle,0);
-console.log('PASS — deriva fora dos 500 m sem teto de distância, zona não autorizada, referência comum e alvo DP após autorização');
+console.log('PASS — deriva entre 500 m e 2 MN, zona não autorizada, referência comum e alvo DP após autorização');
 
 // Every complete NPC path clears every modeled offshore unit, not just its destination.
 let corridors=S.transitCorridors();assert.equal(corridors.length,28);assert.ok(corridors.every(l=>l.minClearance>=S.trafficReserve));assert.ok(S.trafficReserve>=850);assert.equal(new Set(corridors.map(l=>l.kind)).size,3);

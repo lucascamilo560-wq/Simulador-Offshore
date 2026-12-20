@@ -15,7 +15,7 @@ assert.deepEqual(camTest.a,camTest.b);assert.ok(Math.abs(camTest.d.eye[0]-camTes
 // Verify the time button opens a direct picker, and displays effective acceleration.
 nodes.modal.showModal=function(){this.open=true};nodes.modal.close=function(){this.open=false};nodes.timeTop.onclick();
 assert.equal(nodes.modaltitle.textContent,'Velocidade do tempo');assert.match(nodes.modalbody.innerHTML,/data-time="1800"/);assert.match(nodes.modalbody.innerHTML,/10 MN a 16 nós/);
-vm.runInContext('setTime(120)',c);assert.match(nodes.timeTop.textContent,/×5\*/);assert.match(nodes.clockMobile.textContent,/×5/);
+vm.runInContext("setTime(120)",c);assert.equal(nodes.timeTop.textContent,"⏱ ×1");assert.match(nodes.clockMobile.textContent,/×1/);
 console.log('PASS — câmera fixa, direção do jato, seletor de tempo e relógio móvel');
 const deckTest=vm.runInContext(`(()=>{
  let q=Offshore.fresh(),A=deckCamera(q,.3,-.2),B=deckCamera(q,.3+Math.PI*2,-.2),C=deckCamera(q,.3+Math.PI,-.2);
@@ -67,12 +67,18 @@ console.log('PASS — consoles vante/ré, rotação 360°, marcador 3D e carta A
 // An offshore waiting waypoint is never the visible structure marker or primary distance.
 vm.runInContext("campaign=null;s=Offshore.fresh();s.stage=5;s.x=Offshore.unitCenter('a').x-717;s.z=Offshore.unitCenter('a').z;plotTo('a');update()",c);
 assert.equal(nodes.radioBtn.hidden,false);
+assert.equal(nodes.radioBtn.disabled,false);
+assert.equal(nodes.action.disabled,false);
 assert.match(nodes.distance.textContent,/P-25 · 717 m/);
 assert.match(nodes.routeSummary.textContent,/Espera sugerida · 67 m/);
 assert.equal(nodes.action.textContent,'VHF · deriva');
 assert.match(nodes.plotInfo.textContent,/P-25 · 717 m/);
 assert.equal(vm.runInContext("targetMarker(s).x===Offshore.unitCenter('a').x&&targetMarker(s).z===Offshore.unitCenter('a').z&&targetMarker(s).label==='P-25'",c),true);
 assert.equal(vm.runInContext("Offshore.workMarker(s)",c),null);
+vm.runInContext("s.x=Offshore.unitCenter('a').x-3705;update()",c);
+assert.ok(nodes.radioBtn.disabled&&nodes.action.disabled);
+vm.runInContext("s.x=Offshore.unitCenter('a').x-3704;update()",c);
+assert.ok(!nodes.radioBtn.disabled&&!nodes.action.disabled);
 vm.runInContext("s.x=Offshore.unitCenter('a').x-1852;update()",c);
 assert.equal(nodes.radioBtn.hidden,false);assert.match(nodes.distance.textContent,/1.00 MN/);
 assert.equal(vm.runInContext("radioUnit()",c),'a');
@@ -532,4 +538,20 @@ console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à 
  run('action()');
  assert.equal(run('JSON.stringify(s.voyage)'),old);
  console.log('PASS — espera manual, cancelamento, interrupção pelo tempo, tarefa de engate e retorno à missão');
+}
+
+{
+ const run=code=>vm.runInContext(code,c);
+ run(`campaign=null;practiceMode='';s=S.newRotation({role:11,sky:'calmo'},()=>.43);
+ s.voyage.index=14;s.rotation.to='norte1';s.bulk=null;
+ Object.assign(s,{berthId:'norte1',berthSide:'BB',moored:false,anchor:'pronto'});
+ s.x=S.target(s).x+4.57*S.NM;s.z=S.target(s).z;missionExpanded=true;update()`);
+ assert.equal(nodes.action.textContent,'Amarrar');assert.ok(nodes.action.disabled);
+ assert.match(nodes.msg.textContent,/1.000 m/);
+ run('s.x=S.target(s).x+1000;update()');assert.ok(!nodes.action.disabled);
+ run("s.x=S.unitCenter('g').x-52;s.z=S.unitCenter('g').z;missionExpanded=false;update()");
+ assert.match(nodes.watchLine.textContent,/Açu.*Saltar viagem/);
+ nodes.watchLine.onclick();assert.match(nodes.modaltitle.textContent,/Norte 1/);
+ assert.match(nodes.modalbody.innerHTML,/data-jump="5"/);
+ console.log('PASS — ações por distância e salto de volta ao berço');
 }

@@ -98,7 +98,7 @@ A derrota sugerida verifica segmentos contra o casco e os polígonos costeiros d
 
 ### Alpha 0.8.2 — Aproximação, distância e VHF
 - Missão, VHF e carta usam a mesma distância horizontal entre a referência do PSV e o centro geográfico da instalação. O waypoint de espera (opcional) e o ponto de DP são exibidos separadamente. Uma seta neon identificada pelo código da unidade permanece projetada sobre a estrutura real do jogo; nunca aponta para o waypoint de espera. O círculo verde volta a indicar somente o berço ou, offshore, a posição de DP confirmada.
-- VHF da unidade operacional da missão fica disponível sem limite máximo de distância. O jogador escolhe onde fazer o teste, desde que fora dos 500 m (com os demais critérios de simulação satisfeitos). Entrada antes da autorização gera ocorrência; não há piloto automático nem barreira invisível. Relatório e autorização devem ser enviados na área externa; o resultado medido é necessário para confirmar a ordem. Se a derrota terminava no waypoint de espera, ela passa a apontar para a posição de trabalho confirmada, sem engajar piloto nem manete.
+- O VHF para deriva fica disponível a até 2 MN da unidade. O jogador escolhe onde fazer o teste dentro dessa faixa e fora dos 500 m (com os demais critérios de simulação satisfeitos). Entrada antes da autorização gera ocorrência; não há piloto automático nem barreira invisível. Relatório e autorização devem ser enviados na área externa; o resultado medido é necessário para confirmar a ordem. Se a derrota terminava no waypoint de espera, ela passa a apontar para a posição de trabalho confirmada, sem engajar piloto nem manete.
 - Treino independente inicia a 1.000 m da P-25, voltado para a unidade: `?aproximacao=1`. Parâmetro opcional `&dist=1852` inicia a uma milha náutica; 700 e 800 também podem ser usados. O jogo usa geometria e critérios simplificados; não é equipamento/procedimento operacional certificado.
 
 ### Alpha 0.8.3 — Escala de realismo e vida no mar
@@ -311,7 +311,7 @@ Em **Bordo → Treino · gato e eslinga**, escolha [entrega na P-25](https://sim
 - Em **Bordo → Embarque · 28 dias**, consulte o diário, o manifesto e os saldos. Uma viagem antiga pode ser retomada. A opção de começar 28 dias pede confirmação antes de substituir o progresso anterior.
 - A primeira volta passa por Imbetiba. As ordens seguintes alternam entregas urgentes, coleta com saída vazia, convés parcial e cheio. A escolha usa três berços do Açu, seis faces de Imbetiba e 12 unidades do mapa. Há preferência por unidades próximas de Macaé e exclusão das últimas três visitadas. O sorteio e as operações parciais permanecem salvos.
 - Diesel e água em m³ e cimento em toneladas exigem conectar, transferir e desconectar no cais antes de entregar na unidade. Use o relógio para acelerar o bombeio. A retirada de lixo e a reposição de rancho voltam como tarefas de cais após 13 a 15 dias.
-- Em águas abertas na ida, toque em **Saltar viagem** e escolha 10 ou 5 MN. A previsão considera a distância da derrota sugerida a 12 nós. A simulação avança o relógio, o calendário e a distância, sem executar manobras ou encontros no percurso omitido. O salto termina em neutro e fica indisponível durante encontros e avarias abertas.
+- Em águas abertas na ida ou no retorno, toque em **Saltar viagem** e escolha 10 ou 5 MN. A previsão considera a distância da derrota sugerida a 12 nós. A simulação avança o relógio, o calendário e a distância, sem executar manobras ou encontros no percurso omitido. O salto termina em neutro e fica indisponível durante encontros e avarias abertas.
 - Na campanha, acima de 25 nós de vento perto da unidade, a operação é suspensa. O jogo pede afastamento para fora dos 500 m e chama de volta com até 23 nós. Repita o teste de deriva e a autorização. A transferência mantém o saldo anterior.
 - O atendimento no ATLAS começa com atracação no cais 1 da Navship e simula as horas de reparo. Em emergência, o abandono inclui reunião, bote, duas balsas e conferência dos 15. Se houver perda antecipada, ajude quem está na água a alcançar as balsas. São regras fictícias do jogo, sem uso operacional.
 - Ao completar 28 dias, finalize a ordem em curso e retorne ao F11. Após a troca, **Assumir nova turma** mantém o calendário, a posição, a carreira e o histórico. O próximo embarque começa pelo rancho.
@@ -348,3 +348,14 @@ Para verificar a renderização do manifesto e a circulação com carga, execute
 Treinos independentes de [reparo de avaria](https://simulador-offshore.vercel.app/?atlas=avaria), [manutenção pela empresa](https://simulador-offshore.vercel.app/?atlas=empresa) e [manutenção pelo contratante](https://simulador-offshore.vercel.app/?atlas=contratante). Os prazos e limites são parâmetros fictícios do simulador.
 
 Execute `node tests/atlas.test.cjs`, `node tests/fenders.test.cjs`, `node tests/rigging.test.cjs` e `node tests/ui.test.cjs` para conferir essas alterações.
+
+
+### Alpha 0.9.25
+
+- **Amarrar** fica cinza fora de 1.000 m do ponto designado. A partir daí, o jogo ainda confere a posição, a velocidade, a proa e o bordo antes de passar os cabos.
+- **VHF de deriva** libera a 2 MN da plataforma. Faça o teste, transmita a deriva e confirme a autorização antes de entrar nos 500 m. A chamada ao VTS do porto continua separada.
+- Na campanha de 28 dias, toque em **Aceitar retorno** e depois em **Saltar viagem**. Escolha **10 MN** ou **5 MN** do berço de destino no Açu ou em Imbetiba. A previsão usa o trecho percorrido na derrota sugerida a 12 nós. O jogo conserva os próximos pontos da carta, a carga e o bordo, com manete em neutro e tempo em ×1. Os contatos no trecho pulado não são simulados.
+- O limite de navegação baixa para **×20 a 3 MN**, **×5 a 2 MN** e **×1 a 1 MN** dos pontos de derrota, unidades, áreas de fundeio, tráfego e obstáculos do porto. Ao sair da área, selecione novamente a aceleração desejada. A manete e o piloto continuam sob comando do jogador. Em mar aberto também há a opção ×1200.
+- A manobra é em tempo real. O relógio de serviço pode ser acelerado separadamente quando o navio está amarrado, fundeado ou em DP com o mangote conectado.
+
+Execute `node tests/navigation.test.cjs` para verificar distâncias, reduções durante um quadro acelerado e saltos de retorno pelos dois bordos. Estas são regras do jogo.

@@ -10,6 +10,7 @@ for(const id of ['a','b','c','d'])for(const load of [false,true]){
  for(const item of [...v.out,...v.back])item.unit=id;
  s.stowage=load?[]:v.out.slice();
  Object.assign(s,{anchor:'pronto',sky:'calmo',windKnots:8});
+ s.x=S.unitCenter(id).x-750;s.z=S.unitCenter(id).z;
  s.driftReports[id]={x:-.13,z:.22,elapsed:60,speed:.48,heading:40};
  S.reportDrift(s,id);S.authorize(s,id);
  const {x,z,h}=s.approachPlans[id];Object.assign(s,{x,z,h});S.stop(s);S.dp(s);
