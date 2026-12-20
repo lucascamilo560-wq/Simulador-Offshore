@@ -51,3 +51,29 @@ assert.ok(diff(bag(.895).link,bag(.895).hook)<.25);
 assert.equal(bag(.903).attached,false);
 assert.ok(diff(bag(.95).link,bag(.895).link)>.5);
 console.log('PASS — apoio, tensão, engate, manifesto, pedestais, circulação e bags');
+// Both crew members work together at the ring, then clear the moving load.
+const {facilityLight,nightBeacons,shipMotion}=vm.runInContext('({facilityLight,nightBeacons,shipMotion})',c);
+for(const u of S.allUnits){
+ const y=R.workLevel(u.type==='fpso'),s={...S.fresh(),x:u.x+61,z:u.z,seconds:21*3600};
+ assert.ok(facilityLight(u,u.x+17,y+1,u.z,0)>.85,u.id);
+ assert.equal(facilityLight(u,u.x+17,y+1,u.z,1),0);
+ assert.equal(facilityLight(u,u.x+61,4,u.z,0),0);
+ let lamps=0;
+ nightBeacons(s,[s.x,10,s.z],shipMotion(s),60,0,(x,Y,z)=>{if(Math.abs(x-u.x)<24&&Math.abs(z-u.z)<26&&Y>y)lamps++});
+ assert.ok(lamps>=20,u.id);
+}
+for(const hand of [-1,1]){
+ const s=S.newVoyage({},()=>.01);
+ const item={...s.voyage.out[0],type:'container',x:hand*5.7};
+ const a={item,i:0,unit:'g',start:0,load:false,voyage:true};
+ const m=R.localFrame([s.x,0,s.z],s.h);
+ for(const p of [.198,.868]){
+  const q=R.liftPose(s,a,p*R.LIFT_DURATION,m);
+  assert.ok(q.present&&q.assist>.9&&q.reach>.9&&q.latch>.99);
+  assert.ok(diff(q.helper,q.worker)>.78);
+  assert.ok(diff(q.helper,q.latchGrip)<1.85);
+  assert.ok(diff(q.worker,q.ring)<1.6);
+ }
+ assert.ok(!R.liftPose(s,a,.5*R.LIFT_DURATION,m).present);
+}
+console.log('PASS — dupla de engate e iluminação das '+S.allUnits.length+' unidades');

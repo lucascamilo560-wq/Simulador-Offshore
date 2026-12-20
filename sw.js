@@ -1,4 +1,4 @@
-const CACHE='offshore-alpha-53',ASSETS=['./','index.html','acu-map.js?v=0923','macae-map.js?v=0923','anp-units.js?v=0923','core.js?v=0923','render.js?v=0923','sound.js?v=0923','game.js?v=0923','manifest.webmanifest','icon.svg','offshore-offline.html'];
+const CACHE='offshore-alpha-54',ASSETS=['./','index.html','acu-map.js?v=0924','macae-map.js?v=0924','anp-units.js?v=0924','core.js?v=0924','render.js?v=0924','sound.js?v=0924','game.js?v=0924','manifest.webmanifest','icon.svg','offshore-offline.html'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('offshore-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;

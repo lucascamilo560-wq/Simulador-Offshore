@@ -497,6 +497,56 @@ body.evacuate :is(#controls,#hud,#heelPanel,#mission,#rolebar,#stationKeys,#unit
 #rescuePanel:not([hidden]){position:absolute;z-index:15;display:flex;align-items:center;gap:9px;flex-wrap:wrap;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));border:1px solid #e9b679aa;background:#091e2cf5;border-radius:15px;padding:11px;width:min(96vw,540px);box-shadow:0 6px 22px #08162666;font-size:14px}
 #rescuePanel div{flex:1 1 210px}#rescuePanel strong{color:#ffc890;display:block}#rescuePanel span{display:block;margin-top:4px;font-size:12px}#rescueAct{flex:1 1 auto;min-height:41px}
 @media(orientation:landscape) and (max-height:500px){#watchLine{margin-top:1px;font-size:11px;min-height:21px;padding:2px 5px}#rescuePanel:not([hidden]){padding:7px}}
+/* Hold-to-steer and dragging must not activate the system text selection menu. */
+:is(button,#controls,#mission,#hud,#scene,header,#walkPanel,#rigPanel,#stationKeys,#map,#rolebar,#azpanel),
+:is(button,#controls,#mission,#hud,header,#walkPanel,#rigPanel,#stationKeys,#map,#rolebar,#azpanel) *{
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none
+}
+body input:not([type=range]),body textarea,body [contenteditable=true]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+body #mission.compact.has-task{max-height:none;overflow:visible}
+body #mission.compact.has-task>:not(.caption):not(.foot){display:none!important}
+body #mission.compact.has-task>.foot{display:flex;align-items:center;gap:5px;padding-top:4px;margin-top:3px;border-top:1px solid #a9cbd331}
+body #mission.compact.has-task #distance{flex:1;min-width:0;color:#d9ede9;font-size:12px;line-height:1.2;white-space:normal}
+body #mission.compact.has-task #action{flex:none;font-size:12px;min-height:36px;padding:4px 8px;max-width:58%}
+@media (orientation:landscape) and (max-height:540px){
+ body #mission.compact.has-task{width:min(262px,44vw)}
+ body #mission.compact.has-task #action{min-height:30px;font-size:11px}
+ body #mission.compact.has-task #distance{font-size:11px}
+}
+@media (pointer:coarse) and (orientation:portrait){
+ body.bridge-helm #controls:not(.az-open)>#thrusterPanel{
+  position:relative;inset:auto;grid-column:2;grid-row:1;align-self:end;justify-self:center;
+  width:min(100%,246px);min-width:0;padding:4px;gap:3px;max-height:none;overflow:visible
+ }
+ body.bridge-helm #controls #thrusterPanel .thr-head button{padding:2px 4px;font-size:10px;min-height:28px}
+ body.bridge-helm #controls #thrClose{min-width:28px;font-size:17px}
+ body.bridge-helm #controls #thrusterPanel .thr-row{grid-template-columns:minmax(0,1fr) auto 28px;grid-template-rows:16px 30px;gap:0 2px;align-items:center}
+ body.bridge-helm #controls #thrusterPanel .thr-row label{grid-area:1/1/2/3;font-size:10px;white-space:nowrap}
+ body.bridge-helm #controls #thrusterPanel .thr-row output{grid-area:1/2;text-align:right;white-space:nowrap;font-size:10px;color:var(--mint)}
+ body.bridge-helm #controls #thrusterPanel .thr-row input{grid-area:2/1/3/3;min-width:0;width:100%;height:30px}
+ body.bridge-helm #controls #thrusterPanel .thr-row button{grid-area:1/3/3/4;padding:0;min-height:34px}
+ body.bridge-helm #controls #thrusterPanel :is(.thr-scale,#thrStatus,.thr-head strong,.thr-shortcuts span,.thr-row small){display:none}
+ body.bridge-helm #controls #thrusterPanel .thr-shortcuts{display:flex;gap:3px}
+ body.bridge-helm #controls #thrusterPanel .thr-shortcuts button{padding:2px;min-height:30px;font-size:11px}
+ body.bridge-helm #controls #thrusterPanel .thr-row label{font-size:0}
+ #thrusterPanel label[for=thr0]::before{content:'Proa';font-size:11px}
+ #thrusterPanel label[for=thr1]::before{content:'Popa';font-size:11px}
+ body.bridge-helm #controls.az-open>#thrusterPanel{grid-column:1/-1;position:relative;inset:auto;width:100%;grid-row:2}
+}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:370px){
+ body.bridge-helm #controls:has(#thrusterPanel:not([hidden])):not(.az-open){grid-template-columns:76px minmax(0,1fr) 120px;gap:3px}
+ body.bridge-helm #controls:has(#thrusterPanel:not([hidden])) .steer,body.bridge-helm #controls:has(#thrusterPanel:not([hidden])) .drive{width:100%;padding:3px}
+ body.bridge-helm #controls:has(#thrusterPanel:not([hidden])) .joystick{width:66px;height:66px}
+ body.bridge-helm #controls:has(#thrusterPanel:not([hidden])) .lever-shell{grid-template-columns:1fr 58px}
+ body.bridge-helm #controls:has(#thrusterPanel:not([hidden])) .mode-row button{font-size:9px}
+}
+body #controls:not(.az-open)>#thrusterPanel{justify-self:center}
+body.in-yard :is(header,#mission,#controls,#hud,#stationKeys,#bridgeSwitch,#wingBB,#wingBE,#heelPanel,#rolebar,#unitMarker,#toast,#map,#walkPanel,#walkInfo,#dpTestPanel){display:none!important}
+#yardPanel:not([hidden]){position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(95%,446px);padding:12px;display:grid;grid-template-columns:1fr auto;gap:5px;z-index:16}
+#yardPanel strong{font-size:14px;color:var(--mint)}#yardPanel small{font-size:12px}
+#yardPanel button{grid-column:2;grid-row:1/3;min-height:42px}
+#yardPanel .bar{grid-column:1/-1;margin-bottom:0}
+@media (orientation:portrait) and (pointer:coarse){body:has(#thrusterPanel:not([hidden])) #toast{bottom:calc(190px + env(safe-area-inset-bottom));pointer-events:none}}
 </style></head><body><canvas id="scene" aria-label="Cenário 3D offshore"></canvas><div id="unitMarker" hidden aria-hidden="true"><span id="unitMarkerLabel"></span><i></i></div><header><div class="brand"><b>◈</b><div>OFFSHORE<small>OPERAÇÕES MARÍTIMAS</small></div></div><div class="top"><span id="offline" class="pill">● LOCAL</span><button id="timeTop" aria-label="Escolher aceleração do tempo">⏱ ×1</button><button id="azToggle">AZ</button><button id="camera">◉ Proa</button><button id="fovToggle" hidden aria-label="Campo de visão">80°</button><button id="viewToggle" aria-label="Alternar controles e vista livre" aria-pressed="false">Ver</button><button id="mapToggle" aria-label="Carta">Carta</button><button id="speaker" aria-label="Ativar som" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3Z" fill="currentColor"/><path class="on" d="M15.5 8q4 4 0 8M18.5 5q7 7 0 14"/><path class="off" d="M16 9l6 6m0-6-6 6"/></svg></button><button id="menu" aria-label="Configurações">☰</button></div></header>
 <section id="rescuePanel" hidden><div><strong id="rescueTitle"></strong><span id="rescueRead"></span></div><button id="rescueAct" class="primary"></button><button id="rescueExit">Sair</button></section>
 <div id="heelPanel" hidden>
@@ -518,6 +568,7 @@ body.evacuate :is(#controls,#hud,#heelPanel,#mission,#rolebar,#stationKeys,#unit
  <button id="rigCancel" aria-label="Cancelar içamento" title="Cancelar içamento">×</button>
  <i id="rigProgress"></i>
 </section>
+<section class="panel" id="yardPanel" hidden><strong id="yardTitle"></strong><small id="yardDetail"></small><button id="yardSkip">Pular cena</button><div class="bar"><i id="yardProgress"></i></div></section>
 <aside id="mission" class="panel compact"><div class="caption"><div><i class="dot"></i>MISSÃO</div><div id="missionHead"><span id="number"></span><button id="practiceBtn" title="Treinar manobras sem afetar a viagem">Treino</button><button id="radioBtn" hidden>VHF</button><button id="missionMore" aria-label="Mostrar detalhes da missão">Detalhes ▾</button></div></div><button id="watchLine" hidden></button><div id="dpStrip" hidden><div><strong id="dpRange"></strong><span id="dpOffset"></span></div><button id="dpConfirm" disabled></button></div><h1 id="title"></h1><p id="desc"></p><div id="extra"></div><div class="bar"><i id="progress"></i></div><div class="foot"><span id="distance"></span><button id="action" class="primary"></button></div><div id="routeSummary" hidden></div><div id="opStatus" hidden></div><div id="msg" role="status" aria-live="polite"></div></aside>
 <div id="map" class="panel" hidden><div class="caption">CARTA DO SIMULADOR <span>N ↑</span></div><canvas id="chart" width="380" height="270"></canvas><div class="depthRow"><div id="bottomLegend" hidden></div><button id="probe" hidden>Sondar</button></div><div id="target" hidden></div><div id="plotInfo">Escolha um destino.</div><strong id="routeLeg" hidden></strong><div class="chart-actions"><button id="plotMission">Missão</button><button id="destinations">Destinos</button><button id="mapScale">Escala</button></div><div class="chart-actions"><button id="plotAdd">+ Ponto</button><button id="plotNext" hidden>Próx. ponto</button><button id="clearPlot" hidden>Limpar</button></div><button id="plotGo" class="primary" hidden>Usar rumo no piloto</button><div id="geoLabel"></div><div id="anpAttribution">ANP · instalações 11/2026 · carta de jogo, não usar para navegação</div><div id="geoAttribution" hidden><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · ODbL · ⚓ verde disponível · lilás especial</div></div><div id="rolebar" class="panel" hidden><div class="caption">POSTO ATUAL</div><button id="role">Comandante</button><button id="manifest">Manifesto</button><button id="career">Carreira</button></div>
 <div id="controls"><section class="panel" id="thrusterPanel" aria-label="Propulsores transversais" hidden>
@@ -531,4 +582,4 @@ body.evacuate :is(#controls,#hud,#heelPanel,#mission,#rolebar,#stationKeys,#unit
 <button id="scopeLess" aria-label="Diminuir alcance">−</button><button id="scopeMore" aria-label="Aumentar alcance">+</button>
 <button id="scopeNext">Carta ›</button><button id="scopeClose" aria-label="Fechar instrumento">×</button></div></div>
 <button id="bridgeSwitch"   hidden aria-label="Alternar estação de vante e de ré">↺ Ré</button><div id="viewSafe" class="panel"><span id="viewMotion">NEUTRO</span><button id="viewNeutral">NEUTRO</button></div><div id="toast" role="status"></div><dialog id="modal"><div class="modalhead"><h2 id="modaltitle"></h2><button id="close" aria-label="Fechar">×</button></div><div id="modalbody"></div></dialog><div id="error" hidden><h2>WebGL indisponível</h2><p>Abra em um navegador com aceleração gráfica e suporte a WebGL.</p></div>
-<script src="acu-map.js?v=0923"></script><script src="macae-map.js?v=0923"></script><script src="anp-units.js?v=0923"></script><script src="core.js?v=0923"></script><script src="render.js?v=0923"></script><script src="sound.js?v=0923"></script><script src="game.js?v=0923"></script></body></html>
+<script src="acu-map.js?v=0924"></script><script src="macae-map.js?v=0924"></script><script src="anp-units.js?v=0924"></script><script src="core.js?v=0924"></script><script src="render.js?v=0924"></script><script src="sound.js?v=0924"></script><script src="game.js?v=0924"></script></body></html>

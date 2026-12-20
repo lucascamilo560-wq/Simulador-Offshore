@@ -313,7 +313,7 @@ Em **Bordo → Treino · gato e eslinga**, escolha [entrega na P-25](https://sim
 - Diesel e água em m³ e cimento em toneladas exigem conectar, transferir e desconectar no cais antes de entregar na unidade. Use o relógio para acelerar o bombeio. A retirada de lixo e a reposição de rancho voltam como tarefas de cais após 13 a 15 dias.
 - Em águas abertas na ida, toque em **Saltar viagem** e escolha 10 ou 5 MN. A previsão considera a distância da derrota sugerida a 12 nós. A simulação avança o relógio, o calendário e a distância, sem executar manobras ou encontros no percurso omitido. O salto termina em neutro e fica indisponível durante encontros e avarias abertas.
 - Na campanha, acima de 25 nós de vento perto da unidade, a operação é suspensa. O jogo pede afastamento para fora dos 500 m e chama de volta com até 23 nós. Repita o teste de deriva e a autorização. A transferência mantém o saldo anterior.
-- O atendimento no ATLAS começa com atracação no cais 1 da Navship e simula as horas de reparo. O dique permanece elevado no cenário. Em emergência, o abandono inclui reunião, bote, duas balsas e conferência dos 15. Se houver perda antecipada, ajude quem está na água a alcançar as balsas. São regras fictícias do jogo, sem uso operacional.
+- O atendimento no ATLAS começa com atracação no cais 1 da Navship e simula as horas de reparo. Em emergência, o abandono inclui reunião, bote, duas balsas e conferência dos 15. Se houver perda antecipada, ajude quem está na água a alcançar as balsas. São regras fictícias do jogo, sem uso operacional.
 - Ao completar 28 dias, finalize a ordem em curso e retorne ao F11. Após a troca, **Assumir nova turma** mantém o calendário, a posição, a carreira e o histórico. O próximo embarque começa pelo rancho.
 - O painel do cais indica o bordo observado em relação à proa e distingue desalinhamento, afastamento das defensas e diferença longitudinal. No P3B do cenário, proa para fora corresponde a cerca de 031° com o cais a bombordo.
 
@@ -327,3 +327,24 @@ Execute `node tests/rotation.test.cjs` para verificar as transições, a continu
 - Na proa, siga as setas amarelas para ré. Contorne o casario por BB ou BE, desça a escada de boreste e siga até o símbolo verde no centro do convés, junto à baia 1. A planta mostra o trajeto nos dois pisos. No exercício de abandono, a câmera acompanha a reunião dos 15 tripulantes antes do lançamento do bote.
 
 Para verificar a renderização do manifesto e a circulação com carga, execute `node tests/manifest-render.test.cjs` e `node tests/escape.test.cjs`.
+
+
+### Alpha 0.9.24
+
+[Continuar a campanha](https://simulador-offshore.vercel.app/?campanha=1) · [Confirmar DP](https://simulador-offshore.vercel.app/?dp=1) · [P-08 à noite](https://simulador-offshore.vercel.app/?icamento=receber&unidade=p08&noite=1)
+
+- O painel recolhido mostra a próxima ação disponível. Após confirmar o DP, entregue ou receba a carga. Ao passar os quatro cabos no cais, prossiga com a operação sem abrir a missão. Se o navio perder a posição, o indicador de DP volta a aparecer.
+- Os comandos dos thrusters ficam entre o leme e a manete. Manter o dedo no console deixa de selecionar o texto. Os campos de edição continuam aceitando seleção.
+- As unidades offshore têm iluminação noturna nas áreas de trabalho, nas galerias e nas janelas. Dois marinheiros trabalham no engate e desengate. Um maneja a argola e o outro cuida da trava do gato.
+- Nas defensas, o jogo calcula a velocidade de aproximação no ponto de contato, incluindo a guinada. O toque lateral suave permite deslizar ao longo do cais. Uma pancada forte de proa ou popa ainda pode causar avaria.
+
+#### Docagem no ATLAS
+
+- A empresa programa uma primeira visita entre os dias 10 e 18 do primeiro embarque. A chamada aparece ao concluir uma ordem no cais. Também é possível antecipar essa apresentação no painel de avarias.
+- Depois, a empresa ou o contratante pode solicitar nova manutenção em um intervalo sorteado de 365 a 1.460 dias simulados. A data acompanha o navio durante as trocas de turma e ao retomar o jogo. A manutenção dura 8 ou 12 horas de jogo, podendo levar mais tempo se houver avarias.
+- O botão **Pedir reparo de avaria** independe da data. Solicite em trânsito ou no encerramento da ordem no cais, após conter o alagamento e esgotar os porões. O reparo avulso preserva a programação.
+- Atraque no cais 1 da Navship e selecione **Iniciar docagem**. A entrada de ré, a elevação, o serviço e o retorno ao cais são assistidos. **Pular cena** contabiliza apenas o tempo restante. Desamarre para retomar a operação.
+
+Treinos independentes de [reparo de avaria](https://simulador-offshore.vercel.app/?atlas=avaria), [manutenção pela empresa](https://simulador-offshore.vercel.app/?atlas=empresa) e [manutenção pelo contratante](https://simulador-offshore.vercel.app/?atlas=contratante). Os prazos e limites são parâmetros fictícios do simulador.
+
+Execute `node tests/atlas.test.cjs`, `node tests/fenders.test.cjs`, `node tests/rigging.test.cjs` e `node tests/ui.test.cjs` para conferir essas alterações.

@@ -359,8 +359,14 @@ console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à 
  assert.ok(nodes.dpConfirm.disabled);
  assert.match(nodes.dpRange.textContent,/9,1 m/);
  run('s.z-=.72;update()');
+ let direct=false;
+ const previous=nodes.mission.classList.toggle;
+ nodes.mission.classList.toggle=(key,value)=>{if(key==='has-task')direct=value};
  nodes.dpConfirm.onclick();
  assert.equal(run('s.serviceOrder.phase'),'work');
+ assert.ok(direct);
+ assert.equal(nodes.action.textContent,'Entregar volume');
+ nodes.mission.classList.toggle=previous;
  assert.equal(nodes.dpStrip.hidden,true);
  nodes.practiceBtn.onclick();
  assert.equal(run('JSON.stringify(s.voyage)'),old);

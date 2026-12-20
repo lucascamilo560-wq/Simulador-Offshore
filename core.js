@@ -95,7 +95,7 @@ reach('bport','B-Port · Cais Sul','base',[-14.5,-112.5],[-14.5,132.5],1,{pad:3.
 reach('norte','B-Port · Cais Norte','supply',[1,170],[14,410],2);
 reach('navship','Navship · Cais 1','repair',[19,553],[28,666]);
 reach('navship2','Navship · Cais 2','repair',[28,666],[37,779]);
-// ATLAS in its raised position. Not a berth or free water at this stage.
+// ATLAS is solid during free navigation. Yard control handles authorized dockings.
 const atlas={...dockLocal(-55,464),h:dockHeading+Math.PI/2,length:127,beam:49,height:17};
 atlas.corners=[[-24.5,-63.5],[24.5,-63.5],[24.5,63.5],[-24.5,63.5]].map(([x,z])=>{
  const p=dockLocal(-55+z,464-x);return [p.x,p.z];
@@ -183,6 +183,38 @@ const slipPads=slips.flatMap(q=>[-1,1].map(d=>{
   const p=dockLocal(u,v);return [p.x,p.z];
  });
 }));
+// The same simulated cushion as the original T2 quay, in metres/second.
+// Only the seaward faces are compliant. Ends of piers and the back of a slip
+// are solid. These values are gameplay parameters, not berthing limits.
+const fenderLimit=.32;
+const fenderFaces=berths.concat(slips.flatMap(q=>[-1,1].map(d=>{
+ const mid=dockLocal((q.back+q.edge)/2,q.along+d*q.width/2);
+ const h=dockHeading+d*Math.PI/2,length=q.edge-q.back;
+ return {wallX:mid.x,wallZ:mid.z,h,a:Math.sin(h),c:Math.cos(h),pad:.34,length,radius:length/2+55};
+})));
+function fenderTouch(x,z,h,depth){
+ if(depth<=0)return null;
+ for(const b of fenderFaces){
+  if(Math.abs(x-b.wallX)>b.radius||Math.abs(z-b.wallZ)>b.radius)continue;
+  const p=pierFrame(b,{x,z}),a=Math.sin(h-b.h),c=Math.cos(h-b.h);
+  if(p.x<b.pad||p.x>55||Math.abs(p.z)>b.length/2+53)continue;
+  // The hull support line must actually intersect the finite face.
+  let min=Infinity,lo=Infinity,hi=-Infinity,corner;
+  for(const [u,v] of playerHull){
+   const across=u*c+v*a,along=v*c-u*a;
+   if(across<min-1e-7){min=across;lo=hi=along;corner=[u,v]}
+   else if(Math.abs(across-min)<1e-7){lo=Math.min(lo,along);hi=Math.max(hi,along)}
+  }
+  if(p.z+lo>b.length/2||p.z+hi< -b.length/2)continue;
+  if(Math.abs(p.x+min-b.pad-quay.strake+depth)>1e-5)continue;
+  return {b,corner,lo,hi};
+ }
+ return null;
+}
+function landingSpeed(f,v,omega){
+ const {b,lo,hi}=f;
+ return Math.max(0,-v.x*b.c+v.z*b.a-Math.min(omega*lo,omega*hi));
+}
 function harbourDepth(x,z,h){
  let hull,depth=0;
  if(Math.abs(x-atlas.x)<130&&Math.abs(z-atlas.z)<130){
@@ -827,6 +859,8 @@ function continueRotation(s){
  Object.assign(r,{tour:r.tour+1,start:v.crewChange.at,relief:false,completed:0,repairs:0,encounters:0,passed:0,
   due:v.crewChange.at+drawOrder(r,[13,14,15])*daySeconds,until:null});
  v.index=1;v.trip++;v.zone='interno';
+ // A crew change never redraws the ship's next maintenance date.
+ if(!r.maintenance||r.maintenance.intro)scheduleMaintenance(s);
  logEvent(s,'Início do embarque '+r.tour+' · equipe '+r.teamNumber);
  assignOrder(s,drawOrder(r,acuBerths));
  return {ok:true,msg:'Nova equipe · rancho e manutenção'};
@@ -846,6 +880,7 @@ function newRotation(prev={},rng=Math.random){
  if(!prev.sky)s.sky='variavel';
  s.rotation={epoch:Math.floor((Date.now()-10800000)/86400000),tour:1,teamNumber:-1,due:s.seconds+(13+Math.floor(rng()*3))*daySeconds,start:s.seconds,seed:Math.floor(rng()*4294967296)>>>0,number:0,completed:0,
   log:[],visits:[],kinds:[],encounters:0,passed:0,repairs:0,from:'bport'};
+ scheduleMaintenance(s);
  assignOrder(s,drawOrder(s.rotation,acuBerths),true);
  changeTeam(s);
  return s;
@@ -896,7 +931,8 @@ function rotationStage(s){
   switch(r.repair.phase){
    case 'release':return step('Desvio para reparos','Recolha os cabos para seguir ao Açu.','Desamarrar','depart');
    case 'dock':return step('Navship · ATLAS','Atraque no cais 1 da Navship para o serviço de dique.','Amarrar','dock');
-   case 'work':return step('Serviço no ATLAS','Reparo simulado de '+r.repair.hours+' h. A ordem atual está salva.','Concluir reparo','repair');
+   case 'work':return step('ATLAS · '+(r.repair.by||'Avaria'),r.repair.hours+' h simuladas. A Navship assume a movimentação até o retorno ao cais.','Iniciar docagem','repair');
+   case 'cycle':return step('ATLAS · '+dockCycle(s).label,'Docagem assistida · '+(r.repair.by||'Avaria')+' · '+r.repair.hours+' h simuladas.','Pular cena','repair');
    case 'leave':return step('Retomar OS '+r.number,'Recolha os cabos da Navship.','Desamarrar','depart');
   }
  }
@@ -910,6 +946,7 @@ function rotationStage(s){
  if([4,14].includes(v.index))return step(b.name,'Ferro pronto · '+s.berthSide+' · proa '+((Math.round(berthHeading(s)*180/Math.PI)+360)%360)+'°.','Amarrar','dock');
  if(v.index===7)return step('Autorização de saída',baseName(r.from)+' · '+serviceKinds[r.kind]+' · '+missionIds[v.unit]+'.','Chamar '+baseName(r.from),'vts');
  if(v.index===13)return step('Apoio · '+baseName(r.to),'Libere o DP e siga para '+berthById(r.to).name+'.','Aceitar retorno','return',v.unit);
+ if(v.index===16&&maintenanceDue(s))return step('ATLAS · '+r.maintenance.by,'Manutenção programada de '+r.maintenance.hours+' h. Siga para a Navship após liberar os cabos.','Aceitar docagem','dispatch');
  if(v.index===16)return step('OS '+r.number+' concluída',rotationTime(s)>=rotationLength?'Siga para a troca no F11.':'Receba a próxima ordem ou o fundeio de espera.','Chamar apoio','dispatch');
  if(v.index===19)return step('Fundeado · '+anchorage[v.zone].name,'Próxima chamada em '+Math.ceil(Math.max(0,r.until-s.seconds)/60)+' min de jogo.','Aguardar chamada','standby',v.zone);
  const [n,title,desc,button,k,id]=itinerary(v);
@@ -926,9 +963,11 @@ function rotationMove(s){
   if(d.phase==='release'){setBerth(s,'navship');d.phase='dock'}
   else if(d.phase==='dock')d.phase='work';
   else if(d.phase==='work'){
-   s.seconds+=d.hours*3600;s.sea+=d.hours*3600;
-   s.damage=0;delete s.balance;s.engines=[true,true];s.thrusterAvailable=[true,true];
-   r.repairs++;d.phase='leave';logEvent(s,'ATLAS · reparo concluído em '+d.hours+' h');
+   if(!s.moored||s.berthId!=='navship'||!fitForDock(s))return {ok:false,msg:'Contenha a avaria e esgote os porões antes da docagem.'};
+   stop(s);s.factor=1;s.mooringLines.fill(false);
+   Object.assign(d,{phase:'cycle',elapsed:0,origin:{x:s.x,z:s.z,h:s.h}});
+  }else if(d.phase==='cycle'){
+   advanceDock(s,dockDuration);
   }else{
    r.repair=null;s.anchor='pronto';
    if(i===16){
@@ -966,6 +1005,10 @@ function rotationMove(s){
    r.waste=false;r.due=s.seconds+drawOrder(r,[13,14,15])*daySeconds;
    logEvent(s,'Lixo retirado · rancho e materiais recebidos');return go(16,'Apoio concluído no cais.');
   }
+  if(maintenanceDue(s)){
+   if(!requestRepair(s,r.maintenance.by))return {ok:false,msg:'Contenha as avarias e esgote os porões.'};
+   return {ok:true,msg:'Manutenção autorizada · Navship'};
+  }
   if(rotationTime(s)>=rotationLength||r.completed%2===0){
    v.zone=rotationTime(s)>=rotationLength?'interno':macBerths.includes(r.to)?drawOrder(r,['alfa','delta']):'externo';
    return go(17,'Apoio · siga ao fundeio '+anchorage[v.zone].name);
@@ -986,15 +1029,66 @@ function rotationMove(s){
  }
  return go(i+1);
 }
-function requestRepair(s){
- const r=s.rotation,i=s.voyage?.index;
- if(!r||r.repair||r.recall||r.resume||r.waste||s.rescue||s.balance?.loss||s.liftActive||s.mooringOp||s.grounded||!(s.damage||s.balance?.breaches.length))return false;
- // Only interrupt a sea leg or an empty, completed port call.
- if(![4,10,14,16].includes(i)||s.balance?.breaches.some(h=>h.area&&!h.patched)||s.balance?.tons>1)return false;
- r.repair={phase:s.moored?'release':'dock',berth:i===16?null:s.berthId,side:s.berthSide,hours:4+Math.ceil(s.damage/6)};
+// Absolute simulation time survives crew changes and jumps at sea. Only the
+// introductory visit belongs to a particular tour. Repairs use a separate path.
+function scheduleMaintenance(s,intro=s.rotation.tour===1){
+ const r=s.rotation;
+ const by=intro?'Empresa':drawOrder(r,['Empresa','Contratante']);
+ const days=intro?9+r.seed%9:365+r.seed%1096;
+ r.maintenance={intro,by,hours:by==='Empresa'?8:12,at:(intro?r.start:s.seconds)+days*daySeconds};
+}
+function maintenanceDue(s){
+ const m=s.rotation?.maintenance;
+ return !!m&&s.seconds>=m.at&&rotationTime(s)<rotationLength;
+}
+function fitForDock(s){
+ return !s.rescue&&!s.balance?.loss&&!s.grounded&&!s.hose&&!s.pump&&
+  !s.balance?.breaches.some(h=>h.area&&!h.patched)&&!(s.balance?.tons>1);
+}
+function requestRepair(s,by='Avaria'){
+ const r=s.rotation,i=s.voyage?.index,planned=by!=='Avaria';
+ if(!r||r.repair||r.recall||r.resume||r.waste||s.liftActive||s.mooringOp||!fitForDock(s))return false;
+ if(planned?(r.maintenance?.by!==by||(!r.maintenance.intro&&!maintenanceDue(s))):!(s.damage||s.balance?.breaches.length))return false;
+ if(![4,10,14,16].includes(i)||i===16&&!s.moored)return false;
+ const hours=Math.max(planned?(by==='Empresa'?8:12):0,4+Math.ceil(s.damage/6));
+ r.repair={phase:s.moored?'release':'dock',berth:i===16?null:s.berthId,side:s.berthSide,hours,by,planned};
  stop(s);s.plot=null;s.driftTest=null;
  if(!s.moored)setBerth(s,'navship');
- logEvent(s,'Desvio · Navship / ATLAS');return true;
+ logEvent(s,'Navship / ATLAS · '+by+' · '+hours+' h');return true;
+}
+const dockDuration=44;
+function dockCycle(s){
+ const d=s.rotation?.repair;
+ if(d?.phase!=='cycle')return null;
+ const t=d.elapsed;
+ const ease=(a,b)=>{const x=clamp((t-a)/(b-a),0,1);return x*x*(3-2*x)};
+ const submerge=ease(0,6)-ease(14,20)+ease(24,30)-ease(38,44);
+ const offset=-9.6*submerge;
+ const lift=t>=14&&t<=30?Math.max(0,7.81+offset):0;
+ const label=t<6?'Lastro do dique':t<14?'Entrada de ré':t<20?'Elevação':t<24?(d.planned?'Manutenção':'Reparo do casco'):t<30?'Reflutuação':t<38?'Saída do dique':'Retorno ao cais';
+ return {offset,lift,label,percent:Math.floor(100*t/dockDuration)};
+}
+function advanceDock(s,dt){
+ const r=s.rotation,d=r.repair;
+ const delta=Math.min(dockDuration-d.elapsed,dt);
+ d.elapsed+=delta;
+ const clock=delta/dockDuration*d.hours*3600;
+ s.seconds+=clock;s.sea+=clock;s.navSeconds+=delta;
+ // Yard-controlled movement from Navship 1 into the open end of the dock.
+ const a=dockFrame(d.origin.x,d.origin.z),h=angle(d.origin.h-dockHeading);
+ const keys=[[0,a.x,a.z,h],[2.6,104,a.z,h],[6,112,464,Math.PI/2],[14,-46.64,464,Math.PI/2]];
+ const t=Math.min(14,d.elapsed,dockDuration-d.elapsed);
+ let i=1;while(keys[i][0]<t)i++;
+ const A=keys[i-1],B=keys[i],q=(t-A[0])/(B[0]-A[0]),f=q*q*(3-2*q);
+ const at=k=>A[k]+f*(B[k]-A[k]);
+ Object.assign(s,dockLocal(at(1),at(2)),{h:angle(dockHeading+at(3))});
+ if(d.elapsed<dockDuration)return;
+ Object.assign(s,d.origin);s.mooringLines.fill(true);
+ const damaged=s.damage||s.balance?.breaches.length;
+ s.damage=0;delete s.balance;s.engines=[true,true];s.thrusterAvailable=[true,true];
+ if(d.planned)scheduleMaintenance(s,false);
+ if(damaged||!d.planned)r.repairs++;
+ d.phase='leave';logEvent(s,'ATLAS · '+(d.by||'Avaria')+' · serviço concluído em '+d.hours+' h');
 }
 // Extra contacts are in the same coordinate system and collision path as regular traffic.
 function transitContact(s){
@@ -1151,7 +1245,8 @@ function migrate(saved){let s={...fresh(),...saved,guide:false,autoMode:'manual'
  for(const b of [s.stowage,s.voyage?.initial,s.voyage?.out,s.voyage?.back])alignOldCargo(b);
  if(![4.5,5,5.87].includes(s.draft))s.draft=5;
  if(![null,0,.6,1.2].includes(s.tideFixed))s.tideFixed=null;
- s.mooringOp=null;s.mooringLines=Array(4).fill(!!s.moored);
+ s.mooringOp=null;s.mooringLines=Array(4).fill(!!s.moored&&!dockCycle(s));
+ if(s.rotation&&!Number.isFinite(s.rotation.maintenance?.at))scheduleMaintenance(s);
  if(!s.thrusterAvailable.every(Boolean))s.dp=false;
  if(s.rotation?.contact||s.voyage?.index===20&&s.voyage.encounter){
   for(const k of ['u','w','yaw','throttle','rudder','groundVX','groundVZ'])if(Number.isFinite(saved[k]))s[k]=saved[k];
@@ -1815,7 +1910,9 @@ function timeFactor(s,hold={}){let f=timeScales.includes(s.factor)?s.factor:1;
  return Math.min(f,nearest<750?5:nearest<NM*1.5?60:1800)
 }
 function serviceFactor(s,hold={}){return !s.mooringOp&&!s.liftActive&&(s.moored||s.dp||s.anchor==='fundeado')&&!s.contact&&!s.trafficContact&&timeScales.includes(s.factor)?s.factor:timeFactor(s,hold)}
-function step(s,dt,hold={}){let remain=Math.max(0,Math.min(.6,dt));while(remain>1e-7){if(s.rotation)windWatch(s);let f=timeFactor(s,hold),p=Math.min(.5,remain*f),service=serviceFactor(s,hold)*p/f;simulate(s,p,hold,s.rescue?p:service);if(s.rotation)trafficWatch(s);if(s.balance)rescueStep(s,p);remain-=p/f;}}
+function step(s,dt,hold={}){
+ if(s.rotation?.repair?.phase==='cycle'){advanceDock(s,clamp(dt,0,.6));return}
+ let remain=Math.max(0,Math.min(.6,dt));while(remain>1e-7){if(s.rotation)windWatch(s);let f=timeFactor(s,hold),p=Math.min(.5,remain*f),service=serviceFactor(s,hold)*p/f;simulate(s,p,hold,s.rescue?p:service);if(s.rotation)trafficWatch(s);if(s.balance)rescueStep(s,p);remain-=p/f;}}
 // Simplified conventional steering. Use longitudinal speed through the water,
 // not SOG from current or sideways motion. The joystick commands bow direction.
 // Propeller wash can give steerage before the hull starts making way.
@@ -1903,49 +2000,43 @@ if(s.balance){
 s.yaw+=(desiredYaw-s.yaw)*(direct?Math.min(1,p*1.7):1-Math.exp(-p/response));
 let priorDepth=obstacleDepth(s.x,s.z,s.h),nextHeading=angle(s.h+s.yaw*p),rotDepth=obstacleDepth(s.x,s.z,nextHeading),blocked=false;
 // Don't rotate the hull deeper into solid geometry, but permit a freeing turn.
+const turnRate=s.yaw;
+let rotationHit=null;
 if(rotDepth>priorDepth+1e-6){
- if(!quayDepth(s.x,s.z,nextHeading)||(rotDepth-priorDepth)/p>.32)blocked=true;
+ rotationHit=fenderTouch(s.x,s.z,nextHeading,rotDepth);
+ blocked=!rotationHit;
  s.yaw=0;
 }else if(trafficBlocked(s.x,s.z,nextHeading)){s.yaw=0;}else s.h=nextHeading;
 s.u+=(desiredU-s.u)*Math.min(1,p*.36);s.w+=(desiredW-s.w)*Math.min(1,p*.8);
 let v=velocity(s,drift),x=clamp(s.x+v.x*p,bounds.minX,bounds.maxX),z=clamp(s.z+v.z*p,bounds.minZ,bounds.maxZ);
 let oldDepth=obstacleDepth(s.x,s.z,s.h),nextDepth=obstacleDepth(x,z,s.h),moveBlocked=false;
+let landing=rotationHit;
 if(poseAllowed(x,z,s.h)){s.x=x;s.z=z;}else{
- const depth=quayDepth(x,z,s.h),q=dockFrame(x,z);
- if(depth>0&&q.x>quay.wall-1&&q.z>quay.start+52&&q.z<quay.end-52){
-  // Resolve normal and tangential travel in dock axes, not latitude/longitude.
-  const vn=v.x*Math.cos(dockHeading)-v.z*Math.sin(dockHeading);
-  const slide=dockLocal(q.x+depth+.00001,q.z);
-  if(poseAllowed(slide.x,slide.z,s.h)){
-   s.x=slide.x;s.z=slide.z;
-   if(-vn>.32)blocked=true;
-  }else blocked=true;
+ const f=nextDepth>oldDepth+1e-7&&fenderTouch(x,z,s.h,nextDepth);
+ if(f&&poseAllowed(x+(nextDepth+.00001)*f.b.c,z-(nextDepth+.00001)*f.b.a,s.h)){
+  // Retain the parallel motion and remove only the penetration.
+  s.x=x+(nextDepth+.00001)*f.b.c;s.z=z-(nextDepth+.00001)*f.b.a;
+  if(!landing||landingSpeed(f,v,turnRate)>landingSpeed(landing,v,turnRate))landing=f;
   moveBlocked=true;
  }else{
+  landing=null;
   if(nextDepth>oldDepth+1e-7)blocked=true;
   if(poseAllowed(x,s.z,s.h)){s.x=x;}else moveBlocked=true;
   if(poseAllowed(s.x,z,s.h)){s.z=z;}else moveBlocked=true;
  }
  if(moveBlocked){let actualX=(s.x-startX)/p-drift.x,actualZ=(s.z-startZ)/p-drift.z;s.u=actualX*Math.sin(s.h)+actualZ*Math.cos(s.h);s.w=actualX*Math.cos(s.h)-actualZ*Math.sin(s.h);}
 }
-if(blocked||obstacle(s.x,s.z,s.h)){
- const atQuay=quayDepth(x,z,s.h)>0&&Math.abs(dockFrame(x,z).z)<80;
+if(landing&&!blocked&&!obstacle(s.x,s.z,s.h)){
+ const speed=landingSpeed(landing,v,turnRate);
+ if(speed>fenderLimit){
+  const [u,z]=landing.corner;
+  recordStructureContact(s,speed,Math.sign(u),landing===rotationHit||Math.abs(Math.sin(nextHeading-landing.b.h))>.025?z:-8);
+ }else s.contact=false;
+}else if(blocked||obstacle(s.x,s.z,s.h)){
  const vx=v.x,vz=v.z,forward=vx*Math.sin(s.h)+vz*Math.cos(s.h),side=vx*Math.cos(s.h)-vz*Math.sin(s.h);
- const approach=atQuay?Math.abs(vx*Math.cos(dockHeading)-vz*Math.sin(dockHeading)):
-  Math.min(Math.hypot(vx,vz),Math.max(0,obstacleDepth(x+vx*.05,z+vz*.05,s.h)-nextDepth)/.05);
- let end=Math.abs(forward)>Math.abs(side)*1.6,where=end?(forward>0?29:-46):-8;
- let face=end?0:Math.sign(side);
- if(atQuay){
-  // The most inboard vertex identifies a corner impact. A parallel landing
-  // shares the load along the rubbing strake.
-  const a=nextHeading-dockHeading;
-  if(Math.abs(Math.sin(a))>.025){
-   const project=([x,z])=>x*Math.cos(a)+z*Math.sin(a);
-   const corner=playerHull.reduce((u,v)=>project(u)<project(v)?u:v);
-   face=Math.sign(corner[0]);where=corner[1];
-  }else{face=-Math.sign(Math.cos(a));where=-8}
- }
- recordStructureContact(s,Math.max(approach,(rotDepth-priorDepth)/p),face,where);
+ const approach=Math.min(Math.hypot(vx,vz),Math.max(0,obstacleDepth(x+vx*.05,z+vz*.05,s.h)-nextDepth)/.05);
+ const end=Math.abs(forward)>Math.abs(side)*1.6;
+ recordStructureContact(s,Math.max(approach,(rotDepth-priorDepth)/p),end?0:Math.sign(side),end?(forward>0?29:-46):-8);
 }
 else if(s.contact){
  const gap=quayGap(s.x,s.z,s.h);
@@ -1996,5 +2087,5 @@ function task(s,i){
  s.task={name,progress:0,ready:false};return true;
 }
 function finishTask(s){if(!s.task?.ready)return false;s.xp+=25;s.tasks++;s.task=null;return true}
-return{shipDate,berthReading,parcel,seaJump,supportDue,newRotation,rotationTime,rotationLength,seaDay,requestRepair,transitContact,abandon,rescueAction,atlas,berths,berthById,berthTarget,berthStart,pierPoint,pierFrame,pierGap,berthCheck,launches,harbourDepth,jobSuspended,deckClosed,crewRoutine,holds,arrangeTrial,damageControl,quay,quayGap,quayDepth,dockFrame,shellY,sternGear,dpLoads,dpPlant,seaWeather,environmentalFlow,tidalStream,hullFlow,crewSize,crewExchange,roster,dutyWatch,shipMinutes,station,dpRadius,driveOutput,bedAt,tideAt,keel,depthSettings,recoverGrounding,trainingBank,practiceStart,shoals,soundings,fairways,signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
+return{dockCycle,maintenanceDue,shipDate,berthReading,parcel,seaJump,supportDue,newRotation,rotationTime,rotationLength,seaDay,requestRepair,transitContact,abandon,rescueAction,atlas,berths,berthById,berthTarget,berthStart,pierPoint,pierFrame,pierGap,berthCheck,launches,harbourDepth,jobSuspended,deckClosed,crewRoutine,holds,arrangeTrial,damageControl,quay,quayGap,quayDepth,dockFrame,shellY,sternGear,dpLoads,dpPlant,seaWeather,environmentalFlow,tidalStream,hullFlow,crewSize,crewExchange,roster,dutyWatch,shipMinutes,station,dpRadius,driveOutput,bedAt,tideAt,keel,depthSettings,recoverGrounding,trainingBank,practiceStart,shoals,soundings,fairways,signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
 
