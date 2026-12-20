@@ -302,3 +302,19 @@ Em **Bordo → Treino · gato e eslinga**, escolha [entrega na P-25](https://sim
 - Na campanha e nas ordens de serviço, o manifesto muda ao concluir a operação. Cancelar ou fechar o convés por temporal devolve a carga à origem. No F11, os bags usam o guindaste de boreste do Deck 1.
 - Os tripulantes têm articulações, uniformes e poses por atividade. Os conveses das unidades têm pedestais, áreas de circulação e dez posições visuais por bordo. As unidades usam arranjos representativos de cada classe. A folga e a tensão são animações simplificadas, sem cálculo de esforços ou validação para operações reais.
 - Para testar, execute `node tests/rigging.test.cjs` e `node tests/ui.test.cjs`. Para atualizar a cópia autônoma, execute `node tools/build-offline.cjs`.
+
+### Alpha 0.9.22
+
+[Embarque de 28 dias](https://simulador-offshore.vercel.app/?campanha=1) · [Píer 3B por bombordo](https://simulador-offshore.vercel.app/?berco=im3b&bordo=bb) · [Treino de abandono](https://simulador-offshore.vercel.app/?abandono=1)
+
+- O primeiro embarque começa às 08h no F11. A data inicial usa o dia no horário de Brasília. A escala avança pelo tempo simulado. As duas turmas de serviço se revezam a cada 12 h. A troca integral substitui os 15 tripulantes, com nomes fictícios.
+- Em **Bordo → Embarque · 28 dias**, consulte o diário, o manifesto e os saldos. Uma viagem antiga pode ser retomada. A opção de começar 28 dias pede confirmação antes de substituir o progresso anterior.
+- A primeira volta passa por Imbetiba. As ordens seguintes alternam entregas urgentes, coleta com saída vazia, convés parcial e cheio. A escolha usa três berços do Açu, seis faces de Imbetiba e 12 unidades do mapa. Há preferência por unidades próximas de Macaé e exclusão das últimas três visitadas. O sorteio e as operações parciais permanecem salvos.
+- Diesel e água em m³ e cimento em toneladas exigem conectar, transferir e desconectar no cais antes de entregar na unidade. Use o relógio para acelerar o bombeio. A retirada de lixo e a reposição de rancho voltam como tarefas de cais após 13 a 15 dias.
+- Em águas abertas na ida, toque em **Saltar viagem** e escolha 10 ou 5 MN. A previsão considera a distância da derrota sugerida a 12 nós. A simulação avança o relógio, o calendário e a distância, sem executar manobras ou encontros no percurso omitido. O salto termina em neutro e fica indisponível durante encontros e avarias abertas.
+- Na campanha, acima de 25 nós de vento perto da unidade, a operação é suspensa. O jogo pede afastamento para fora dos 500 m e chama de volta com até 23 nós. Repita o teste de deriva e a autorização. A transferência mantém o saldo anterior.
+- O atendimento no ATLAS começa com atracação no cais 1 da Navship e simula as horas de reparo. O dique permanece elevado no cenário. Em emergência, o abandono inclui reunião, bote, duas balsas e conferência dos 15. Se houver perda antecipada, ajude quem está na água a alcançar as balsas. São regras fictícias do jogo, sem uso operacional.
+- Ao completar 28 dias, finalize a ordem em curso e retorne ao F11. Após a troca, **Assumir nova turma** mantém o calendário, a posição, a carreira e o histórico. O próximo embarque começa pelo rancho.
+- O painel do cais indica o bordo observado em relação à proa e distingue desalinhamento, afastamento das defensas e diferença longitudinal. No P3B do cenário, proa para fora corresponde a cerca de 031° com o cais a bombordo.
+
+Execute `node tests/rotation.test.cjs` para verificar as transições, a continuidade do calendário, a conservação dos saldos e as derrotas. O HTML autônomo inclui as mesmas regras.
