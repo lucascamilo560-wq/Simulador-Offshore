@@ -10,6 +10,6 @@ const html=index.replace('<link rel="manifest" href="manifest.webmanifest">','')
   const code=read(file);new vm.Script(code,{filename:file});
   count++;return '<script>\n'+code.replace(/<\/script/ig,'<\\/script')+'\n</script>';
  });
-if(count!==6||html.includes('<script src='))throw Error('Invalid offline bundle');
+if(count!==7||html.includes('<script src='))throw Error('Invalid offline bundle');
 fs.writeFileSync(path.join(root,'offshore-offline.html'),html);
 console.log('Offline · '+count+' scripts · '+Buffer.byteLength(html)+' bytes');
