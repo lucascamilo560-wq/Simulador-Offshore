@@ -292,3 +292,13 @@ Em **Bordo → Portos e berços**, escolha o terminal e o bordo de atracação. 
 - [T1](https://simulador-offshore.vercel.app/?portos=t1) tem posições de visita e treino no T-ORE e no T-OIL. [Imbetiba](https://simulador-offshore.vercel.app/?portos=macae) tem três píeres com dois lados, pátio, guindastes, tanques e tubulações. Exemplo de [aproximação por boreste](https://simulador-offshore.vercel.app/?berco=im2b&bordo=be).
 - A divisão em posições, os nomes A/B, as profundidades, os equipamentos, a frota e as localizações são aproximações para o jogo. As posições disponíveis ao PSV não indicam autorização ou condições reais de atracação. Consulte as [fontes geográficas e industriais](data/ACU-LICENSE.md).
 - Execute `node tests/ports.test.cjs` para verificar os trajetos, folgas, cabos, transferência na viagem e obstáculos. Gere o HTML autônomo com `node tools/build-offline.cjs`.
+
+### Alpha 0.9.21
+
+Em **Bordo → Treino · gato e eslinga**, escolha [entrega na P-25](https://simulador-offshore.vercel.app/?icamento=entregar) ou [recebimento na P-54](https://simulador-offshore.vercel.app/?icamento=receber&unidade=p54). O treino abre com o PSV em DP. No fim, use **Voltar à missão** para retomar a viagem salva.
+
+- Como moço ou marinheiro de convés, toque em **Pegar argola** e **Engatar gato** na entrega. No recebimento, espere a carga assentar e use **Desengatar gato** e **Guardar eslinga**. No teclado, pressione **F** em cada etapa. A espera pausa o guindaste e mantém o ambiente em movimento.
+- O pessoal do outro convés age automaticamente. Nas demais funções, o marinheiro também executa a parte de bordo. A tarefa de engate da carreira exige concluir a entrega manual.
+- Na campanha e nas ordens de serviço, o manifesto muda ao concluir a operação. Cancelar ou fechar o convés por temporal devolve a carga à origem. No F11, os bags usam o guindaste de boreste do Deck 1.
+- Os tripulantes têm articulações, uniformes e poses por atividade. Os conveses das unidades têm pedestais, áreas de circulação e dez posições visuais por bordo. As unidades usam arranjos representativos de cada classe. A folga e a tensão são animações simplificadas, sem cálculo de esforços ou validação para operações reais.
+- Para testar, execute `node tests/rigging.test.cjs` e `node tests/ui.test.cjs`. Para atualizar a cópia autônoma, execute `node tools/build-offline.cjs`.

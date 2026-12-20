@@ -164,7 +164,7 @@ const stow87=vm.runInContext(`(()=>{
 })()`,c);assert.ok(stow87.smallest>5&&stow87.valid&&stow87.geometry);
 vm.runInContext("campaign=null;s=Offshore.fresh();s.xp=123;startService('emergency',true);serviceManifest()",c);assert.match(nodes.modaltitle.textContent,/ordem variável/);assert.match(nodes.modalbody.innerHTML,/Baia/);assert.equal(vm.runInContext('campaign.xp',c),123);
 vm.runInContext(`(()=>{let u=s.serviceOrder.units[0];s.driftReports[u]={x:.15,z:.12,speed:.37,heading:51,elapsed:60};Offshore.reportDrift(s,u);Offshore.authorize(s,u);let p=Offshore.workPoint(s,u);s.x=p.x;s.z=p.z;s.h=s.approachPlans[u].h;Offshore.dp(s);s.dpError=0;for(let i=0;i<100;i++)Offshore.step(s,.1);update()})()`,c); 
-vm.runInContext("serviceAction();for(let i=0;i<5&&s.serviceOrder.phase==='work';i++)serviceAction()",c);
+vm.runInContext("serviceAction();for(let i=0;i<5&&s.serviceOrder.phase==='work';i++){serviceAction();if(anim){advanceHoist(anim,LIFT_DURATION);finishHoist()}}",c);
 assert.equal(vm.runInContext('s.serviceOrder.phase',c),'return');
 vm.runInContext("s.x=Offshore.ports.port.x;s.z=Offshore.ports.port.z;s.h=Offshore.dockHeading;s.u=s.w=0;s.contact=false;s.trafficContact=null;s.anchor='pronto';s.moored=true;serviceAction()",c);assert.match(nodes.title.textContent,/Ordem concluída/);
 vm.runInContext("startService('wait',true);s.anchor='fundeado';serviceTick(s.seconds);s.seconds+=1800;serviceTick(s.seconds);serviceAction()",c);assert.equal(vm.runInContext('s.serviceOrder.phase',c),'complete');
@@ -503,4 +503,27 @@ console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à 
  nodes.trialAgain.onclick();assert.ok(run("s.trial==='temporal'&&!s.balance?.loss"));
  nodes.trialExit.onclick();assert.equal(run('JSON.stringify(s.voyage)'),old);
  console.log('PASS — controles de estiva, contenção, repetição e retomada da campanha');
+}
+{
+ const run=src=>vm.runInContext(src,c),old=run('JSON.stringify(s.voyage)');
+ run('rigPractice(false);advanceHoist(anim,11);update()');
+ assert.equal(run('anim.waiting'),'Pegar argola');
+ const hold=run('anim.elapsed');
+ run('advanceHoist(anim,90)');
+ assert.equal(run('anim.elapsed'),hold);
+ nodes.rigAct.onclick();run('advanceHoist(anim,1.5);update()');
+ assert.equal(run('anim.waiting'),'Engatar gato');
+ nodes.rigCancel.onclick();
+ assert.ok(run('!anim&&!s.liftActive&&s.voyage.handled===0&&s.stowage.length===3'));
+ run("action();rigPractice(true,'d');advanceHoist(anim,21);update()");
+ assert.equal(run('anim.waiting'),'Desengatar gato');
+ run("s.sky='temporal';frame(101000)");
+ assert.ok(run('!anim&&!s.liftActive&&s.voyage.handled===0&&!s.stowage.length'));
+ run('action();rigPractice(false);S.task(s,0);advanceHoist(anim,5);rigCommand();advanceHoist(anim,3);rigCommand()');
+ assert.ok(run('!s.task.ready&&s.voyage.handled===0'));
+ run('advanceHoist(anim,20);finishHoist()');
+ assert.ok(run('s.task.ready&&s.voyage.handled===1&&s.stowage.length===2'));
+ run('action()');
+ assert.equal(run('JSON.stringify(s.voyage)'),old);
+ console.log('PASS — espera manual, cancelamento, interrupção pelo tempo, tarefa de engate e retorno à missão');
 }

@@ -77,7 +77,7 @@ const ShipSound=(()=>{
   const {lift,progress=0,tender,hit,traffic}=events;
   const hauling=s.mooringOp&&!s.mooringOp.waiting;
   const [mx,my,mz]=hauling?Offshore.mooringStations(s)[s.mooringOp.index]:[0,3,0];
-  const crane=lift&&lift.k!=='crew',moving=progress<.16||progress>.31&&progress<.86||progress>.92;
+  const crane=lift&&lift.k!=='crew',moving=!lift?.waiting&&(progress<.16||progress>.31&&progress<.86||progress>.92);
   const boom=lift?.unit==='interno'?[6.2,6,7]:[lift?.item?.x??0,6,lift?.item?.z??-17];
   point('winch',...(hauling?[mx,my,mz]:boom),hauling ? .83:crane?(moving ? .85:.21):0,
     hauling ? .69:progress>.48&&progress<.72 ? .75:1.23,17,cut,plant ? .12:dive ? .09:air);
@@ -178,8 +178,10 @@ const ShipSound=(()=>{
      if(p.progress<.22&&progress>=.22||p.progress<.78&&progress>=.78)play('line');
      if(progress>.22&&progress<.78&&Math.floor(progress*54)!==Math.floor(p.progress*54))play('step',.32);
     }else{
-     if(p.progress<.23&&progress>=.23)play('latch');
-     if(p.progress<.86&&progress>=.86)play(lift.item?.type==='bag'?'line':'land');
+     if(lift.unit!=='interno'&&p.progress<.868&&progress>=.868)play('latch');
+     if(p.progress<.21&&progress>=.21)play('latch');
+     const touchdown=lift.unit==='interno'?.86:.749;
+     if(p.progress<touchdown&&progress>=touchdown)play(lift.item?.type==='bag'?'line':'land');
     }
    }
   };
