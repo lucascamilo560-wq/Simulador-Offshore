@@ -433,10 +433,19 @@ body #mission.compact.has-station>#dpStrip{display:flex;justify-content:space-be
 .soundRow input{grid-column:1/-1;width:100%;min-height:29px;accent-color:var(--mint);margin:0;cursor:pointer}
 @media(max-width:680px){header .brand{display:none}header .top{width:100%;justify-content:space-between}#offline{display:none}}
 @media(max-width:365px){header .top{gap:2px}header .top button{padding:4px 3px;font-size:10px}}
+#diveControls{margin-top:4px;display:flex;align-items:center;justify-content:center;gap:4px}
+#sternInfo{font-size:11px}#diveControls button{min-height:30px;padding:4px 7px}
+@media(max-width:425px){#sternPanel button{padding:4px 6px}#sternInfo{max-width:150px;white-space:normal}#diveControls button{font-size:11px;padding:4px}}
+@media(max-height:540px) and (orientation:landscape){#sternPanel:not([hidden]){display:grid;grid-template-columns:repeat(4,auto);gap:2px;top:calc(env(safe-area-inset-top,0px) + 43px)}
+#sternRead{grid-column:1/5}#diveControls{grid-column:1/5;margin:0}#sternPanel button{min-height:25px}}
+#sternPanel.dropping:not([hidden]){display:flex;align-items:center;gap:10px}
+#sternPanel.dropping :is(#sternBB,#sternBE,#sternPair,#diveControls){display:none}
+#sternPanel.dropping #sternRead{font-size:13px;order:-1}
 </style></head><body><canvas id="scene" aria-label="Cenário 3D offshore"></canvas><div id="unitMarker" hidden aria-hidden="true"><span id="unitMarkerLabel"></span><i></i></div><header><div class="brand"><b>◈</b><div>OFFSHORE<small>OPERAÇÕES MARÍTIMAS</small></div></div><div class="top"><span id="offline" class="pill">● LOCAL</span><button id="timeTop" aria-label="Escolher aceleração do tempo">⏱ ×1</button><button id="azToggle">AZ</button><button id="camera">◉ Proa</button><button id="fovToggle" hidden aria-label="Campo de visão">80°</button><button id="viewToggle" aria-label="Alternar controles e vista livre" aria-pressed="false">Ver</button><button id="mapToggle" aria-label="Carta">Carta</button><button id="speaker" aria-label="Ativar som" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3Z" fill="currentColor"/><path class="on" d="M15.5 8q4 4 0 8M18.5 5q7 7 0 14"/><path class="off" d="M16 9l6 6m0-6-6 6"/></svg></button><button id="menu" aria-label="Configurações">☰</button></div></header>
 <div id="sternPanel" hidden>
 <button id="sternBB">BB</button> <button id="sternPair">Ambos</button> <button id="sternBE">BE</button> <button id="sternExit">Sair</button>
-<span id="sternRead"></span></div>
+<span id="sternRead"></span>
+<div id="diveControls"><button id="sternBed">Fundo</button><button id="sternChain" hidden>Ferro</button><button id="sternSonar">Sonda</button><span id="sternInfo"></span></div></div>
 <div id="dpTestPanel" hidden><div><b id="testLoad"></b><span id="testSea"></span></div><button id="testEdit">Ajustar</button><button id="testExit">Voltar</button></div>
 <div id="hud" class="panel"><div class="metric"><small>PROA (HDG)</small><b id="heading">000°</b><span id="courseLabel">COG —</span></div><div class="metric"><small>VELOCIDADE (SOG)</small><b id="speed">0.0</b><span id="motionLabel">nós · parado</span><span id="runLabel">Percorrido 0 m</span></div><button class="metric" id="sonar" aria-label="Sonda e calado"><small id="echo"></small><b id="mode">MANUAL</b><span id="weatherlabel">Corrente leve</span><span id="waveRead"></span><span id="clockMobile">06:30 · ×1</span></button><div class="metric"><small>HORA SIM.</small><b id="clock">06:30</b><span id="factorlabel">×1</span></div></div>
 <aside id="mission" class="panel compact"><div class="caption"><div><i class="dot"></i>MISSÃO</div><div id="missionHead"><span id="number"></span><button id="practiceBtn" title="Treinar manobras sem afetar a viagem">Treino</button><button id="radioBtn" hidden>VHF</button><button id="missionMore" aria-label="Mostrar detalhes da missão">Detalhes ▾</button></div></div><div id="dpStrip" hidden><div><strong id="dpRange"></strong><span id="dpOffset"></span></div><button id="dpConfirm" disabled></button></div><h1 id="title"></h1><p id="desc"></p><div id="extra"></div><div class="bar"><i id="progress"></i></div><div class="foot"><span id="distance"></span><button id="action" class="primary"></button></div><div id="routeSummary" hidden></div><div id="opStatus" hidden></div><div id="msg" role="status" aria-live="polite"></div></aside>
@@ -1835,20 +1844,37 @@ function tideAt(s){
  // Game tide, not a forecast. A fixed value is also available for comparisons.
  return s.tideFixed==null ? .6*(1-Math.cos(tideAngle(s))):s.tideFixed;
 }
-const keelPoints=[[0,0],[0,vesselSpec.stern],...playerHull];
-for(let z=-44;z<=28;z+=8)keelPoints.push([0,z],[z>20?-5:-8,z],[z>20?5:8,z]);
+// Same longitudinal rise, bilge and propeller recesses for drawing and contact.
+// Calculate offsets once so the physics only samples the seabed at run time.
+function shellY(x,z,width){
+ const curve=v=>{const a=clamp(v,0,1);return a*a*(3-2*a)};
+ const a=Math.abs(x),f=clamp(a/width,0,1);
+ const run=curve((-z-33.5)/12.45),tip=curve((-z-47.65)/3.08);
+ const arch=Math.exp(-(((a-3.67)/2.22)**2)),skeg=1-curve((a-.28)/.88);
+ const fore=curve((z-12)/20.3),mid=-5+3.8*fore**2;
+ const aft=-2.38+1.36*arch-2.60*skeg;
+ const base=(mid+(aft-mid)*run)*(1-.94*tip);
+ const bilge=1-Math.sqrt(Math.max(0,1-Math.pow(f,5.5-fore*3)));
+ return base+(.2-base)*bilge;
+}
+const keelPoints=[];
+for(const z of [0,-47,-44,-39,-32,-24,-16,-8,8,14,16,18,20,23,26,29]){
+ const half=z< -45?8.3:z<=13?8.23:z<17?8.1:z<24?8.1-(z-17)*.25:6.35-(z-24)*.48;
+ for(const x of [0,-half*.7,half*.7])keelPoints.push([x,z,Math.max(0,5+shellY(x,z,half))]);
+}
+for(const x of [-3.67,3.67])keelPoints.push([x,-46.52,.14],[x,-48.52,.21]);
 function keel(s,x=s.x,z=s.z,h=s.h){
  if(!inMap(geo,x,z,54)&&!inMap(macae,x,z,54))return null;
  const c=Math.cos(h),a=Math.sin(h),tide=tideAt(s);
- let bed=Infinity,end=0,partial=false;
- for(const [port,forward] of keelPoints){
+ let best=Infinity,bed=0,end=0,side=0,partial=false;
+ for(const [port,forward,rise] of keelPoints){
   const d=bedAt(x+c*port+a*forward,z-a*port+c*forward,s.bankExercise);
   if(d==null){partial=true;continue}
-  if(d<bed){bed=d;end=forward}
+  if(d+rise<best){best=d+rise;bed=d;end=forward;side=port}
  }
- if(bed===Infinity)return null;
- const water=bed+tide,ukc=water-s.draft;
- return {bed,tide,water,ukc,partial,part:end>13?'proa':end<-28?'popa':'meia-nau'};
+ if(best===Infinity)return null;
+ const water=bed+tide,ukc=best+tide-s.draft;
+ return {bed,tide,water,ukc,partial,side,end,part:end>13?'proa':end<-28?'popa':'meia-nau'};
 }
 function bottomCheck(s){
  const k=keel(s);
@@ -2144,7 +2170,7 @@ if(s.pump){if(!stable(s)||dist(s,workPoint(s,'b'))>13||!s.hose)s.pump=false;else
 if(s.task&&!s.task.ready){s.task.progress=Math.min(1,s.task.progress+service/90);s.task.ready=s.task.progress>=1}}
 function task(s,i){if(s.task||!roles[s.role][i+2])return false;s.task={name:roles[s.role][i+2],progress:0,ready:false};return true}
 function finishTask(s){if(!s.task?.ready)return false;s.xp+=25;s.tasks++;s.task=null;return true}
-return{sternGear,dpLoads,dpPlant,seaWeather,environmentalFlow,tidalStream,hullFlow,crewSize,crewExchange,roster,dutyWatch,shipMinutes,station,dpRadius,driveOutput,bedAt,tideAt,keel,depthSettings,recoverGrounding,trainingBank,practiceStart,shoals,soundings,fairways,signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
+return{shellY,sternGear,dpLoads,dpPlant,seaWeather,environmentalFlow,tidalStream,hullFlow,crewSize,crewExchange,roster,dutyWatch,shipMinutes,station,dpRadius,driveOutput,bedAt,tideAt,keel,depthSettings,recoverGrounding,trainingBank,practiceStart,shoals,soundings,fairways,signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
 
 
 </script><script>
@@ -2170,17 +2196,104 @@ function waterEdge(p){
  const [x,z]=p;
  return [x*(z< -45?.975:.90),.20,z< -45?z:z*.95];
 }
-function shellY(x,z,width){
- const a=Math.abs(x),f=a/width;
- const run=smooth((-z-33.5)/12.45),tip=smooth((-z-47.65)/3.08);
- const arch=Math.exp(-(((a-gear.x)/2.22)**2));
- const skeg=1-smooth((a-.28)/.88);
- const fore=smooth((z-12)/20.3);
- const mid=-5+3.8*fore**2;
- const aft=-2.38+1.36*arch-2.60*skeg;
- const base=(mid+(aft-mid)*run)*(1-.94*tip);
- const bilge=1-Math.sqrt(Math.max(0,1-Math.pow(f,5.5-fore*3)));
- return base+(.2-base)*bilge;
+const shellY=Offshore.shellY;
+// The terrain stays fixed in world coordinates. Sample the same chart and tide
+// as the grounding solver. An uncharted backdrop never supplies a sounder value.
+function bedLevel(s,x,z){
+ const bed=Offshore.bedAt(x,z,s.bankExercise);
+ return -(bed??23)-Offshore.tideAt(s);
+}
+function bottomPatch(r,s,eye){
+ const x=Math.round(eye[0]/24)*24,z=Math.round(eye[2]/24)*24;
+ const key=[x,z,!!s.bankExercise].join('/');
+ const old=r.seabed;
+ if(old?.key===key)return old;
+ const g=new Geo(),row=[],n=32,h=2.25;
+ g.floor=true;
+ for(let j=-n;j<=n;j++){
+  let prev;
+  for(let i=-n;i<=n;i++){
+   const a=i*h,b=j*h,X=a+x,Z=b+z;
+   const d=Offshore.bedAt(X,Z,s.bankExercise);
+   const p=[a,-(d??23),b],last=row[i+n];
+   if(i>-n&&j>-n){
+    const f=.94+.045*Math.sin(.51*X+.39*Z)+.04*Math.cos(.74*Z)+.04*seed(X+Z*13);
+    const k=tint(d==null?'#507777':d<6?'#dac394':'#b2a77e',f);
+    g.quad(prev,row[i+n-1],p,last,k);
+    if(seed(X*7+Z*177)>.945){
+     const l=.045+seed(Z-X*31)*.21;
+     g.box(a,p[1]+.012,b,l,l*.52,l*.75,seed(X*Z)>.5?'#918465':'#dfd7ae');
+    }
+   }
+   prev=last;row[i+n]=p;
+  }
+ }
+ if(old?.gpu)r.g.deleteBuffer(old.gpu.buf);
+ return r.seabed={key,x,z,geo:g};
+}
+function seabedCamera(s,eye){
+ const floor=bedLevel(s,eye[0],eye[2]);
+ eye[1]=Math.min(-.35,Math.max(floor+.64,eye[1]));
+}
+const hawse=[5.54,2.02,29.1],anchorSpan=8.6;
+function anchorPose(s,age,motion){
+ const source=motion.point(...hawse);
+ const a=Math.sin(s.h),c=Math.cos(s.h),x=s.x+6.65*c+30.1*a,z=s.z-6.65*a+30.1*c;
+ const bed=bedLevel(s,x,z),fall=Offshore.clamp((age-1.45)/4.45,0,1);
+ const phase=fall**1.52,settle=smooth((age-5.9)/1.65);
+ const crown=[source[0]+(x-source[0])*phase,source[1]-1.09+(bed+.21-source[1]+1.09)*phase,source[2]+(z-source[2])*phase];
+ const theta=1.09*settle;
+ const head=[crown[0]+a*Math.sin(theta)*1.26,crown[1]+Math.cos(theta)*1.26,crown[2]+c*Math.sin(theta)*1.26];
+ return {source,crown,head,fall,settle,bed};
+}
+function anchorAssembly(s,age,motion,submerged){
+ const g=new Geo(),{source,crown,head,fall,settle,bed}=anchorPose(s,s.anchor==='fundeado'?age:0,motion);
+ const a=Math.sin(s.h),c=Math.cos(s.h);
+ const point=(x,y,z)=>[crown[0]+x*c+z*a,crown[1]+y,crown[2]-a*x+z*c];
+ const steel='#424641',edge='#989482',rust='#79503c';
+ g.beam(crown,head,.108,steel,8);
+ g.beam(point(-.59,0,0),point(.59,0,0),.14,edge,8);
+ for(const k of [-1,1]){
+  const end=point(k*.52,.31,.18);
+  g.beam(point(k*.34,0,0),end,.131,steel,8);
+  const A=point(k*.24,.2,.07),B=point(k*.74,.2,.08),tip=point(k*.57,.86,.39);
+  for(const v of [-1,1]){
+   const mid=point(k*.53,.33,.2+.115*v);
+   g.tri(A,B,mid,steel);g.tri(A,mid,tip,edge);g.tri(B,mid,tip,steel);
+  }
+ }
+ // Alternate the orientation of successive links along the sagging cable.
+ if(fall>.01){
+  const N=Math.ceil(Math.hypot(...V.sub(head,source))/.212);
+  let last=source;
+  for(let j=1;j<=N;j++){
+   const f=j/N,p=interpolate(source,head,f);
+   p[0]+=c*.56*settle*Math.sin(Math.PI*f);
+   p[1]-=.28*settle*Math.sin(Math.PI*f);
+   if(submerged||p[1]>-1.5){
+    const mid=interpolate(last,p,.5),k=j%2?rust:steel;
+    const vec=j%2?[.021*c+.072*a,0,.072*c-.021*a]:[.072*c,0,-.072*a];
+    for(const sign of [-1,1]){
+     const q=V.add(mid,V.mul(vec,sign));
+     g.beam(last,q,.033,k,4);g.beam(q,p,.033,k,4);
+    }
+   }
+   last=p;
+  }
+ }
+ // Foam at entry, then a short suspended-sand plume on contact.
+ const dust=age-5.9,foam=age-2.05;
+ const phase=submerged?dust:foam;
+ if(phase>=0&&phase<2.55){
+  for(let j=0;j<98;j++){
+   const u=phase/2.55,r=(.15+1.85*u)*seed(j*37),h=(1-u)*seed(j*414);
+   const x=crown[0]+Math.cos(j*5)*r,z=crown[2]+Math.sin(j*5)*r;
+   const y=submerged?bed+.12+1.35*h*Math.sqrt(u):.1+1.58*h;
+   const l=(submerged?.11:.076)*(1-u);
+   g.tri([x-l,y,z],[x+l,y+l*.4,z+l],[x,y+l*1.55,z-l],submerged?'#dbc08e':'#d9fcfb');
+  }
+ }
+ return shiftGeo(g,s.x,s.z);
 }
 function underwaterHull(g){
  const edge=Offshore.playerHull.filter(p=>p[0]>=0).map(waterEdge);
@@ -3281,7 +3394,14 @@ function transferGate(){
 function gateOpen(anim){
  return anim?.k==='crew'&&anim.elapsed>=.22*LIFT_DURATION&&anim.elapsed<=.78*LIFT_DURATION;
 }
-function ship(){let g=new Geo();hull(g,Offshore.playerHull,3.24,'#bd492a');cargoDeck(g);
+function ship(){let g=new Geo();
+ g.cyl(0,14.78,20.8,.075,2.38,'#b4b6af',8);
+ g.cyl(0,4.34,-50.55,.071,1.87,'#899692',8);
+ for(const sign of [-1,1]){
+  g.box(sign*8.91,11.85,17.85,.23,.28,.48,'#24363b');
+  g.beam([sign*4.78,2.02,28.84],[sign*5.55,2.02,29.1],.4,'#4b4a42',14);
+ }
+hull(g,Offshore.playerHull,3.24,'#bd492a');cargoDeck(g);
  aperture(g,escapeFlight,3.20,3.31);aperture(g,innerFlight,3.20,3.31);
  // Visible side plate bands, bow hawse openings and welded reinforcements.
  for(let side of [-1,1]){
@@ -3341,7 +3461,7 @@ function ship(){let g=new Geo();hull(g,Offshore.playerHull,3.24,'#bd492a');cargo
   for(let j=0;j<3;j++)g.beam([side*.70,top+.3+j*1.64,14.78],[side*.34,top+1.94+j*1.64,15.96],.065,'#737b79',5);
  }
  for(let y of [top+2.2,top+4.1]){g.box(0,y,15.4,2.25,.15,2.1,'#b9b397');rail(g,0,y+.55,14.42,2.2,'x','#d0c5a5');}
- g.beam([-2.8,top+5.1,15.4],[2.8,top+5.1,15.4],.09,'#bfc2b4',8);g.box(0,top+5.35,15.4,3.2,.20,.35,'#d9dbce');g.cyl(0,top+6.4,15.4,.055,2.05,'#c9c8b6');g.box(0,top+7.4,15.4,.16,.22,.18,'#fff0c9');
+ g.beam([-2.8,top+5.1,15.4],[2.8,top+5.1,15.4],.09,'#bfc2b4',8);g.box(0,top+5.35,15.4,3.2,.20,.35,'#d9dbce');g.cyl(0,top+6.4,15.4,.055,2.05,'#c9c8b6');g.box(0,top+7.4,15.4,.16,.22,.18,'#a6abad');
  for(let x of [-5,5]){oval(g,x,top+.80,19.2,.58,.66,.58,'#e3e2d8',12,7);g.cyl(x,top+.16,19.2,.23,.30,C.steel,9);}
  rail(g,0,top+.55,21.6,14,'x');
  return g}
@@ -3765,7 +3885,7 @@ function buildingFeatures(g,b,ox,oz){
   let nx=(a[0]+z[0])/2-center[0],nz=(a[1]+z[1])/2-center[1],d=Math.hypot(nx,nz)||1;nx/=d;nz/=d;
   let start=[a[0]-ox+nx*.035,0,a[1]-oz+nz*.035],end=[z[0]-ox+nx*.035,0,z[1]-oz+nz*.035];
   for(let k=1;k<Math.min(14,Math.floor(len/5));k++){let f=k/Math.min(14,Math.floor(len/5)),p=interpolate(start,end,f),q=interpolate(start,end,Math.min(.98,f+1.35/len));
-   let yy=3.8+Math.min(3,b.h*.35);g.quad([p[0],yy,p[2]],[q[0],yy,q[2]],[q[0],yy+1.15,q[2]],[p[0],yy+1.15,p[2]],'#425d66')}
+   let yy=3.8+Math.min(3,b.h*.35);g.quad([p[0],yy,p[2]],[q[0],yy,q[2]],[q[0],yy+1.15,q[2]],[p[0],yy+1.15,p[2]],seed(p[0]+p[2])>.43?'#735321':'#425d66')}
   g.beam([start[0],top+.08,start[2]],[end[0],top+.08,end[2]],.10,'#929f98',4);
  }}
  // Vent stacks on industrial roofs only; decorative, buildings remain at mapped footprint.
@@ -3907,7 +4027,7 @@ function macaeBuilding(t,b,x,z){
    const y=2.4+(k+.32)*b.h/floors;
    for(let i=0;i<n;i++){
     const l=(i+.13)/n,r=(i+.87)/n;
-    g.quad(point(l,y),point(r,y),point(r,y+1.3),point(l,y+1.3),k%2?'#496575':'#536c77');
+    g.quad(point(l,y),point(r,y),point(r,y+1.3),point(l,y+1.3),seed(x+z+k*27+i*4)>.44?'#735321':k%2?'#496575':'#536c77');
    }
   }
  }
@@ -4123,6 +4243,8 @@ function shipMotion(s,o=oceanState(s)){
   roll+=b.amp*Math.cos(phase+.12*encounter)*Math.sin(r*7)/7*span*gain*1.4;
  }
  pitch=.115*Math.tanh(pitch/.115);roll=.235*Math.tanh(roll/.235);
+ if(s.grounded){pitch=0;roll=0;lift=0}
+ lift+=5-(s.draft||5);
  const cp=Math.cos(pitch),sp=Math.sin(pitch),cr=Math.cos(roll),sr=Math.sin(roll);
  const rot=[cr,sr*cp,-sr*sp,0,-sr,cr*cp,-cr*sp,0,0,sp,cp,0,0,0,0,1];
  const matrix=M.mul(M.pose(s.x+cx,lift,s.z+cz,s.h),M.mul(rot,M.pose(0,0,8)));
@@ -4260,6 +4382,108 @@ function squall(s,t,eye,forward,right,up,detail,weather){
  }
  return g.d.length?g:null;
 }
+// Visibility sectors in vessel coordinates. The simulation uses simplified
+// fittings and rhythms, not charted characteristics or certified ranges.
+const lightWhite='#fff3db',lightRed='#ff281a',lightGreen='#18ff7c';
+function navLamps(v,eye,own=true){
+ const a=Math.sin(v.h),c=Math.cos(v.h),dx=eye[0]-v.x,dz=eye[2]-v.z;
+ const bearing=Math.atan2(dx*c-dz*a,dx*a+dz*c)*180/Math.PI;
+ if(v.moored&&!v.grounded)return [];
+ if(v.grounded||v.anchor==='fundeado'){
+  const set=[[0,16,20.8,lightWhite],[0,5.28,-50.55,lightWhite]];
+  if(v.grounded)set.push([0,21.27,15.4,lightRed],[0,19.12,15.4,lightRed]);
+  return set;
+ }
+ if(Math.abs(bearing)>112.5)return [[0,own?4.55:5.25,own?-50.96:-30.1,lightWhite]];
+ const lamps=own?[[0,16,20.8,lightWhite],[0,21.27,15.4,lightWhite]]:
+  [[0,16.7,27.5,lightWhite],[0,20,21,lightWhite]];
+ if(bearing<=0)lamps.push([own?-8.91:-8.6,own?11.93:12.6,own?17.85:20,lightRed]);
+ if(bearing>=0)lamps.push([own?8.91:8.6,own?11.93:12.6,own?17.85:20,lightGreen]);
+ return lamps;
+}
+const cityLamps=new WeakMap();
+function shoreLights(data){
+ if(cityLamps.has(data))return cityLamps.get(data);
+ const out=[];
+ for(const b of data.buildings){
+  const [x,z]=b.p[0];
+  if(b.h>=6||seed(x*z)>.55)out.push([x,2.65+b.h,z,seed(x)>.8?'#ff6145':'#ffce84']);
+ }
+ for(const road of data.roads){
+  for(let j=1;j<road.p.length;j++){
+   const [x,z]=road.p[j-1],[X,Z]=road.p[j],d=Math.hypot(X-x,Z-z);
+   if(d<16||d>1500)continue;
+   const count=Math.ceil(d/65);
+   for(let i=0;i<count;i++)out.push([x+(X-x)*i/count,5.6,z+(Z-z)*i/count,seed(z+j)>.26?'#ffc476':'#c5eaff']);
+  }
+ }
+ cityLamps.set(data,out);return out;
+}
+function nightBeacons(s,eye,motion,time,day,add){
+ if(day>=.99)return;
+ const ship=(v,own)=>{
+  const a=Math.sin(v.h),c=Math.cos(v.h);
+  for(const [x,y,z,color] of navLamps(v,eye,own)){
+   const p=own?motion.point(x,y,z):[v.x+x*c+z*a,y,v.z-x*a+z*c];
+   add(...p,color,1.18,true);
+  }
+ };
+ ship(s,true);
+ for(const v of Offshore.nearbyTraffic(s,5500))ship(v,false);
+ for(const data of [Offshore.geo,Offshore.macae]){
+  const mac=data===Offshore.macae;
+  if(Math.abs(s.x-(mac?-77400:0))>11000)continue;
+  for(const m of data.marks){
+   const phase=seed(m.x+m.z),period=2.6+phase*1.8;
+   const flash=(time+phase*9)%period<.82;
+   const color=m.colour.includes('red')?lightRed:m.colour.includes('green')?lightGreen:m.colour.includes('yellow')?'#ffcc49':lightWhite;
+   add(m.x,m.type==='buoy_lateral'?3.48:5.1,m.z,color,flash?1.27:.23,flash);
+  }
+  const range=mac?3000:3400;
+  for(const lamp of shoreLights(data)){
+   if(Math.abs(lamp[0]-s.x)>range||Math.abs(lamp[2]-s.z)>range)continue;
+   add(...lamp,.44,false);
+  }
+ }
+ for(const u of Offshore.allUnits)if(Offshore.dist(s,u)<5000)
+  for(const sign of [-1,1])add(u.x+sign*19,24,u.z+sign*14,'#ffd997',.72,true);
+}
+// Camera-facing pin lights with a soft additive halo. Depth testing keeps them
+// behind the hull, pier, bridge mullions and other opaque objects.
+function lightSprites(s,eye,motion,time,day,forward,right,up,height,soft=false){
+ const g=new Geo();g.lights=true;
+ const sprite=(center,r,h,color,energy,reflection)=>{
+  if(soft){
+   const d=V.mul(right,r*.31),v=V.mul(up,h*.31);
+   g.quad(V.sub(V.sub(center,d),v),V.sub(V.add(center,d),v),V.add(V.add(center,d),v),V.add(V.sub(center,d),v),tint(color,energy));
+   return;
+  }
+  const rgb=col(color).map(x=>x*energy);
+  for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){
+   for(let k=0;k<3;k++)g.d.push(center[k]+right[k]*r*a+up[k]*h*b);
+   g.d.push(a,b,reflection?1:0,...rgb);
+  }
+ };
+ nightBeacons(s,eye,motion,time,day,(x,y,z,color,strength,reflect)=>{
+  const dir=[x-eye[0],y-eye[1],z-eye[2]],d=V.dot(dir,forward);
+  if(d<1||d>6500||Math.abs(V.dot(dir,right))>d*2.7||Math.abs(V.dot(dir,up))>d*.95)return;
+  const p=[x-s.x,y,z-s.z],factor=1-Math.min(1,day);
+  const size=(.21+Math.min(.42,d*.005)+d*2*viewHalfTan*(reflect?9:4.9)/height)*Math.sqrt(strength);
+  const intensity=strength*factor*Math.exp(-d*(reflect?.00021:.00039));
+  sprite(p,size,size,color,intensity,false);
+  if(reflect&&d<1500&&eye[1]>1&&d>16){
+   const t=eye[1]/(eye[1]+y),glint=seed(x+z);
+   const span=Math.min(25,d*.09);
+   for(let i=-4;i<=4;i++){
+    const q=t+i*span/(5*d),f=.6+.4*Math.sin(time*3.7+glint*48+i*41);
+    const pos=[eye[0]-s.x+dir[0]*q,.1,eye[2]-s.z+dir[2]*q];
+    const w=(.25+d*.0027)*f;
+    sprite(pos,w,.03+w*.15,color,intensity*(1-Math.abs(i)/5)*.56*f,true);
+   }
+  }
+ });
+ return g;
+}
 function lighting(s){
  let hour=((6.5+(s.seconds||0)/3600)%24+24)%24,angle=(hour-6)/12*Math.PI,alt=Math.sin(angle),day=Math.max(.0,Math.min(1,(alt+.12)*4.1)),dusk=Math.max(0,1-Math.abs(alt)*4.5)*day;
  let sun=day>.12?V.norm([-.95*Math.cos(angle),Math.max(.12,alt),.38]):V.norm([.40,.55,-.52]);
@@ -4392,16 +4616,36 @@ varying vec3 vP,vN,vC,vLocal;uniform vec3 uEye,uSun,uShip;uniform vec3 uWeather;
 float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+19.19);return fract((p.x+p.y)*p.z);}
 float grain(vec3 p){vec3 f=fract(p),i=floor(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),f.z),mix(mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.z),f.y);}
 ${seaGLSL}
-uniform vec3 uDeckUp,uDeckOrigin;uniform float uInside,uDiveTime;
+uniform vec3 uDeckUp,uDeckOrigin;uniform float uInside,uDiveTime;uniform vec2 uBedOrigin;
 void main(){
+ if(uInside>3.5){
+  float l=length(vN.xy);
+  float bloom=exp(-l*l*5.)*.37+1.85*exp(-l*l*59.);
+  if(vN.z>.5)bloom=1.45*exp(-l*l*2.7);
+  gl_FragColor=vec4(vC*bloom,1.);return;
+ }
  float level=0.;
  if(vP.y<6.&&dot(vP.xz,vP.xz)<8100.)level=waveY(vP.xz)*(1.-smoothstep(65.,90.,length(vP.xz)));
  if(uInside<.5&&vP.y<level)discard;
  float deckY=dot(vP-uDeckOrigin,uDeckUp);
 vec3 n=normalize(vN),sun=uSun,view=normalize(uEye-vP);
  float d=max(dot(n,sun),0.),dist=length(vP-uEye);vec3 p=mod(vLocal,256.);float closeup=1.-smoothstep(18.,100.,dist);
+ if(uInside>2.5){
+  vec2 pos=vP.xz+uBedOrigin;
+  vec2 q=pos*.37;
+  float broad=texture2D(uNoise,q*.045).b;
+  float ridge=sin(q.y*14.+q.x*3.7+3.*sin(q.x*.7+q.y*.45)+broad*3.);
+  float sand=grain(vec3(pos.x*12.,.7,pos.y*12.));
+  float rays=texture2D(uNoise,pos*.048+uDiveTime*.012).g;
+  vec2 local=vec2(dot(vP.xz,vec2(uShip.x,-uShip.y)),dot(vP.xz,uShip.yx));
+  float w=8.5-5.*smoothstep(16.,34.,local.y);
+  float shade=(1.-smoothstep(w-2.,w+3.,abs(local.x)))*smoothstep(-54.,-47.,local.y)*(1.-smoothstep(27.,35.,local.y));
+  vec3 base=vC*vec3(.77,.95,.94)*(.68+.24*broad+.25*sand+.11*ridge+.18*rays);
+  base*=mix(1.,.44,shade);
+  gl_FragColor=vec4(mix(vec3(.023,.178,.207),base,exp(-max(0.,dist-4.)*.047)),1.);
+  return;
+ }
  if(uInside>1.5){
-  if(deckY>.195)discard;
   vec3 N=faceforward(n,-view,n);
   vec3 L=normalize(vec3(-.35,.74,-.59));
   float facing=max(dot(N,view),0.);
@@ -4412,6 +4656,9 @@ vec3 n=normalize(vN),sun=uSun,view=normalize(uEye-vP);
   vec3 paint=vC*(diffuse+.13*caustic+.04*(grain(p*17.)-.5))+.34*spec;
   vec3 water=vec3(.027,.21,.265);
   paint=mix(water,paint,exp(-vec3(.026,.014,.012)*max(dist-6.,0.)));
+  float roof=smoothstep(-.32,.58,vP.y-level);
+  paint=mix(paint,paint*.75+vec3(.04,.24,.24)*(.45+caustic),roof);
+  paint+=vec3(.12,.32,.30)*(1.-smoothstep(.0,.13,abs(vP.y-level)));
   gl_FragColor=vec4(paint,1.);return;
  }
  float dirt=grain(p*vec3(.55,.18,.55));float detail=grain(p*9.);
@@ -4484,6 +4731,9 @@ vec3 n=normalize(vN),sun=uSun,view=normalize(uEye-vP);
   c+=vec3(.14,.26,.33)*(.34+band)*uDay;
  }
  bool emissive=(vC.g>.85&&vC.r<.48&&vC.b>.45)||(vC.r>.97&&vC.g>.85&&vC.b>.70);
+ if(distance(vC,vec3(115.,83.,33.)/255.)<.002){
+  c=mix(vec3(.28,.39,.46),vec3(1.,.76,.42),1.-uDay);
+ }
  if(emissive)c=mix(c,vC,max(.38,1.-uDay*.65));
  vec3 atmosphere=mix(vec3(.065,.11,.20),vec3(.60,.73,.80),uDay);
  float fog=1.-exp(-dist*(.000255+.0036*uWeather.y));
@@ -4541,7 +4791,12 @@ void main(){
   float caustic=texture2D(uNoise,uv*.27+uTime*.017).g;
   vec3 sea=mix(vec3(.008,.06,.106),vec3(.024,.35,.415),light);
   sea+=light*vec3(.24,.39,.38)*(.31*beam+smoothstep(.16,.83,ray.y)*caustic);
-  gl_FragColor=vec4(sea,1.);return;
+  float surface=smoothstep(.025,.22,ray.y);
+  vec2 pos=uEye.xz+uv*abs(uEye.y);
+  float crest=texture2D(uNoise,pos*.047+uTime*.015).b;
+  float ripple=sin(pos.x*1.6+crest*5.+uTime*.84+pos.y*2.5);
+  sea+=surface*vec3(.12,.27,.31)*(.28+.42*caustic+.32*crest+.14*ripple);
+  gl_FragColor=vec4(sea*(.62+.38*uDay),1.);return;
  }
  if(ray.y>=0.){gl_FragColor=vec4(atmosphere(ray,sun),1.);return;}
  float flatDist=min(15000.,max(.25,uEye.y)/max(.0005,-ray.y)),dist=flatDist;
@@ -4643,7 +4898,7 @@ drawTransient(geo,pose){
  this.draw({buf:this.stream,count:geo.d.length/9},pose);
 }
 att(p,n,stride,off){let g=this.g,l=g.getAttribLocation(p,n);if(l>=0){g.enableVertexAttribArray(l);g.vertexAttribPointer(l,3,g.FLOAT,false,stride,off)}}uni(p,k,v){let g=this.g,l=g.getUniformLocation(p,k);if(v.length===16)g.uniformMatrix4fv(l,false,v);else g.uniform3fv(l,v)}draw(o,m=M.pose()){let g=this.g;g.bindBuffer(g.ARRAY_BUFFER,o.buf);this.att(this.p,'aP',36,0);this.att(this.p,'aN',36,12);this.att(this.p,'aC',36,24);m=m.slice();m[12]-=this.ox||0;m[14]-=this.oz||0;this.uni(this.p,'uM',m);g.drawArrays(g.TRIANGLES,0,o.count)}
-frame(s,eye,look,t,anim,cam=0,nav=null){let g=this.g,c=this.c,quality=graphicsConfig(this.quality,c.clientWidth),d=Math.min(devicePixelRatio||1,quality.pixel),w=Math.floor(c.clientWidth*d),h=Math.floor(c.clientHeight*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}g.viewport(0,0,w,h);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);this.ox=s.x;this.oz=s.z;let realEye=eye;eye=[eye[0]-s.x,eye[1],eye[2]-s.z];look=[look[0]-s.x,look[1],look[2]-s.z];const ocean=oceanState(s),motion=shipMotion(s,ocean),vertical=onboardUp(cam,motion);let vp=M.mul(M.persp(w/Math.max(1,h)),M.look(eye,look,vertical));let forward=V.norm(V.sub(look,eye)),right=V.norm(V.cross(vertical,forward)),up=V.cross(forward,right);g.disable(g.DEPTH_TEST);g.depthMask(false);let lightingNow=lighting(s),weather=seaWeather(s),uniformLight=p=>{waveUniforms(this,p,ocean);this.uni(p,'uWeather',[weather.cloud,weather.rain,weather.wind]);this.uni(p,'uSun',lightingNow.sun);g.uniform1f(g.getUniformLocation(p,'uDay'),lightingNow.day);g.uniform1f(g.getUniformLocation(p,'uDusk'),lightingNow.dusk);g.uniform1f(g.getUniformLocation(p,'uQuality'),quality.detail)};let oldKey=this.shadowKey,atlas=deckShadows(this,s,lightingNow,anim?.i??-1);
+frame(s,eye,look,t,anim,cam=0,nav=null,anchorAge=Infinity){let g=this.g,c=this.c,quality=graphicsConfig(this.quality,c.clientWidth),d=Math.min(devicePixelRatio||1,quality.pixel),w=Math.floor(c.clientWidth*d),h=Math.floor(c.clientHeight*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}g.viewport(0,0,w,h);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);this.ox=s.x;this.oz=s.z;let realEye=eye;eye=[eye[0]-s.x,eye[1],eye[2]-s.z];look=[look[0]-s.x,look[1],look[2]-s.z];const ocean=oceanState(s),motion=shipMotion(s,ocean),vertical=onboardUp(cam,motion);let vp=M.mul(M.persp(w/Math.max(1,h)),M.look(eye,look,vertical));let forward=V.norm(V.sub(look,eye)),right=V.norm(V.cross(vertical,forward)),up=V.cross(forward,right);g.disable(g.DEPTH_TEST);g.depthMask(false);let lightingNow=lighting(s),weather=seaWeather(s),uniformLight=p=>{waveUniforms(this,p,ocean);this.uni(p,'uWeather',[weather.cloud,weather.rain,weather.wind]);this.uni(p,'uSun',lightingNow.sun);g.uniform1f(g.getUniformLocation(p,'uDay'),lightingNow.day);g.uniform1f(g.getUniformLocation(p,'uDusk'),lightingNow.dusk);g.uniform1f(g.getUniformLocation(p,'uQuality'),quality.detail)};let oldKey=this.shadowKey,atlas=deckShadows(this,s,lightingNow,anim?.i??-1);
 if(this.shadowKey!==oldKey){g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,this.marine.shadows);g.texSubImage2D(g.TEXTURE_2D,0,0,0,256,512,g.LUMINANCE,g.UNSIGNED_BYTE,atlas)}
 // WebGL 1 can reject the fullscreen draw if a previously enabled mesh attribute
 // points to a deleted or short buffer, even when the sky shader doesn't use it.
@@ -4676,7 +4931,14 @@ g.depthMask(true);g.enable(g.DEPTH_TEST);g.useProgram(this.p);uniformLight(this.
   g.uniform1f(g.getUniformLocation(this.p,'uDiveTime'),t%10000);
   placeGear(s,this.gear,(part,m)=>this.draw(part,M.mul(motion.matrix,m)));
   if(cam===11){
+   const patch=bottomPatch(this,s,realEye);
+   if(!patch.gpu)patch.gpu=this.mesh(patch.geo);
+   g.uniform1f(inside,3);
+   g.uniform2f?.(g.getUniformLocation(this.p,'uBedOrigin'),s.x%512,s.z%512);
+   this.draw(patch.gpu,M.pose(patch.x,-Offshore.tideAt(s),patch.z));
+   g.uniform1f(inside,2);
    this.draw(this.ship,motion.matrix);
+   this.drawTransient(anchorAssembly(s,anchorAge,motion,true),M.pose(s.x,0,s.z));
    this.drawTransient(propBubbles(s,t),motion.matrix);
    g.uniform1f(inside,0);return;
   }
@@ -4694,6 +4956,13 @@ g.depthMask(true);g.enable(g.DEPTH_TEST);g.useProgram(this.p);uniformLight(this.
 if(anim?.unit==='interno'&&anim.k!=='crew')this.drawTransient(deckCraneAssembly(anim,t),armPose);
 else this.draw(this.deckArm,armPose);
 if(anim&&anim.unit!=='interno'){let lift=lifting(s,anim,t,local,this.pos);if(anim.item)this.drawTransient(voyageCargo(anim.item),M.pose(...lift.pos,lift.heading));else this.draw(this.cargo[anim.i],M.pose(...lift.pos,lift.heading));this.drawTransient(shiftGeo(lift.geo,s.x,s.z),M.pose(s.x,0,s.z))}let ropes=mooringGeo(s,t,local);if(ropes){this.drawTransient(shiftGeo(ropes,s.x,s.z),M.pose(s.x,0,s.z))}if(s.hose){let [from,end]=hosePoints(s,local),geo=new Geo(),prev=from;for(let i=1;i<=10;i++){let p=i/10,pt=from.map((v,j)=>v+(end[j]-v)*p);pt[1]-=Math.sin(p*Math.PI)*2;geo.beam(prev,pt,.18,C.black,5);prev=pt}this.drawTransient(shiftGeo(geo,s.x,s.z),M.pose(s.x,0,s.z))}
+ if(cam===0||cam===3||s.anchor==='fundeado')this.drawTransient(anchorAssembly(s,anchorAge,motion,false),M.pose(s.x,0,s.z));
+ if(lightingNow.day<.99){
+  const lamps=lightSprites(s,realEye,motion,t,lightingNow.day,forward,right,up,c.clientHeight);
+  g.uniform1f(inside,4);g.depthMask(false);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE);
+  this.drawTransient(lamps,M.pose(s.x,0,s.z));
+  g.disable(g.BLEND);g.depthMask(true);g.uniform1f(inside,0);
+ }
  const spray=cam===10&&realEye[1]<4?null:waveSpray(s,ocean,cam,quality.detail);
  if(spray){
   g.enable(g.BLEND);g.blendColor(0,0,0,.57);g.blendFunc(g.CONSTANT_ALPHA,g.ONE_MINUS_CONSTANT_ALPHA);
@@ -4875,7 +5144,7 @@ function rasterFaces(renderer,ctx,W,H,faces){
 }
 class SoftRender{
 constructor(c){this.c=c;this.ctx=c.getContext('2d');if(!this.ctx)throw Error('Canvas indisponível');this.objects=worldObjects();this.fleet=Object.fromEntries(["support","merchant","tug"].map(k=>[k,fleetShip(k)]));this.farFleet=fleetFar();this.cranes=Object.fromEntries(Object.keys(craneBases).map(id=>[id,idleCrane(id)]));this.ship=ship();this.gate=transferGate();this.deckArm=deckCraneAssembly();this.bridge=this.ship;this.glazing=bridgeGlazing();this.crew=crewMeshes();this.cargo=offshoreCargo();this.pos=cargoPositions;this.marker=new Geo().ring(0,.25,0,11,.32,'#51ffac');this.hook=new Geo().cyl(0,0,0,.25,.6,C.dark);this.last=0;this.wave=[];for(let i=0;i<520;i++)this.wave.push([Math.sin(i*12.31)*.5+.5,Math.cos(i*3.71)*.5+.5,3+(i%9)]);}
-frame(s,eye,look,time,anim,cam=0,nav=null){if(time-this.last<1/graphicsConfig(this.quality,this.c.clientWidth).fps)return;this.last=time;let c=this.c,g=this.ctx,W=Math.round(c.clientWidth),H=Math.round(c.clientHeight);if(!W||!H)return;if(c.width!==W||c.height!==H){c.width=W;c.height=H}const motion=shipMotion(s),vertical=onboardUp(cam,motion);let forward=V.norm(V.sub(look,eye)),right=V.norm(V.cross(vertical,forward)),up=V.cross(forward,right),f=H/(2*viewHalfTan),horizon=H*.5+f*forward[1]/Math.max(.1,Math.sqrt(1-forward[1]*forward[1]));let sky=g.createLinearGradient(0,0,0,Math.max(1,H*.75));sky.addColorStop(0,'#4a8dc0');sky.addColorStop(.8,'#bfd8df');sky.addColorStop(1,'#d6e3e3');g.fillStyle=sky;g.fillRect(0,0,W,H);let hy=Math.max(0,Math.min(H,horizon)),sea=g.createLinearGradient(0,hy,0,Math.max(hy+1,H));sea.addColorStop(0,'#7b9fae');sea.addColorStop(.3,'#275d71');sea.addColorStop(1,'#10394d');g.fillStyle=sea;g.fillRect(0,hy,W,H-hy);if(cam!==11)softOcean(this,g,W,H,eye,forward,right,up,time,s);
+frame(s,eye,look,time,anim,cam=0,nav=null,anchorAge=Infinity){if(time-this.last<1/graphicsConfig(this.quality,this.c.clientWidth).fps)return;this.last=time;let c=this.c,g=this.ctx,W=Math.round(c.clientWidth),H=Math.round(c.clientHeight);if(!W||!H)return;if(c.width!==W||c.height!==H){c.width=W;c.height=H}const motion=shipMotion(s),vertical=onboardUp(cam,motion);let forward=V.norm(V.sub(look,eye)),right=V.norm(V.cross(vertical,forward)),up=V.cross(forward,right),f=H/(2*viewHalfTan),horizon=H*.5+f*forward[1]/Math.max(.1,Math.sqrt(1-forward[1]*forward[1]));let sky=g.createLinearGradient(0,0,0,Math.max(1,H*.75));sky.addColorStop(0,'#4a8dc0');sky.addColorStop(.8,'#bfd8df');sky.addColorStop(1,'#d6e3e3');g.fillStyle=sky;g.fillRect(0,0,W,H);let hy=Math.max(0,Math.min(H,horizon)),sea=g.createLinearGradient(0,hy,0,Math.max(hy+1,H));sea.addColorStop(0,'#7b9fae');sea.addColorStop(.3,'#275d71');sea.addColorStop(1,'#10394d');g.fillStyle=sea;g.fillRect(0,hy,W,H-hy);if(cam!==11)softOcean(this,g,W,H,eye,forward,right,up,time,s);
  else{
   const blue=g.createLinearGradient(0,0,0,H);
   blue.addColorStop(0,'#328997');blue.addColorStop(.52,'#0e495f');blue.addColorStop(1,'#031a2c');
@@ -4887,7 +5156,7 @@ g.lineWidth=.45;for(let i=0;i<(cam===11||Offshore.localMap(s.x,s.z)?0:this.wave.
 let faces=[],illum=lighting(s),weather=seaWeather(s);
 this.deckMask=deckShadows(this,s,illum,anim?.i??-1);
 this.surfaceView={eye,forward,right,up,f,co:Math.cos(s.h),si:Math.sin(s.h),x:s.x,z:s.z,day:illum.day,rain:weather.rain,cloud:weather.cloud};
-let deckBase=(cam===1||cam===6)?this.bridge:this.ship;function mesh(geo,x=0,y=0,z=0,ang=0,mat=null){let co=Math.cos(ang),si=Math.sin(ang),d=geo.d;for(let i=0;i<d.length;i+=27){if(cam===11&&geo===deckBase&&Math.max(d[i+1],d[i+10],d[i+19])>.205)continue;if(!mat&&d[i+1]+y<0&&d[i+10]+y<0&&d[i+19]+y<0)continue;let p=[],distance=0,cx=0,cy=0,cz=0;for(let j=0;j<3;j++){let k=i+j*9,xx=d[k]*co+d[k+2]*si+x,zz=-d[k]*si+d[k+2]*co+z,yy=d[k+1]+y;
+let deckBase=(cam===1||cam===6)?this.bridge:this.ship;function mesh(geo,x=0,y=0,z=0,ang=0,mat=null){let co=Math.cos(ang),si=Math.sin(ang),d=geo.d;for(let i=0;i<d.length;i+=27){if(cam!==11&&!mat&&d[i+1]+y<0&&d[i+10]+y<0&&d[i+19]+y<0)continue;let p=[],distance=0,cx=0,cy=0,cz=0;for(let j=0;j<3;j++){let k=i+j*9,xx=d[k]*co+d[k+2]*si+x,zz=-d[k]*si+d[k+2]*co+z,yy=d[k+1]+y;
  if(mat){
   const a=d[k],b=d[k+1],c=d[k+2];
   xx=mat[0]*a+mat[4]*b+mat[8]*c+mat[12];
@@ -4903,7 +5172,9 @@ let nx=d[i+3]*co+d[i+5]*si,nz=-d[i+3]*si+d[i+5]*co,ny=d[i+4];
  let light=.54+.14*Math.max(0,ny)+Math.max(0,nx*illum.sun[0]+ny*illum.sun[1]+nz*illum.sun[2])*.58*(1-weather.cloud*.86);
 if(geo===deckBase&&cy<3.2)light*=.69+.31*Math.min(1,Math.max(0,cy/2.4));
 const inPlant=geo===machineryModel||geo===doorLeaf;if(inPlant)light=.72+.14*Math.abs(nx)+.16*Math.max(0,ny);
-let clip=[];for(let j=0;j<p.length;j++){let a=p[j],b=p[(j+1)%p.length],A=a[2]>=.4,B=b[2]>=.4;if(A)clip.push(a);if(A!==B){let t=(.4-a[2])/(b[2]-a[2]);clip.push(a.map((v,k)=>v+(b[k]-v)*t))}}if(clip.length<3)continue;let points=clip.map(screen);if(points.every(q=>q[0]<-10)||points.every(q=>q[0]>W+10)||points.every(q=>q[1]<-10)||points.every(q=>q[1]>H+10))continue;let ar=0;for(let j=0;j<points.length;j++){let a=points[j],b=points[(j+1)%points.length];ar+=a[0]*b[1]-b[0]*a[1]}if(Math.abs(ar)<.12)continue;let fog=1-Math.exp(-Math.max(0,distance)*(.00028+.0036*weather.rain)),emissive=(d[i+7]>.85&&d[i+6]<.48&&d[i+8]>.45)||(d[i+6]>.97&&d[i+7]>.85&&d[i+8]>.70),flood=illum.day<.98?deckIllumination(s,cx,cy,cz,illum.day):0,color=[0,1,2].map(k=>Math.round(Math.min(1,(emissive?Math.max(.72,light)*d[i+6+k]:d[i+6+k]*(light*(inPlant?1:illum.ambient[k])+flood*[1.03,.92,.74][k]))*(1-fog)+[.57,.68,.74][k]*illum.ambient[k]*fog)*255));if(cam===11){
+let clip=[];for(let j=0;j<p.length;j++){let a=p[j],b=p[(j+1)%p.length],A=a[2]>=.4,B=b[2]>=.4;if(A)clip.push(a);if(A!==B){let t=(.4-a[2])/(b[2]-a[2]);clip.push(a.map((v,k)=>v+(b[k]-v)*t))}}if(clip.length<3)continue;let points=clip.map(screen);if(points.every(q=>q[0]<-10)||points.every(q=>q[0]>W+10)||points.every(q=>q[1]<-10)||points.every(q=>q[1]>H+10))continue;let ar=0;for(let j=0;j<points.length;j++){let a=points[j],b=points[(j+1)%points.length];ar+=a[0]*b[1]-b[0]*a[1]}if(Math.abs(ar)<.12)continue;let fog=1-Math.exp(-Math.max(0,distance)*(.00028+.0036*weather.rain)),emissive=(d[i+7]>.85&&d[i+6]<.48&&d[i+8]>.45)||(d[i+6]>.97&&d[i+7]>.85&&d[i+8]>.70),flood=illum.day<.98?deckIllumination(s,cx,cy,cz,illum.day):0,color=[0,1,2].map(k=>Math.round(Math.min(1,(emissive?Math.max(.72,light)*d[i+6+k]:d[i+6+k]*(light*(inPlant?1:illum.ambient[k])+flood*[1.03,.92,.74][k]))*(1-fog)+[.57,.68,.74][k]*illum.ambient[k]*fog)*255));if(geo.lights)color=[0,1,2].map(k=>Math.round(255*d[i+6+k]));
+if(Math.abs(d[i+6]-115/255)+Math.abs(d[i+7]-83/255)+Math.abs(d[i+8]-33/255)<.002)color=illum.day<.5?[255,190,108]:[73,102,116];
+if(cam===11){
  const n=V.norm([eye[0]-cx,eye[1]-cy,eye[2]-cz]),facing=Math.abs(n[0]*nx+n[1]*ny+n[2]*nz);
  const illumination=.42+.35*facing+.42*Math.abs(nx*.35-ny*.74+nz*.59);
  color=[0,1,2].map(k=>{
@@ -4917,6 +5188,9 @@ const local=motion.point;
   if(!this.gear)this.gear=gearMeshes(b=>{b.gear=true;return b});
   placeGear(s,this.gear,aboard);
   if(cam===11){
+   const patch=bottomPatch(this,s,eye);
+   mesh(patch.geo,patch.x,-Offshore.tideAt(s),patch.z);
+   mesh(anchorAssembly(s,anchorAge,motion,true),s.x,0,s.z);
    aboard(this.ship);aboard(propBubbles(s,time));
    if(!rasterFaces(this,g,W,H,faces)){
     faces.sort((a,b)=>b.distance-a.distance);
@@ -4928,6 +5202,8 @@ const local=motion.point;
  const near=(x,z,r=12000)=>Math.hypot(x-s.x,z-s.z)<r;for(let o of this.objects)if(near(o.x,o.z,o.range===2800?1600:o.range||12000))mesh(o.low&&eye[1]>110?o.low:o.geo,o.x,0,o.z);for(let [id,b] of Object.entries(craneBases))if(near(b[0],b[2])&&(!anim||id!==craneKey(anim)))mesh(this.cranes[id],b[0],0,b[2]);for(let t of Offshore.nearbyTraffic(s,12000))mesh(near(t.x,t.z,550)?(this.fleet[t.kind]||this.fleet.support):this.farFleet,t.x,0,t.z,t.h);let t=Offshore.target(s);let mark=Offshore.workMarker(s);if(cam!==10&&mark&&Offshore.dist(s,mark)<2600)mesh(this.marker,mark.x,0,mark.z);let wake=cam===10&&eye[1]<4?null:wakeGeo(s,time);if(wake)mesh(wake,s.x,.12,s.z);aboard((cam===1||cam===6)?this.bridge:this.ship);if(cam===10&&eye[1]<7){aboard(machinery());for(const z of doorFrames)aboard(pressureDoor(),leafPose(s,z))}if(exteriorGlazing(s,eye,cam))aboard(this.glazing);let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){this.lashGeo=s.stowage?stowageGeo(s,anim):cargoLashings(s,anim?.i);this.lashKey=lashKey}aboard(this.lashGeo);if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])aboard(bridgeInstruments(s,time,cam===6));if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(time,s))aboard(this.crew[walkFrame(ph)],M.pose(x,3.32,z,a));mesh(wildlifeGeo(s,time),s.x,0,s.z);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){if(anim?.i===i)continue;let [x,z]=this.pos[i];if(s.cargo[i]===1)aboard(this.cargo[i],M.pose(x,3.28,z));else{let p=shoreCargo(i,s.cargo[i]===0?"port":Offshore.cargo[i][1],s);if(near(p[0],p[2]))mesh(this.cargo[i],...p)}}if(s.voyage?.index<3)aboard(launchScene(s,anim,time));if(!gateOpen(anim))aboard(this.gate);aboard(anim?.unit==='interno'&&anim.k!=='crew'?deckCraneAssembly(anim,time):this.deckArm);
 if(anim&&anim.unit!=='interno'){let lift=lifting(s,anim,time,local,this.pos);mesh(anim.item?voyageCargo(anim.item):this.cargo[anim.i],...lift.pos,lift.heading);mesh(lift.geo,0,0,0)}let drops=cam===10&&eye[1]<4?null:squall(s,time,[eye[0]-s.x,eye[1],eye[2]-s.z],forward,right,up,graphicsConfig(this.quality,W).detail,weather);
 const spray=cam===10&&eye[1]<4?null:waveSpray(s,oceanState(s,weather),cam,graphicsConfig(this.quality,W).detail);
+if(cam===0||cam===3||s.anchor==='fundeado')mesh(anchorAssembly(s,anchorAge,motion,false),s.x,0,s.z);
+if(illum.day<.99)mesh(lightSprites(s,eye,motion,time,illum.day,forward,right,up,H,true),s.x,0,s.z);
 if(spray)aboard(spray);
 if(drops)mesh(drops,s.x,0,s.z);
 if(!rasterFaces(this,g,W,H,faces)){faces.sort((a,b)=>b.distance-a.distance);for(let a of faces){g.fillStyle=a.fill;g.strokeStyle=a.fill;g.beginPath();g.moveTo(...a.points[0]);for(let j=1;j<a.points.length;j++)g.lineTo(...a.points[j]);g.closePath();g.fill()}}
@@ -5373,12 +5649,90 @@ function walkHud(){let activeWalk=cam===10;document.body.classList.toggle('walki
  $('walkDoor').hidden=door===null;
  if(door!==null)txt('walkDoor',(s.shutDoors?.[door]?'Abrir':'Fechar')+' estanque');
  txt('walkLevel',walkNames[walker.level]);txt('walkPlace',walker.place||'A bordo');}}
+// Only a successful drop opens the cutaway. The operation is already saved,
+// so leaving the camera, pausing or reloading can never repeat a mission step.
+let dropShot=null;
+function dropAge(){
+ return dropShot?.ship===s&&s.anchor==='fundeado'?dropShot.age:Infinity;
+}
+function watchDrop(){
+ const before=dropAge()<Infinity?dropShot.before:{cam,wing,walker,walkReturn,bridgeLook,bridgePitch,sideYaw,sidePitch,sternFocus,sternYaw,sternDepth,sternScale};
+ switchCamera(11);focusGear(3);
+ dropShot={ship:s,age:0,before};
+ update();
+}
+function finishShot(){
+ const shot=dropShot;dropShot=null;
+ if(shot&&shot.ship===s&&cam===11&&sternFocus===3){
+  const b=shot.before;
+  // Restore the watch position, including an inspection in progress.
+  ({cam,wing,walker,walkReturn,bridgeLook,bridgePitch,sideYaw,sidePitch,sternYaw,sternDepth,sternScale}=b);
+  if(cam===11){focusGear(b.sternFocus);({sternYaw,sternDepth,sternScale}=b)}
+  walkHud();update();
+ }
+}
+function advanceShot(dt){
+ if(!dropShot)return;
+ if(dropAge()===Infinity){dropShot=null;return}
+ const last=dropShot.age;
+ dropShot.age+=dt;
+ if(last<2.35&&dropShot.age>=2.35)playCue('line');
+ if(last<5.9&&dropShot.age>=5.9)playCue('land');
+ if(dropShot.age>=anchorSpan)finishShot();
+}
+function bottomView(local,aspect){
+ const k=S.keel(s),x=k?.side||0,z=k?.end||0;
+ const side=x<0?-1:1;
+ const distance=Math.max(15,10.5/aspect)*sternScale;
+ const above=s.draft-5;
+ const angle=S.clamp(sternYaw,-.86,.86);
+ return {eye:local(side*(9+distance*Math.cos(angle)),-1.25-sternDepth*2.6+above,z+Math.sin(angle)*distance),
+  look:local(x,-3.55+above,z)};
+}
+function anchorView(local,aspect){
+ const age=dropAge(),distance=Math.max(5.1,3.95/aspect)*sternScale;
+ if(age<2.35)return {eye:local(5.7+distance,2.18,29+distance*.46),look:local(5.5,1.25,29)};
+ const {crown}=anchorPose(s,age,shipMotion(s));
+ const level=Math.min(-1,crown[1]+.62);
+ return {eye:local(6.7+distance*Math.cos(sternYaw),level+1.15-sternDepth*1.3,30+distance*Math.sin(sternYaw)),
+  look:local(6.53,level,30.2)};
+}
+function divePractice(kind){
+ if(anim||s.mooringOp){toast('Aguarde o fim da operação.');return}
+ if(kind==='bank'){
+  shoalPractice();s.sky='calmo';S.setThrottle(s,65);
+  for(let j=0;j<420&&!s.grounded;j++)S.step(s,.2);
+  switchCamera(11);focusGear(2);update();
+  toast('Banco de areia · toque em Recuperar para sair.');
+ }else{
+  togglePractice('route');practiceMode='anchor';
+  const p=S.anchorage.interno;
+  Object.assign(s,{x:p.x,z:p.z,h:0,stage:13,seconds:4*3600,sky:'calmo',anchor:'pronto'});
+  cam=0;orbit=.85;zoom=95;pitch=.25;
+  $('map').hidden=true;active('mapToggle',false);
+  const result=S.setAnchor(s,'fundeado');
+  if(result.ok){watchDrop();playCue('drop');toast('F11 · largando o ferro de boreste.')}
+  else{update();toast(result.msg)}
+ }
+}
+function afterDark(city){
+ if(anim||s.mooringOp)return;
+ if(city==='macae')macaePractice();else togglePractice('port');
+ s.seconds=15*3600;s.sky='calmo';
+ cam=0;orbit=city==='macae'?1.08:1.82;pitch=.127;zoom=87;
+ if(city==='macae'){s.x=-77311;s.z=-57467;s.h=1.02}else s.h=2.37;
+ $('map').hidden=true;active('mapToggle',false);update();
+ toast('Noite · '+(city==='macae'?'Imbetiba, Macaé':'Porto do Açu'));
+}
 let sternFocus=0,sternYaw=.34,sternDepth=.19,sternScale=1;
 function focusGear(side){
- sternFocus=side;sternYaw=side?side*.66:.34;sternDepth=.19;sternScale=1;
+ sternFocus=side;sternYaw=side===2?.34:side===3?.57:side?side*.66:.32;sternDepth=side===0?.055:.19;sternScale=1;
  for(const [i,key] of ['sternBB','sternPair','sternBE'].entries())active(key,i-1===side);
+ active('sternBed',side===2);active('sternChain',side===3);
 }
 function sternView(local,aspect){
+ if(sternFocus===2)return bottomView(local,aspect);
+ if(sternFocus===3)return anchorView(local,aspect);
  const gear=S.sternGear,tx=sternFocus*gear.x,ty=gear.y+.32,tz=gear.z-.51;
  const distance=sternScale*(sternFocus?Math.max(6.2,4.85/aspect):Math.max(10.3,11.75/aspect));
  const d=distance*Math.cos(sternDepth);
@@ -5386,14 +5740,19 @@ function sternView(local,aspect){
 }
 function inspectStern(side=0){
  if(anim||s.mooringOp){toast('Aguarde o fim da operação.');return}
- inspectPSV('calmo');S.setThrottle(s,25);s.u=s.groundVZ=2;
+ inspectPSV('calmo');
+ s.x=S.anchorage.interno.x;s.z=S.anchorage.interno.z;
+ S.setThrottle(s,25);s.u=s.groundVZ=2;
  switchCamera(11);focusGear(side);
  toast('Arraste para girar · toque em Controles para manobrar.');
 }
 $('sternBB').onclick=()=>focusGear(-1);
 $('sternPair').onclick=()=>focusGear(0);
 $('sternBE').onclick=()=>focusGear(1);
-$('sternExit').onclick=()=>{if(clearView)$('viewToggle').onclick();switchCamera(0)};
+$('sternBed').onclick=()=>{focusGear(2);update()};
+$('sternChain').onclick=()=>{focusGear(3);update()};
+$('sternSonar').onclick=()=>sounder();
+$('sternExit').onclick=()=>{if(dropShot&&sternFocus===3){finishShot();return}if(clearView)$('viewToggle').onclick();switchCamera(0)};
 function instrumentPanels(){
  const dive=cam===11,trial=s.dpExercise&&cam===0;
  document.body.classList.toggle('stern-view',dive);
@@ -5402,7 +5761,16 @@ function instrumentPanels(){
  if(dive){
   txt('sternBB','BB '+Math.round(s.shafts?.[0].rpm||0));
   txt('sternBE','BE '+Math.round(s.shafts?.[1].rpm||0));
-  txt('sternRead','RPM · '+(s.dp?'DP / AZ':s.azMode?'AZ':'Passo variável · Leme '+Math.round(s.rudder)+'°'));
+  const k=S.keel(s),age=dropAge();
+  $('sternPanel').classList.toggle('dropping',age<Infinity&&sternFocus===3);
+  $('sternChain').hidden=s.anchor!=='fundeado';
+  txt('sternExit',age<Infinity&&sternFocus===3?'Pular':'Sair');
+  txt('sternSonar',s.grounded?'Recuperar':'Sonda');
+  txt('sternInfo',s.grounded?'ENCALHE · '+(k?.part||'quilha')+' · '+metres(k?.water||0,2):k?'Água '+metres(k.water)+' · Folga '+metres(k.ukc,2):'Fundo ilustrativo · sem sondagem');
+  $('sternInfo').style.color=s.grounded?'#ffc185':'#93e7d3';
+  if(sternFocus===3)txt('sternRead',age<2.35?'Largando o ferro · BE':age<5.9?'Pagando amarra':age<7.6?'Ferro no fundo':'Fundeado · boreste');
+  else if(sternFocus===2)txt('sternRead','Quilha · Calado '+metres(s.draft,2)+' · Maré '+metres(S.tideAt(s)));
+  else txt('sternRead','RPM · '+(s.dp?'DP / AZ':s.azMode?'AZ':'Passo variável · Leme '+Math.round(s.rudder)+'°'));
  }
  const peak=s.dpDrive?.load||0;
  const color=s.dp?(s.dpDrive?.limit?'#ff977e':peak>=85?'#ffda82':'#84e6cd'):'';
@@ -5443,7 +5811,7 @@ function dpTestMenu(){
 }
 $('testEdit').onclick=dpTestMenu;
 $('testExit').onclick=()=>togglePractice();
-function switchCamera(i){let prev=cam;if(i===11){focusGear(0);$('map').hidden=true;active('mapToggle',false);}if(i===10&&prev!==10){walkReturn=prev;walker=newWalker(prev===1||prev===6?3:prev>=7&&prev<=9||prev===5?1:0);if((prev===1||prev===6)&&wing){walker.x=wing*8.36;walker.z=15.2+bridgeOffset;walker.yaw=wing*Math.PI/2;}else if(prev===7||prev===8){walker.x=prev===7?-8.38:8.38;walker.z=19.3;walker.yaw=Math.PI;}else if(prev===9){walker.x=-8.38;walker.z=12.0;walker.yaw=Math.PI;}else if(prev===5){walker.x=0;walker.z=23.1;walker.yaw=0;}else if(walker.level===0){walker.x=0;walker.z=-4.5;walker.yaw=Math.PI;}held={};walkHeld={};releaseJoy();azOpen=false;thrOpen=false;$('map').hidden=true;active('mapToggle',false);}
+function switchCamera(i){let prev=cam;if(i===11){focusGear(s.grounded?2:0);$('map').hidden=true;active('mapToggle',false);}if(i===10&&prev!==10){walkReturn=prev;walker=newWalker(prev===1||prev===6?3:prev>=7&&prev<=9||prev===5?1:0);if((prev===1||prev===6)&&wing){walker.x=wing*8.36;walker.z=15.2+bridgeOffset;walker.yaw=wing*Math.PI/2;}else if(prev===7||prev===8){walker.x=prev===7?-8.38:8.38;walker.z=19.3;walker.yaw=Math.PI;}else if(prev===9){walker.x=-8.38;walker.z=12.0;walker.yaw=Math.PI;}else if(prev===5){walker.x=0;walker.z=23.1;walker.yaw=0;}else if(walker.level===0){walker.x=0;walker.z=-4.5;walker.yaw=Math.PI;}held={};walkHeld={};releaseJoy();azOpen=false;thrOpen=false;$('map').hidden=true;active('mapToggle',false);}
  cam=i;wing=0;if(i===1||i===6){bridgeLook=0;bridgePitch=i===6?-.42:-.24}if(i>=7&&i<=9){sideYaw=i===9?.67:Math.PI;sidePitch=i===9?-.08:-.12}walkHud();update()}
 function beginWalk(level=0){switchCamera(10);walker=newWalker(level);if(level===0){walker.z=-4.5;walker.yaw=Math.PI;}walkHud();}
 function walkAdvance(dir,dt){let f=(dir.up?1:0)-(dir.down?1:0),side=(dir.right?1:0)-(dir.left?1:0);walkStep(walker,f,side,dt,s);}
@@ -5543,7 +5911,7 @@ function mixAudio(eye,look){
  if(t-lastMix<.085)return;
  lastMix=t;
  try{
-  const ear=ShipSound.listener(s,cam,eye,look,walker,wing),weather=seaWeather(s);
+  const ear=ShipSound.listener(s,cam===11&&sternFocus===3&&dropAge()<2.35?0:cam,eye,look,walker,wing),weather=seaWeather(s);
   const progress=anim?anim.elapsed/LIFT_DURATION:0;
   const extra={lift:anim,progress,feet:cam===10?{x:walker.x,y:walker.y,z:walker.z}:null,
    tender:anim?.unit==='interno'?tenderMotion(anim.k,progress,t):null,
@@ -5743,8 +6111,9 @@ function manifest(){if(s.voyage){voyageManifest();return}if(s.serviceOrder){serv
 function engine(){popup('Disponibilidade de máquinas','<p>Uma falha simulada reduz a propulsão, desativa DP e interrompe a transferência.</p>'+s.engines.map((a,i)=>'<div class="item"><div>Propulsor '+(i?'boreste':'bombordo')+'<small>'+(a?'Disponível':'Avaria simulada')+'</small></div><button data-engine="'+i+'">'+(a?'Simular falha':'Restabelecer')+'</button></div>').join('')+s.thrusterAvailable.map((a,i)=>'<div class="item"><div>'+(i?'Stern Thruster · popa':'Bow Thruster · proa')+'<small>'+(a?'Disponível':'Avaria simulada')+'</small></div><button data-thr-failure="'+i+'">'+(a?'Simular falha':'Restabelecer')+'</button></div>').join('')+'<p class="warning" style="margin-top:12px">Modelo de jogo, não lógica de instalação real.</p>','engine');document.querySelectorAll('[data-engine]').forEach(b=>b.onclick=()=>{S.failure(s,+b.dataset.engine);save();engine();update()});document.querySelectorAll('[data-thr-failure]').forEach(b=>b.onclick=()=>{S.thrusterFailure(s,+b.dataset.thrFailure);save();engine();update()})}
 function anchor(){
  const here=Object.values(S.anchorage).find(a=>S.inZone(s,a.id));
- popup('Ferro e fundeio','<p>'+s.anchor.toUpperCase()+' · '+(here?here.name:S.localMap(s.x,s.z)?'Fora de área marcada':'Águas abertas')+'</p><div class="list"><button data-anchor="pronto">Deixar ferro pronto a largar</button><button data-anchor="fundeado">Largar ferro</button><button data-anchor="peado">Recolher e pear o ferro</button></div><p id="anchorWhy">No cenário local, use as áreas verdes da carta. Velocidade máxima de jogo de 0,5 m/s.</p>','anchor');
- document.querySelectorAll('[data-anchor]').forEach(b=>b.onclick=()=>{const a=S.setAnchor(s,b.dataset.anchor);if(!a.ok){txt('anchorWhy',a.msg);return}close();toast(a.msg);save();update()})
+ popup('Ferro e fundeio','<p>'+s.anchor.toUpperCase()+' · '+(here?here.name:S.localMap(s.x,s.z)?'Fora de área marcada':'Águas abertas')+'</p><div class="list">'+(s.anchor==='fundeado'?'<button class="primary" id="replayDrop">Rever cena do fundeio</button>':'')+'<button data-anchor="pronto">Deixar ferro pronto a largar</button><button data-anchor="fundeado">Largar ferro</button><button data-anchor="peado">Recolher e pear o ferro</button></div><p id="anchorWhy">No cenário local, use as áreas verdes da carta. Velocidade máxima de jogo de 0,5 m/s.</p>','anchor');
+ if($('replayDrop'))$('replayDrop').onclick=()=>{close();watchDrop();playCue('drop')};
+ document.querySelectorAll('[data-anchor]').forEach(b=>b.onclick=()=>{const was=s.anchor;const a=S.setAnchor(s,b.dataset.anchor);if(!a.ok){txt('anchorWhy',a.msg);return}close();toast(a.msg);save();if(s.anchor==='fundeado'&&was!==s.anchor)watchDrop();update()})
 }
 function career(){let role=S.roles[s.role],task=s.task,level=s.xp>=600?'Veterano':s.xp>=300?'Avançado':s.xp>=100?'Operacional':'Em formação';popup('Carreira marítima virtual','<div class="item"><div>'+role[0]+'<small>'+level+' · '+s.tasks+' ordens · '+(s.sea/86400).toFixed(2)+' dias simulados</small></div><strong>'+s.xp+' XP</strong></div><p style="margin-top:12px">Experiência virtual, sem valor de certificação ou tempo de embarque real.</p>'+(task?'<h3>'+task.name+'</h3><p>'+ (task.ready?'Serviço concluído, registre os pontos.':'Serviço em andamento. O relógio simulado avança a tarefa.')+'</p><div class="bar" id="taskprogress"><i style="width:'+task.progress*100+'%"></i></div><button id="taskFinish" class="primary" '+(task.ready?'':'disabled')+'>Registrar serviço +25 XP</button>':'<div class="list">'+role.slice(2).map((t,i)=>'<button data-task="'+i+'">'+t+'<small>90 segundos simulados · +25 XP</small></button>').join('')+'</div>'),'career');document.querySelectorAll('[data-task]').forEach(b=>b.onclick=()=>{S.task(s,+b.dataset.task);save();career();toast('Ordem iniciada. Acelere o tempo se desejar.')});if($('taskFinish'))$('taskFinish').onclick=()=>{if(S.finishTask(s)){save();career();update();toast('Serviço registrado · +25 XP')}}}
 function streamInfo(){
@@ -5784,7 +6153,7 @@ function seaSettings(){
  return '<div class="item"><label for="windFrom">Vento e ondas de</label><select id="windFrom">'+options(bearings,w.from,degrees)+'</select></div>'+
   '<div class="item"><label for="windKnots">Fixar vento</label><select id="windKnots"><option value="" '+(s.sky!=='manual'?'selected':'')+'>Conforme o tempo</option>'+
   options(Array.from({length:11},(_,i)=>5*i),s.sky==='manual'?w.knots:-1,n=>n+' nós')+'</select></div>'+
-  '<p id="skyInfo">'+seaInfo()+'</p><button id="dpWeather">Treino de DP · vento e corrente</button><button id="seaTrial">Treino · mar de proa a 30 nós</button>'+
+  '<p id="skyInfo">'+seaInfo()+'</p><button id="dpWeather">Treino de DP · vento e corrente</button><button id="nightMacae">Macaé à noite</button><button id="nightAcu">Açu à noite</button><button id="anchorDemo">Cena de fundeio · F11</button><button id="groundDemo">Inspecionar encalhe</button><button id="seaTrial">Treino · mar de proa a 30 nós</button>'+
   '<h3>Treino de leme · Açu</h3><p>Entre no canal a 6 nós sobre o fundo, sem vento. Compare a mesma ordem de leme com a corrente a favor e contra. Maré simulada.</p>'+
   '<div class="list"><button id="floodTrial">Enchente · a favor</button><button id="ebbTrial">Vazante · contra</button></div>';
 }
@@ -5804,6 +6173,10 @@ function bindSeaSettings(){
  $('floodTrial').onclick=()=>{close();tideTrial(false)};
  $('ebbTrial').onclick=()=>{close();tideTrial(true)};
  $('dpWeather').onclick=dpTestMenu;
+ $('nightMacae').onclick=()=>{close();afterDark('macae')};
+ $('nightAcu').onclick=()=>{close();afterDark('acu')};
+ $('anchorDemo').onclick=()=>{close();divePractice('anchor')};
+ $('groundDemo').onclick=()=>{close();divePractice('bank')};
  $('seaTrial').onclick=()=>{close();seaTrial(30,0)};
 }
 function seaTrial(knots,from){
@@ -5814,7 +6187,7 @@ function seaTrial(knots,from){
  if(clearView)$('viewToggle').onclick();
  update();toast('Treino · '+knots+' nós de '+degrees(from)+' · ondas de '+metres(seaWeather(s).height));
 }
-function settings(){popup('Configurações · Alpha 0.9.15','<p>Simulador 3D original e local. Sem pagamentos reais ou cadastro.</p><button id="audioSettings">Som a bordo · volumes</button><div class="item"><label for="gfx">Qualidade gráfica</label><select id="gfx">'+[["auto","Automática"],["economy","Econômica"],["balanced","Equilibrada"],["high","Alta"]].map(([mode,label])=>'<option value="'+mode+'" '+(quality===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div><div class="item"><label for="sky">Tempo e mar</label><select id="sky">'+Object.entries(skyModes).map(([mode,label])=>'<option value="'+mode+'" '+((s.sky||'variavel')===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div>'+seaSettings()+'<div class="item"><label for="factor">Tempo</label><select id="factor">'+S.timeScales.map(x=>'<option value="'+x+'" '+(x===s.factor?'selected':'')+'>×'+x+'</option>').join('')+'</select></div><div class="item"><label for="plan">Plano de demonstração</label><select id="plan"><option value="free" '+(s.plan==='free'?'selected':'')+'>Gratuito</option><option value="pro" '+(s.plan==='pro'?'selected':'')+'>Pro teste</option></select></div><div class="item"><label for="weather">Corrente</label><select id="weather" '+(s.plan==='free'?'disabled':'')+'><option value="normal" '+(!s.rough?'selected':'')+'>Normal</option><option value="rough" '+(s.rough?'selected':'')+'>Corrente forte</option></select></div><p>Gratuito: campanha completa. Pro teste: corrente forte e exercício independente de avaria.</p><div class="list"><button id="free">'+(campaign?'Voltar à viagem':'Treino de manobra (sem afetar a viagem)')+'</button><button id="portPractice">Treinar entrada do Porto do Açu T2</button><button id="berthPractice">Treinar atracação no Açu (junto ao cais)</button><button id="berthBoreste">Treinar berço convencional · boreste</button><button id="slipPractice">Treinar entrada em gaveta (Slip)</button><button id="portOverview">Vista aérea do terminal B-Port</button><button id="inspectPSV">PSV em navegação · entardecer</button><button id="deckDay">Inspecionar convés · dia</button><button id="deckNight">Inspecionar convés · noite</button><button id="plantPractice">Conhecer a praça de máquinas</button><button id="walkPractice">Explorar a embarcação a pé</button><button id="sideNight">Inspecionar corredor BE · noite</button><button id="rescueNight">Inspecionar salvatagem · noite</button><button id="approachPractice">Treinar aproximação offshore</button><button id="failure" '+(s.plan==='free'?'disabled':'')+'>Exercício Pro: perda de propulsor</button><button id="restart">Nova viagem (mantém XP)</button><button id="save">Salvar e continuar</button><button id="anchorMenu">Ferro e fundeio</button><button id="engineMenu">Praça de máquinas</button><button id="onboardMenu">A bordo / manifesto</button></div><p style="margin-top:12px">Teclado: W/S propulsão, A/D guinada, Q/E lateral, espaço neutro, C câmera. Arraste o cenário para orbitar. Não é treinamento homologado ou carta náutica.</p>','settings');$('audioSettings').onclick=soundMenu;$('gfx').onchange=e=>{setGraphics(e.target.value);toast('Qualidade gráfica ajustada.')};$('inspectPSV').onclick=()=>{close();inspectPSV(s.sky)};$('deckDay').onclick=()=>{close();inspectDeck(false)};$('deckNight').onclick=()=>{close();inspectDeck(true)};$('plantPractice').onclick=()=>{close();inspectDeck(false);beginWalk(-1)};$('walkPractice').onclick=()=>{close();inspectDeck(false);beginWalk(0)};$('sideNight').onclick=()=>{close();inspectDeck(true,8)};$('rescueNight').onclick=()=>{close();inspectDeck(true,9)};$('factor').onchange=e=>setTime(+e.target.value);$('plan').onchange=e=>{s.plan=e.target.value;if(s.plan==='free')s.rough=false;save();settings()};$('weather').onchange=e=>{s.rough=e.target.value==='rough';save()};bindSeaSettings();$('restart').onclick=()=>{close();reset()};$('free').onclick=()=>{close();togglePractice()};$('berthBoreste').onclick=()=>{close();conventionalBE()};$('slipPractice').onclick=slipMenu;$('portOverview').onclick=()=>{close();portOverview()};$('approachPractice').onclick=()=>{close();togglePractice(true)};$('portPractice').onclick=()=>{close();togglePractice('port')};$('berthPractice').onclick=()=>{close();togglePractice('berth')};$('failure').onclick=()=>{if(s.hose||anim||s.mooringOp){toast('Finalize a operação primeiro.');return}togglePractice(true);s.stage=5;s.x=S.ports.a.x-130;s.z=S.ports.a.z-200;s.h=0;s.u=s.w=s.throttle=0;s.moored=s.dp=s.guide=false;s.anchor='peado';s.engines=[true,true];S.failure(s,1);close();save();update();toast('Avaria de boreste simulada.')};$('save').onclick=()=>{save();close();toast('Progresso salvo neste aparelho.')};$('anchorMenu').onclick=anchor;$('engineMenu').onclick=engine;$('onboardMenu').onclick=onboard}
+function settings(){popup('Configurações · Alpha 0.9.16','<p>Simulador 3D original e local. Sem pagamentos reais ou cadastro.</p><button id="audioSettings">Som a bordo · volumes</button><div class="item"><label for="gfx">Qualidade gráfica</label><select id="gfx">'+[["auto","Automática"],["economy","Econômica"],["balanced","Equilibrada"],["high","Alta"]].map(([mode,label])=>'<option value="'+mode+'" '+(quality===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div><div class="item"><label for="sky">Tempo e mar</label><select id="sky">'+Object.entries(skyModes).map(([mode,label])=>'<option value="'+mode+'" '+((s.sky||'variavel')===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div>'+seaSettings()+'<div class="item"><label for="factor">Tempo</label><select id="factor">'+S.timeScales.map(x=>'<option value="'+x+'" '+(x===s.factor?'selected':'')+'>×'+x+'</option>').join('')+'</select></div><div class="item"><label for="plan">Plano de demonstração</label><select id="plan"><option value="free" '+(s.plan==='free'?'selected':'')+'>Gratuito</option><option value="pro" '+(s.plan==='pro'?'selected':'')+'>Pro teste</option></select></div><div class="item"><label for="weather">Corrente</label><select id="weather" '+(s.plan==='free'?'disabled':'')+'><option value="normal" '+(!s.rough?'selected':'')+'>Normal</option><option value="rough" '+(s.rough?'selected':'')+'>Corrente forte</option></select></div><p>Gratuito: campanha completa. Pro teste: corrente forte e exercício independente de avaria.</p><div class="list"><button id="free">'+(campaign?'Voltar à viagem':'Treino de manobra (sem afetar a viagem)')+'</button><button id="portPractice">Treinar entrada do Porto do Açu T2</button><button id="berthPractice">Treinar atracação no Açu (junto ao cais)</button><button id="berthBoreste">Treinar berço convencional · boreste</button><button id="slipPractice">Treinar entrada em gaveta (Slip)</button><button id="portOverview">Vista aérea do terminal B-Port</button><button id="inspectPSV">PSV em navegação · entardecer</button><button id="deckDay">Inspecionar convés · dia</button><button id="deckNight">Inspecionar convés · noite</button><button id="plantPractice">Conhecer a praça de máquinas</button><button id="walkPractice">Explorar a embarcação a pé</button><button id="sideNight">Inspecionar corredor BE · noite</button><button id="rescueNight">Inspecionar salvatagem · noite</button><button id="approachPractice">Treinar aproximação offshore</button><button id="failure" '+(s.plan==='free'?'disabled':'')+'>Exercício Pro: perda de propulsor</button><button id="restart">Nova viagem (mantém XP)</button><button id="save">Salvar e continuar</button><button id="anchorMenu">Ferro e fundeio</button><button id="engineMenu">Praça de máquinas</button><button id="onboardMenu">A bordo / manifesto</button></div><p style="margin-top:12px">Teclado: W/S propulsão, A/D guinada, Q/E lateral, espaço neutro, C câmera. Arraste o cenário para orbitar. Não é treinamento homologado ou carta náutica.</p>','settings');$('audioSettings').onclick=soundMenu;$('gfx').onchange=e=>{setGraphics(e.target.value);toast('Qualidade gráfica ajustada.')};$('inspectPSV').onclick=()=>{close();inspectPSV(s.sky)};$('deckDay').onclick=()=>{close();inspectDeck(false)};$('deckNight').onclick=()=>{close();inspectDeck(true)};$('plantPractice').onclick=()=>{close();inspectDeck(false);beginWalk(-1)};$('walkPractice').onclick=()=>{close();inspectDeck(false);beginWalk(0)};$('sideNight').onclick=()=>{close();inspectDeck(true,8)};$('rescueNight').onclick=()=>{close();inspectDeck(true,9)};$('factor').onchange=e=>setTime(+e.target.value);$('plan').onchange=e=>{s.plan=e.target.value;if(s.plan==='free')s.rough=false;save();settings()};$('weather').onchange=e=>{s.rough=e.target.value==='rough';save()};bindSeaSettings();$('restart').onclick=()=>{close();reset()};$('free').onclick=()=>{close();togglePractice()};$('berthBoreste').onclick=()=>{close();conventionalBE()};$('slipPractice').onclick=slipMenu;$('portOverview').onclick=()=>{close();portOverview()};$('approachPractice').onclick=()=>{close();togglePractice(true)};$('portPractice').onclick=()=>{close();togglePractice('port')};$('berthPractice').onclick=()=>{close();togglePractice('berth')};$('failure').onclick=()=>{if(s.hose||anim||s.mooringOp){toast('Finalize a operação primeiro.');return}togglePractice(true);s.stage=5;s.x=S.ports.a.x-130;s.z=S.ports.a.z-200;s.h=0;s.u=s.w=s.throttle=0;s.moored=s.dp=s.guide=false;s.anchor='peado';s.engines=[true,true];S.failure(s,1);close();save();update();toast('Avaria de boreste simulada.')};$('save').onclick=()=>{save();close();toast('Progresso salvo neste aparelho.')};$('anchorMenu').onclick=anchor;$('engineMenu').onclick=engine;$('onboardMenu').onclick=onboard}
 $('action').onclick=action;$('manifest').onclick=manifest;$('role').onclick=roles;$('career').onclick=career;$('engine').onclick=engine;$('anchor').onclick=anchor;$('menu').onclick=onboard;$('stop').onclick=stop;$('dp').onclick=dp;$('guide').onclick=guide;$('camera').onclick=cameraMenu;$('time').onclick=timeMenu;$('timeTop').onclick=timeMenu;$('viewCrew').onclick=onboard;
 const manete=$('throttle');let manetePointer=null;
 function throttleInput(e){if(!setManete(Number(e.target.value)))e.target.value=s.throttle}
@@ -6035,7 +6408,7 @@ function sonarHUD(){
  $('sonar').setAttribute('aria-label','Abrir sonda e calado · '+value);
  if(state!==bottomAlarm){
   bottomAlarm=state;
-  if(s.grounded){releaseTouches();toast('Encalhe na '+(k?.part||'quilha')+' · toque em Recuperar.');save()}
+  if(s.grounded){if(cam===11)focusGear(2);releaseTouches();toast('Encalhe na '+(k?.part||'quilha')+' · toque em Recuperar.');save()}
   else if(state==='low')toast('Água rasa · folga abaixo de 1 m na '+k.part+'.');
  }
  if(s.bankExercise){
@@ -6065,6 +6438,7 @@ function sounder(){
   '<div class="item"><label for="draftSelect">Calado</label><select id="draftSelect">'+drafts+'</select></div>'+
   '<div class="item"><label for="tideSelect">Maré</label><select id="tideSelect">'+tides+'</select></div>'+
   '<div class="list"><button id="applyDepth" class="primary">Aplicar ao simulador</button>'+
+  '<button id="inspectBottom">'+(s.grounded?'Ver o ponto de encalhe em 3D':'Ver fundo e quilha em 3D')+'</button>'+
   '<button id="showBottom">Ver profundidades na carta</button>'+
   '<button id="startBank">'+(s.bankExercise?'Repetir com o calado selecionado':'Treinar em banco de areia')+' · 4,7 m</button></div>'+
   '<p>Abaixo de 2 m de folga, o tempo volta a ×1. Abaixo de 1 m, a sonda alerta. Com folga zero ou negativa, o PSV encalha. Repor em água livre mantém as avarias.</p>'+
@@ -6074,9 +6448,10 @@ function sounder(){
   if(!S.depthSettings(s,+$('draftSelect').value,fixed==='auto'?null:+fixed))return;
   close();save();update();
  };
+ $('inspectBottom').onclick=()=>{close();switchCamera(11);focusGear(2);update()};
  $('floatAgain').onclick=()=>{
   if(!S.recoverGrounding(s)){close();toast('Sem posição livre próxima. Ajuste a maré simulada ou reinicie o treino.');return}
-  releaseTouches();close();save();update();toast('PSV em água livre · manete em neutro.');
+  releaseTouches();close();if(cam===11)switchCamera(0);save();update();toast('PSV em água livre · manete em neutro.');
  };
  $('startBank').onclick=()=>{const draft=+$('draftSelect').value;close();shoalPractice(draft)};
  $('showBottom').onclick=()=>{
@@ -6262,7 +6637,7 @@ function update(){const bridge=cam===1||cam===6;document.body.classList.toggle('
  if(work&&work.id!=='port')summary='Posição DP · '+dpDistance(S.dist(s,work))+' / '+S.dpRadius+' m'+' · '+degrees(S.bearing(s,work));
  else if(next)summary=(next.wait?'Espera sugerida':next.lateral?'Manobra lateral':'Próx. ponto')+' · '+formatDistance(S.dist(s,next))+' · '+degrees(plannedHeading);
  }else{txt('distance',campaign&&practiceMode==='free'?'Treino livre':campaign&&practiceMode==='overview'?'B-Port · 9 gavetas':formatDistance(S.dist(s,t))+' · '+degrees(S.bearing(s,t)));if(next)summary=(next.lateral?'Manobra lateral':'Próx. ponto')+' · '+formatDistance(S.dist(s,next))+' · '+degrees(plannedHeading);}
- txt('routeSummary',summary);$('routeSummary').hidden=!summary;txt('target','Alvo: '+t.name);txt('heading',String((Math.round(s.h*180/Math.PI)+360)%360).padStart(3,'0')+'°');let cog=S.course(s);txt('courseLabel','COG '+(cog===null?'—':degrees(cog)));txt('speed',(S.groundSpeed(s)*1.94384).toFixed(1));let motion=S.bodyMotion(s),actualSpeed=S.groundSpeed(s),actualDirection=actualSpeed<.08?'parado':Math.abs(motion.long)>Math.abs(motion.side)&&Math.abs(motion.long)>.16?(motion.long>0?'avante':'ré'):Math.abs(motion.side)>.16?(motion.side>0?'BE':'BB'):'deriva';txt('motionLabel','nós · '+((s.contact||s.trafficContact)&&actualSpeed<.08?'bloqueado':actualDirection));txt('runLabel',practiceMode==='tide'?'Na água '+(s.u*1.94384).toFixed(1)+' kn':'Percorrido '+formatDistance(s.runMetres||0));txt('mode',s.mooringOp?(s.mooringOp.mode==='tie'?'AMARRANDO':'SOLTANDO'):s.moored?'AMARRADO':s.anchor==='fundeado'?'FUNDEADO':s.dp?'DP '+(s.dpDrive?.load||0)+'%':s.guide?'PA '+degrees(s.setHeading):s.azMode?'AZIMUTAL':'MANUAL');let cur=S.currentVector(s),wx=seaWeather(s);txt('weatherlabel','Cor. '+(Math.hypot(cur.x,cur.z)*1.94384).toFixed(1)+' · Vento '+wx.knots+' kn');$('weatherlabel').title=seaInfo();txt('waveRead',practiceMode==='tide'?'Cor. para '+degrees(Math.atan2(cur.x,cur.z)*180/Math.PI):'Mar '+metres(wx.height)+' · '+degrees(wx.from));if(modalMode==='settings'&&$('skyInfo'))txt('skyInfo',seaInfo());let m=S.shipMinutes(s);if(modalMode==='crew')updateWatch();if(modalMode==='onboard'&&$('watchMenu'))txt('watchMenu','Turma '+S.dutyWatch(s)+' de serviço');txt('clock',String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));let tf=S.timeFactor(s,held),sf=S.serviceFactor(s,held);txt('factorlabel',sf>tf?'Serviço ×'+sf+' · mar ×'+tf:'×'+tf);txt('clockMobile',$('clock').textContent+' · ×'+sf+(sf>tf?' (mar ×'+tf+')':''));txt('timeTop','⏱ ×'+sf+(sf<s.factor||sf>tf?'*':''));$('timeTop').setAttribute('aria-label','Tempo ×'+sf+(sf>tf?' de serviço; navegação ×'+tf:sf<s.factor?' (selecionado ×'+s.factor+')':'')+' · escolher aceleração');txt('time','⏱ Tempo ×'+sf);let command=s.throttle;txt('viewMotion',s.dp?'DP':s.guide?'PA '+degrees(s.setHeading):s.azMode?'AZ '+Math.round((s.power[0]+s.power[1])/2)+'%':(command>0?command+'% AV':command<0?-command+'% RÉ':'NEUTRO'));txt('thrust',command===0?'NEUTRO':Math.abs(command)+'% '+(command<0?'RÉ':'AVANTE'));$('thrustbar').style.left=(command<0?50+command/2:50)+'%';$('thrustbar').style.width=Math.abs(command)/2+'%';$('thrustbar').style.background=command<0?'#ff9d86':'#77e0bc';const order=Math.round(s.rudderOrder||0),actual=Math.round(s.rudder);txt('rudder',order===actual?actual+'°':order+'°→'+actual+'°');$('rudder').title='Ordem '+order+'° · leme efetivo '+actual+'°';$('dial').style.transform='rotate('+(s.rudder*2-90)+'deg)';if(manetePointer===null)manete.value=s.throttle;active('guide',s.guide);active('dp',s.dp);txt('anchor','⚓ '+s.anchor);txt('engine','▥ Máquinas '+s.engines.filter(Boolean).length+'/2');txt('camera','◉ '+(cam===1?'Vante':cam===6?'Ré':cam===11?'Popa':names[cam]));$('bridgeSwitch').hidden=cam!==1&&cam!==6;txt('bridgeSwitch',wing?'Centro':cam===6?'↺ Vante':'↺ Ré');for(const side of [-1,1]){let b=$(side<0?'wingBB':'wingBE');b.hidden=cam!==1&&cam!==6;b.classList.toggle('active',wing===side)}txt('role',S.roles[s.role][0]+' ▾');txt('career','Carreira · '+s.xp+' XP');$('progress').style.width=s.stage/13*100+'%';txt('msg',s.trafficContact?'CONTATO · '+s.trafficContact+' · avaria '+s.damage+'% · afaste o casco':s.contact?'CONTATO COM ESTRUTURA · recue ou afaste o casco':(s.mooringOp?'':s.slipId?(s.moored?'Amarrado no slip':S.slipAssessment(s)):S.propulsionBlock(s)||S.reason(s))||(s.pump?'Transferência em andamento.':s.incidents?'Ocorrências: '+s.incidents:''));let ru=radioUnit(),dt=s.driftTest,op=ru?s.approachPlans[ru]:null;$('radioBtn').hidden=!ru;txt('radioBtn',ru&&!s.clearance[ru]?'VHF ●':'VHF');if(ru&&!s.clearance[ru]&&S.approachDistance(s,ru)<=2*S.NM&&radioNotified!==ru){radioNotified=ru;playCue('radio');toast('VHF · '+S.ports[ru].name+' · teste a critério do comandante, fora dos 500 m.')}
+ txt('routeSummary',summary);$('routeSummary').hidden=!summary;txt('target','Alvo: '+t.name);txt('heading',String((Math.round(s.h*180/Math.PI)+360)%360).padStart(3,'0')+'°');let cog=S.course(s);txt('courseLabel','COG '+(cog===null?'—':degrees(cog)));txt('speed',(S.groundSpeed(s)*1.94384).toFixed(1));let motion=S.bodyMotion(s),actualSpeed=S.groundSpeed(s),actualDirection=actualSpeed<.08?'parado':Math.abs(motion.long)>Math.abs(motion.side)&&Math.abs(motion.long)>.16?(motion.long>0?'avante':'ré'):Math.abs(motion.side)>.16?(motion.side>0?'BE':'BB'):'deriva';txt('motionLabel','nós · '+((s.contact||s.trafficContact)&&actualSpeed<.08?'bloqueado':actualDirection));txt('runLabel',practiceMode==='tide'?'Na água '+(s.u*1.94384).toFixed(1)+' kn':'Percorrido '+formatDistance(s.runMetres||0));txt('mode',s.mooringOp?(s.mooringOp.mode==='tie'?'AMARRANDO':'SOLTANDO'):s.moored?'AMARRADO':s.anchor==='fundeado'?'FUNDEADO':s.dp?'DP '+(s.dpDrive?.load||0)+'%':s.guide?'PA '+degrees(s.setHeading):s.azMode?'AZIMUTAL':'MANUAL');let cur=S.currentVector(s),wx=seaWeather(s);txt('weatherlabel','Cor. '+(Math.hypot(cur.x,cur.z)*1.94384).toFixed(1)+' · Vento '+wx.knots+' kn');$('weatherlabel').title=seaInfo();txt('waveRead',practiceMode==='tide'?'Cor. para '+degrees(Math.atan2(cur.x,cur.z)*180/Math.PI):'Mar '+metres(wx.height)+' · '+degrees(wx.from));if(modalMode==='settings'&&$('skyInfo'))txt('skyInfo',seaInfo());let m=S.shipMinutes(s);if(modalMode==='crew')updateWatch();if(modalMode==='onboard'&&$('watchMenu'))txt('watchMenu','Turma '+S.dutyWatch(s)+' de serviço');txt('clock',String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));let tf=S.timeFactor(s,held),sf=S.serviceFactor(s,held);txt('factorlabel',sf>tf?'Serviço ×'+sf+' · mar ×'+tf:'×'+tf);txt('clockMobile',$('clock').textContent+' · ×'+sf+(sf>tf?' (mar ×'+tf+')':''));txt('timeTop','⏱ ×'+sf+(sf<s.factor||sf>tf?'*':''));$('timeTop').setAttribute('aria-label','Tempo ×'+sf+(sf>tf?' de serviço; navegação ×'+tf:sf<s.factor?' (selecionado ×'+s.factor+')':'')+' · escolher aceleração');txt('time','⏱ Tempo ×'+sf);let command=s.throttle;txt('viewMotion',s.dp?'DP':s.guide?'PA '+degrees(s.setHeading):s.azMode?'AZ '+Math.round((s.power[0]+s.power[1])/2)+'%':(command>0?command+'% AV':command<0?-command+'% RÉ':'NEUTRO'));txt('thrust',command===0?'NEUTRO':Math.abs(command)+'% '+(command<0?'RÉ':'AVANTE'));$('thrustbar').style.left=(command<0?50+command/2:50)+'%';$('thrustbar').style.width=Math.abs(command)/2+'%';$('thrustbar').style.background=command<0?'#ff9d86':'#77e0bc';const order=Math.round(s.rudderOrder||0),actual=Math.round(s.rudder);txt('rudder',order===actual?actual+'°':order+'°→'+actual+'°');$('rudder').title='Ordem '+order+'° · leme efetivo '+actual+'°';$('dial').style.transform='rotate('+(s.rudder*2-90)+'deg)';if(manetePointer===null)manete.value=s.throttle;active('guide',s.guide);active('dp',s.dp);txt('anchor','⚓ '+s.anchor);txt('engine','▥ Máquinas '+s.engines.filter(Boolean).length+'/2');txt('camera','◉ '+(cam===1?'Vante':cam===6?'Ré':cam===11?(sternFocus===3?'Ferro':sternFocus===2?'Fundo':'Popa'):names[cam]));$('bridgeSwitch').hidden=cam!==1&&cam!==6;txt('bridgeSwitch',wing?'Centro':cam===6?'↺ Vante':'↺ Ré');for(const side of [-1,1]){let b=$(side<0?'wingBB':'wingBE');b.hidden=cam!==1&&cam!==6;b.classList.toggle('active',wing===side)}txt('role',S.roles[s.role][0]+' ▾');txt('career','Carreira · '+s.xp+' XP');$('progress').style.width=s.stage/13*100+'%';txt('msg',s.trafficContact?'CONTATO · '+s.trafficContact+' · avaria '+s.damage+'% · afaste o casco':s.contact?'CONTATO COM ESTRUTURA · recue ou afaste o casco':(s.mooringOp?'':s.slipId?(s.moored?'Amarrado no slip':S.slipAssessment(s)):S.propulsionBlock(s)||S.reason(s))||(s.pump?'Transferência em andamento.':s.incidents?'Ocorrências: '+s.incidents:''));let ru=radioUnit(),dt=s.driftTest,op=ru?s.approachPlans[ru]:null;$('radioBtn').hidden=!ru;txt('radioBtn',ru&&!s.clearance[ru]?'VHF ●':'VHF');if(ru&&!s.clearance[ru]&&S.approachDistance(s,ru)<=2*S.NM&&radioNotified!==ru){radioNotified=ru;playCue('radio');toast('VHF · '+S.ports[ru].name+' · teste a critério do comandante, fora dos 500 m.')}
  let opText=s.mooringOp?S.mooringLabel(s):anim?liftPhase(anim.elapsed/LIFT_DURATION)+' · '+Math.floor(anim.elapsed)+'/'+LIFT_DURATION+' s':s.moored?'● '+s.mooringLines.filter(Boolean).length+'/4 cabos fixados':dt?.status==='running'?'Teste de deriva · '+Math.floor(dt.elapsed)+' / 60 s':ru&&s.driftReports[ru]&&!op?'Deriva medida · informe pelo VHF':op?(s.clearance[ru]?'Entrada autorizada · ':'Ordem pendente · ')+planText(op):s.slipId?'Ordem do cais · Slip '+s.slipId+' · '+(S.slipById(s.slipId).side==='BB'?'bombordo':'boreste'):s.berthSide?'Ordem do cais · '+(s.berthSide==='BE'?'boreste':'bombordo'):'';txt('opStatus',opText);$('opStatus').hidden=!opText;
  if(modalMode==='radio'&&dt){if($('driftClock')&&dt.status==='running'){txt('driftClock',Math.floor(dt.elapsed)+' / 60 s');$('driftBar').style.width=dt.elapsed/60*100+'%'}else if($('driftClock')&&dt.status!=='running')radio(dt.id)}
  if(modalMode==='radio'&&radioOpenId){let rid=radioOpenId,rd=$('radioDistance');if(rd)txt('radioDistance',formatDistance(S.approachDistance(s,rid)));for(let button of ['authorize','reportDrift'])if($(button))$(button).disabled=!S.outsideZone(s,rid)}
@@ -6271,7 +6646,7 @@ if(!ru)radioNotified='';if(s.collisionCount!==lastCollision){if(s.collisionCount
 let extra=type==='load'?s.cargo.filter(x=>x===1).length+'/5 volumes a bordo':type==='unload'?s.cargo.filter(x=>x===2).length+'/5 volumes entregues':type==='dp'||type==='hose'?((ru?'Zona '+(S.approachDistance(s,ru)<=250?'250 m':S.approachDistance(s,ru)<=500?'500 m':'externa')+' · '+(s.clearance[ru]?'entrada autorizada':'autorização pendente')+' · ':'')+(S.stable(s)?'● DP estável':'○ DP não estabilizado')):'';
 if(type==='transfer'){if(!$('flow')){$('extra').innerHTML='<label id="flowlabel" for="flow"></label><input id="flow" type="range" min="25" max="100" step="25" value="'+s.rate+'"><div class="bar"><i id="volbar"></i></div><span id="voltext"></span>';$('flow').oninput=e=>s.rate=+e.target.value}txt('flowlabel','Vazão de jogo: '+s.rate+' m³/h · máx. 100');$('volbar').style.width=s.volume/6+'%';txt('voltext',s.volume.toFixed(1)+' / 600 m³ · faltam '+((600-s.volume)/s.rate).toFixed(2)+' h sim.')}else txt('extra',extra);
 if(modalMode==='career'&&s.task&&$('taskprogress')){$('taskprogress').firstElementChild.style.width=s.task.progress*100+'%';$('taskFinish').disabled=!s.task.ready}azUI();thrusterUI();if(s.serviceOrder)serviceHUD();if(s.voyage)voyageUI();sonarHUD();dpTelemetry();stationHUD();if(!$('map').hidden)chart()}
-function frame(now){let dt=Math.max(0,Math.min(.5,(now-last)/1000));last=now;if(!document.hidden){let before=s.mooringOp,timeBefore=s.seconds;S.step(s,dt,held);serviceTick(timeBefore);if(cam===10&&!$('modal').open)walkAdvance(walkHeld,dt);if(before&&!s.mooringOp){toast(s.moored?'Amarrado · quatro cabos fixados.':'Cabos recolhidos · manobra manual liberada.');save();update()}}let a=s.h,x=s.x,z=s.z,local=(lx,ly,lz)=>[x+Math.cos(a)*lx+Math.sin(a)*lz,ly,z-Math.sin(a)*lx+Math.cos(a)*lz],eye,look;if(cam===11){({eye,look}=sternView(local,$('scene').clientWidth/Math.max(1,$('scene').clientHeight)))}else if(cam===10){({eye,look}=walkCamera(s,walker,now/1000))}else if(cam===0){({eye,look}=sceneCamera(s,orbit,pitch,zoom,$('scene').clientWidth/Math.max(1,$('scene').clientHeight)))}else if(cam===1||cam===6){({eye,look}=bridgeCamera(s,cam===6,bridgeLook,bridgePitch,wing))}else if(cam===2){if(s.mooringOp&&deckFollow){let [lx,ly,lz]=S.mooringStations(s)[s.mooringOp.index],sign=Math.sign(lx);const bow=lz>0;eye=local(lx+sign*(bow?1.24:.45),ly+3.75,lz+(bow?3.4:4.12));look=local(lx-sign*.21,ly+.18,lz+(bow?0:.56))}else{if(anim?.unit==='interno'&&deckFollow&&!pointer){
+function frame(now){let dt=Math.max(0,Math.min(.5,(now-last)/1000));last=now;if(!document.hidden){advanceShot(dt);let before=s.mooringOp,timeBefore=s.seconds;S.step(s,dt,held);serviceTick(timeBefore);if(cam===10&&!$('modal').open)walkAdvance(walkHeld,dt);if(before&&!s.mooringOp){toast(s.moored?'Amarrado · quatro cabos fixados.':'Cabos recolhidos · manobra manual liberada.');save();update()}}let a=s.h,x=s.x,z=s.z,local=(lx,ly,lz)=>[x+Math.cos(a)*lx+Math.sin(a)*lz,ly,z-Math.sin(a)*lx+Math.cos(a)*lz],eye,look;if(cam===11){({eye,look}=sternView(local,$('scene').clientWidth/Math.max(1,$('scene').clientHeight)))}else if(cam===10){({eye,look}=walkCamera(s,walker,now/1000))}else if(cam===0){({eye,look}=sceneCamera(s,orbit,pitch,zoom,$('scene').clientWidth/Math.max(1,$('scene').clientHeight)))}else if(cam===1||cam===6){({eye,look}=bridgeCamera(s,cam===6,bridgeLook,bridgePitch,wing))}else if(cam===2){if(s.mooringOp&&deckFollow){let [lx,ly,lz]=S.mooringStations(s)[s.mooringOp.index],sign=Math.sign(lx);const bow=lz>0;eye=local(lx+sign*(bow?1.24:.45),ly+3.75,lz+(bow?3.4:4.12));look=local(lx-sign*.21,ly+.18,lz+(bow?0:.56))}else{if(anim?.unit==='interno'&&deckFollow&&!pointer){
  const progress=Math.min(1,anim.elapsed/LIFT_DURATION);
  if(anim.k==='crew'){
   const {approach,advance}=tenderMotion('crew',progress,now/1000);
@@ -6287,11 +6662,13 @@ function frame(now){let dt=Math.max(0,Math.min(.5,(now-last)/1000));last=now;if(
  }else if(anim&&deckFollow&&!pointer){let focus=liftFocus(s,anim,now/1000,local,r.pos),[cx,cz]=anim.item?[anim.item.x,anim.item.z]:r.pos[anim.i],side=cx<0?-1:1;eye=local(side*19,Math.max(17,focus[1]+5),cz-12);look=[focus[0],Math.max(4,focus[1]-2.1),focus[2]]}else{({eye,look}=deckCamera(s,deckYaw,deckPitch))}}}else if(cam===7||cam===8){({eye,look}=sideCamera(s,cam===7?-1:1,sideYaw,sidePitch))}else if(cam===9){({eye,look}=davitCamera(s,sideYaw,sidePitch))}else if(cam===3){eye=[x+7,130,z-20];look=[x,3,z]}else if(cam===4){eye=local(5.2,5,8);look=local(6.4,3.7,1.5)}else{eye=local(0,walkLevels[1]+1.65,22.6);look=local(Math.sin(bowLook)*70,walkLevels[1]+1.65-17+bowTilt,22.6+Math.cos(bowLook)*70)}let t=now/1000;if(anim){if(!document.hidden)anim.elapsed+=dt;anim.start=t-anim.elapsed;let why=S.reason(s);if(why)cancelLift((anim.k==='crew'?'Troca interrompida':'Içamento interrompido')+' · '+why);else if(anim.elapsed>=LIFT_DURATION){let done=S.completeLift(s,anim);anim=null;s.liftActive=false;deckFollow=false;toast(done.msg);save();update()}}
  mixAudio(eye,look);
  const motion=shipMotion(s);
- if(cam!==0&&cam!==3){
+ if(cam!==0&&cam!==3&&!(cam===11&&sternFocus===3&&dropAge()>=2.35)){
   eye=motion.fromWorld(eye);look=motion.fromWorld(look);
  }
+ const surfaceShot=cam===11&&sternFocus===3&&dropAge()<2.35;
+ if(cam===11&&!surfaceShot)seabedCamera(s,eye);
  let marker=targetMarker(s),scene=$('scene'),mp=cam===10||cam===11?null:projectTarget(marker,eye,look,scene.clientWidth,scene.clientHeight,onboardUp(cam,motion)),el=$('unitMarker');el.hidden=!mp;if(mp){el.style.left=mp.x+'px';el.style.top=mp.y+'px';txt('unitMarkerLabel',marker.label)}
- try{r.frame(s,eye,look,t,anim,cam,s.plot?.points?.[0]||null)}catch(e){if(!(r instanceof SoftRender)){console.warn('Falha de renderização, alternando modo.',e);useSoftwareRenderer()}else console.error(e)};if(now-ui>150){update();ui=now}if(now-stored>3000){save();stored=now}requestAnimationFrame(frame)}
+ try{r.frame(s,eye,look,t,anim,surfaceShot?0:cam,s.plot?.points?.[0]||null,dropAge())}catch(e){if(!(r instanceof SoftRender)){console.warn('Falha de renderização, alternando modo.',e);useSoftwareRenderer()}else console.error(e)};if(now-ui>150){update();ui=now}if(now-stored>3000){save();stored=now}requestAnimationFrame(frame)}
 window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden){walkHeld={};held={};manetePointer=null;releaseJoy();save();}last=performance.now()});
 try{
  const choice=new URLSearchParams(location.search||'').get('campanha');
@@ -6305,6 +6682,9 @@ update();if(typeof URLSearchParams!=='undefined'&&['1','2','3'].includes(new URL
  const wind=Number(q.get('mar')),from=Number(q.get('de'));
  if(Number.isFinite(wind)&&wind>=0&&wind<=50)seaTrial(wind,[0,45,60,90,135,180,225,270,315].includes(from)?from:0);
 }
+if(q.get('encalhe')==='1')divePractice('bank');
+if(q.get('ferro')==='1')divePractice('anchor');
+if(['macae','acu'].includes(q.get('luzes')))afterDark(q.get('luzes'));
 if(q.has('dpvento'))dpTrial(+q.get('dpvento'),+(q.get('corrente')??1),+(q.get('de')??90),+(q.get('deCorrente')??q.get('de')??90));
 if(q.get('popa')==='1')inspectStern(q.get('lado')==='be'?1:q.get('lado')==='bb'?-1:0);
 else if(view==='popa')switchCamera(11);

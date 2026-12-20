@@ -312,7 +312,7 @@ console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à 
 
 {
  const run=src=>vm.runInContext(src,c);
- for(const id of ['draftSelect','tideSelect','applyDepth','showBottom','startBank','echoDetail','echoWater','echoClear','echoBed','echoTide','streamRead','floatAgain'])nodes[id]=node(id);
+ for(const id of ['draftSelect','tideSelect','applyDepth','inspectBottom','showBottom','startBank','echoDetail','echoWater','echoClear','echoBed','echoTide','streamRead','floatAgain'])nodes[id]=node(id);
  nodes.chart.width=380;nodes.chart.height=270;
  const old=run('JSON.stringify(s.voyage)');
  run('shoalPractice()');
@@ -462,4 +462,30 @@ console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à 
  nodes.testExit.onclick();assert.equal(nodes.dpTestPanel.hidden,true);
  assert.equal(run('JSON.stringify(s.voyage)'),old);
  console.log('PASS — inspeção da popa, ajuste do DP e retorno à campanha');
+}
+{
+ const run=src=>vm.runInContext(src,c),old=run('JSON.stringify(s.voyage)');
+ run("divePractice('bank')");
+ assert.ok(run('s.grounded&&cam===11&&sternFocus===2'));
+ assert.match(nodes.sternInfo.textContent,/ENCALHE.*proa/);
+ nodes.sternSonar.onclick();nodes.inspectBottom.onclick();
+ assert.equal(run('sternFocus'),2);
+ nodes.sternSonar.onclick();nodes.floatAgain.onclick();
+ assert.ok(run('!s.grounded&&cam===0'));
+ run("divePractice('anchor')");
+ assert.ok(run("s.anchor==='fundeado'&&cam===11&&sternFocus===3&&dropAge()===0"));
+ run('advanceShot(9)');
+ assert.ok(run("cam===0&&s.anchor==='fundeado'&&!dropShot"));
+ nodes.replayDrop=node('replayDrop');
+ run('switchCamera(6);wing=-1;anchor()');
+ assert.match(nodes.modalbody.innerHTML,/Rever cena/);
+ nodes.replayDrop.onclick();nodes.sternExit.onclick();
+ assert.ok(run("cam===6&&wing===-1&&s.anchor==='fundeado'&&!dropShot"));
+ for(const city of ['acu','macae']){
+  run('afterDark("'+city+'")');
+  assert.ok(run('s.seconds===15*3600&&cam===0&&!!campaign'));
+ }
+ run('togglePractice()');
+ assert.equal(run('JSON.stringify(s.voyage)'),old);
+ console.log('PASS — fundo, recuperação, cena de fundeio, repetição, luzes e campanha preservada');
 }

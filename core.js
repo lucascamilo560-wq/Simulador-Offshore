@@ -767,20 +767,37 @@ function tideAt(s){
  // Game tide, not a forecast. A fixed value is also available for comparisons.
  return s.tideFixed==null ? .6*(1-Math.cos(tideAngle(s))):s.tideFixed;
 }
-const keelPoints=[[0,0],[0,vesselSpec.stern],...playerHull];
-for(let z=-44;z<=28;z+=8)keelPoints.push([0,z],[z>20?-5:-8,z],[z>20?5:8,z]);
+// Same longitudinal rise, bilge and propeller recesses for drawing and contact.
+// Calculate offsets once so the physics only samples the seabed at run time.
+function shellY(x,z,width){
+ const curve=v=>{const a=clamp(v,0,1);return a*a*(3-2*a)};
+ const a=Math.abs(x),f=clamp(a/width,0,1);
+ const run=curve((-z-33.5)/12.45),tip=curve((-z-47.65)/3.08);
+ const arch=Math.exp(-(((a-3.67)/2.22)**2)),skeg=1-curve((a-.28)/.88);
+ const fore=curve((z-12)/20.3),mid=-5+3.8*fore**2;
+ const aft=-2.38+1.36*arch-2.60*skeg;
+ const base=(mid+(aft-mid)*run)*(1-.94*tip);
+ const bilge=1-Math.sqrt(Math.max(0,1-Math.pow(f,5.5-fore*3)));
+ return base+(.2-base)*bilge;
+}
+const keelPoints=[];
+for(const z of [0,-47,-44,-39,-32,-24,-16,-8,8,14,16,18,20,23,26,29]){
+ const half=z< -45?8.3:z<=13?8.23:z<17?8.1:z<24?8.1-(z-17)*.25:6.35-(z-24)*.48;
+ for(const x of [0,-half*.7,half*.7])keelPoints.push([x,z,Math.max(0,5+shellY(x,z,half))]);
+}
+for(const x of [-3.67,3.67])keelPoints.push([x,-46.52,.14],[x,-48.52,.21]);
 function keel(s,x=s.x,z=s.z,h=s.h){
  if(!inMap(geo,x,z,54)&&!inMap(macae,x,z,54))return null;
  const c=Math.cos(h),a=Math.sin(h),tide=tideAt(s);
- let bed=Infinity,end=0,partial=false;
- for(const [port,forward] of keelPoints){
+ let best=Infinity,bed=0,end=0,side=0,partial=false;
+ for(const [port,forward,rise] of keelPoints){
   const d=bedAt(x+c*port+a*forward,z-a*port+c*forward,s.bankExercise);
   if(d==null){partial=true;continue}
-  if(d<bed){bed=d;end=forward}
+  if(d+rise<best){best=d+rise;bed=d;end=forward;side=port}
  }
- if(bed===Infinity)return null;
- const water=bed+tide,ukc=water-s.draft;
- return {bed,tide,water,ukc,partial,part:end>13?'proa':end<-28?'popa':'meia-nau'};
+ if(best===Infinity)return null;
+ const water=bed+tide,ukc=best+tide-s.draft;
+ return {bed,tide,water,ukc,partial,side,end,part:end>13?'proa':end<-28?'popa':'meia-nau'};
 }
 function bottomCheck(s){
  const k=keel(s);
@@ -1076,5 +1093,5 @@ if(s.pump){if(!stable(s)||dist(s,workPoint(s,'b'))>13||!s.hose)s.pump=false;else
 if(s.task&&!s.task.ready){s.task.progress=Math.min(1,s.task.progress+service/90);s.task.ready=s.task.progress>=1}}
 function task(s,i){if(s.task||!roles[s.role][i+2])return false;s.task={name:roles[s.role][i+2],progress:0,ready:false};return true}
 function finishTask(s){if(!s.task?.ready)return false;s.xp+=25;s.tasks++;s.task=null;return true}
-return{sternGear,dpLoads,dpPlant,seaWeather,environmentalFlow,tidalStream,hullFlow,crewSize,crewExchange,roster,dutyWatch,shipMinutes,station,dpRadius,driveOutput,bedAt,tideAt,keel,depthSettings,recoverGrounding,trainingBank,practiceStart,shoals,soundings,fairways,signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
+return{shellY,sternGear,dpLoads,dpPlant,seaWeather,environmentalFlow,tidalStream,hullFlow,crewSize,crewExchange,roster,dutyWatch,shipMinutes,station,dpRadius,driveOutput,bedAt,tideAt,keel,depthSettings,recoverGrounding,trainingBank,practiceStart,shoals,soundings,fairways,signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
 
