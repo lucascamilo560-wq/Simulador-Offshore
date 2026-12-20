@@ -22,6 +22,7 @@ const visitPoints=[
  ['bow','Bow thruster',-1,0,17.55,0],
  ['saida','Saída BB para o convés',-1,-2.15,.84,0],
  ['interna','Escada interna',-1,1.78,8.24,0],
+ ['encontro','Ponto de encontro · baia 1',0,0,3.95,Math.PI],
  ['carga','Convés de carga',0,0,-3.9,Math.PI],
  ['amarracao','Espalha-cabo · BE',0,8.07,-6.15,Math.PI],
  ['cozinha','Cozinha',0,4.95,11.95,2.63],
@@ -32,6 +33,7 @@ const visitPoints=[
  ['camarotes','Camarotes · tripulação',1,-2.1,9.6,-1.6],
  ['vigia','Vigia do camarote BB 3',1,-5.62,20.33,-Math.PI/2],
  ['proa','Proa',1,0,22.63,0],
+ ['fuga','Rota de fuga · proa',1,0,31.57,Math.PI],
  ['oficiais','Camarotes · oficiais',2,-1.8,10.3,-1.67],
  ['ponte','Passadiço',3,-2.6,11.85,.37]
 ];
@@ -42,7 +44,7 @@ function visitPoint(id){
  const floor=walkDeckAt(x,z,y);
  if(walkCollision(floor,x,z,s)){toast('A passagem está ocupada.');return}
  if(cam!==10)switchCamera(10);
- walker={x,z,level,y,yaw,pitch:id==='vigia'?-.081:id==='refeitorio'?-.28:id==='ponte'?-.112:id==='cozinha'?-.24:id==='interna'||id==='saida'?.32:-.12,place:name};
+ walker={x,z,level,y,yaw,pitch:id==='fuga'?-.47:id==='encontro'?-.71:id==='vigia'?-.081:id==='refeitorio'?-.28:id==='ponte'?-.112:id==='cozinha'?-.24:id==='interna'||id==='saida'?.32:-.12,place:name};
  walkHeld={};walkHud();update();
 }
 function shipPlan(level=walker.level){
@@ -62,12 +64,24 @@ function shipPlan(level=walker.level){
   for(const {x,z,w,l} of list)plan+=rect(BOX(x-w/2,x+w/2,z-l/2,z+l/2),'#ba7850');
  }
  for(const b of walkSurfaces)if(b.stair&&(b.level===level||b.level+1===level))plan+=rect(b,'#eab959');
+ if(level===1||level===0){
+  for(const sign of level===1?[-1,1]:[1]){
+   const points=escapeRoute(sign).filter(p=>p[2]===level).map(([x,z])=>[X(z),Y(x)]);
+   plan+='<polyline points="'+points.join(' ')+'" fill="none" stroke="#ffda51" stroke-width="1.8"/>';
+   for(let j=1;j<points.length;j++){
+    const [a,b]=points[j-1],[x,y]=points[j];
+    if(Math.hypot(x-a,y-b)<10)continue;
+    plan+='<path transform="translate('+((a+x)/2)+' '+((b+y)/2)+') rotate('+(Math.atan2(y-b,x-a)*180/Math.PI)+')" d="M4 0L-3 -3V3Z" fill="#ffda51"/>';
+   }
+  }
+  if(!level)plan+='<circle cx="'+X(musterZ)+'" cy="'+Y(0)+'" r="4" fill="#008451" stroke="white"/>';
+ }
  plan+='<g fill="#bfdbdd" font-size="9"><text x="6" y="11">BB</text><text x="6" y="'+(H-4)+'">BE</text><text x="276" y="11">PROA →</text></g>';
  for(const [,name,,x,z] of items)plan+='<circle cx="'+X(z)+'" cy="'+Y(x)+'" r="2.4" fill="#a2f5cf"><title>'+name+'</title></circle>';
- if(level===walker.level)plan+='<g transform="translate('+X(walker.z)+' '+Y(walker.x)+') rotate('+(90-walker.yaw*180/Math.PI)+')"><circle r="5" fill="#162d38" stroke="white"/><path d="M10 0L-3 4L-1 0L-3 -4Z" fill="#60f3bc"/></g>';
+ if(level===walker.level)plan+='<g transform="translate('+X(walker.z)+' '+Y(walker.x)+') rotate('+(walker.yaw*180/Math.PI)+')"><circle r="5" fill="#162d38" stroke="white"/><path d="M10 0L-3 4L-1 0L-3 -4Z" fill="#60f3bc"/></g>';
  plan+='</svg>';
  popup('Planta · '+walkNames[level],'<div class="tourTabs">'+[-1,0,1,2,3].map((l,i)=>'<button data-floor="'+l+'" class="'+(level===l?'primary':'')+'">'+['PM','Principal','01','02','03'][i]+'</button>').join('')+'</div><div class="planDrawing">'+plan+'</div>'+
- '<p>Amarelo indica escadas. A seta mostra sua posição. Selecione um local para ir até ele.</p><div class="tourRooms">'+items.map(([id,name])=>'<button data-visit="'+id+'">'+name+'</button>').join('')+'</div>','plan');
+ '<p>As setas amarelas levam da proa à escada e ao ponto de encontro na baia 1. A seta verde mostra sua direção. Toque em um local para visitá-lo.</p><div class="tourRooms">'+items.map(([id,name])=>'<button data-visit="'+id+'">'+name+'</button>').join('')+'</div>','plan');
  document.querySelectorAll('[data-floor]').forEach(b=>b.onclick=()=>shipPlan(+b.dataset.floor));
  document.querySelectorAll('[data-visit]').forEach(b=>b.onclick=()=>{close();visitPoint(b.dataset.visit)});
 }
@@ -82,7 +96,7 @@ function walkHud(){let activeWalk=cam===10;document.body.classList.toggle('walki
  const door=nearestDoor(walker);
  $('walkDoor').hidden=door===null;
  if(door!==null)txt('walkDoor',(s.shutDoors?.[door]?'Abrir':'Fechar')+(typeof door==='string'?' porta':' estanque'));
- txt('walkLevel',walkNames[walker.level]);txt('walkPlace',walker.place||'A bordo');}}
+ txt('walkLevel',walkNames[walker.level]);txt('walkPlace',walker.level===0&&Math.abs(walker.x)<1.45&&Math.abs(walker.z-musterZ)<1.34?'Ponto de encontro · baia 1':walker.place||'A bordo');}}
 // Only a successful drop opens the cutaway. The operation is already saved,
 // so leaving the camera, pausing or reloading can never repeat a mission step.
 let dropShot=null;
@@ -469,7 +483,7 @@ function rescueHud(){
  if(!e)return;
  const count=e.safe.reduce((a,b)=>a+b,0);
  const float=e.launch.some((v,i)=>i&&v!==null&&e.age>=v+3&&e.safe[i]<8);
- const label={order:'Reunir tripulação',muster:'Reunindo…',boat:'Arriar bote',raft:'Lançar balsa '+(e.launch[1]===null?'1':'2'),boarding:'Embarcando…',swim:e.guiding?'Nadando…':float?'Nadar até a balsa':'Inflando balsas…',count:'Conferir os 15',done:campaign?'Voltar à viagem':'Novo embarque'};
+ const label={order:'Reunir tripulação',muster:'Reunindo na baia 1…',boat:'Arriar bote',raft:'Lançar balsa '+(e.launch[1]===null?'1':'2'),boarding:'Embarcando…',swim:e.guiding?'Nadando…':float?'Nadar até a balsa':'Inflando balsas…',count:'Conferir os 15',done:campaign?'Voltar à viagem':'Novo embarque'};
  txt('rescueTitle',e.stage==='done'?'Resgate concluído · +75 XP':e.water?'Homens ao mar · abandono':'Comandante · abandonar o navio');
  txt('rescueRead',e.aboard+' a bordo · '+e.water+' na água · '+count+'/15 a salvo');
  txt('rescueAct',label[e.stage]);
@@ -995,7 +1009,7 @@ function seaTrial(knots,from){
  if(clearView)$('viewToggle').onclick();
  update();toast('Treino · '+knots+' nós de '+degrees(from)+' · ondas de '+metres(seaWeather(s).height));
 }
-function settings(){popup('Configurações · Alpha 0.9.22','<p>Simulador 3D original e local. Sem pagamentos reais ou cadastro.</p><button id="audioSettings">Som a bordo · volumes</button><div class="item"><label for="gfx">Qualidade gráfica</label><select id="gfx">'+[["auto","Automática"],["economy","Econômica"],["balanced","Equilibrada"],["high","Alta"]].map(([mode,label])=>'<option value="'+mode+'" '+(quality===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div><div class="item"><label for="sky">Tempo e mar</label><select id="sky">'+Object.entries(skyModes).map(([mode,label])=>'<option value="'+mode+'" '+((s.sky||'variavel')===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div>'+seaSettings()+'<div class="item"><label for="factor">Tempo</label><select id="factor">'+S.timeScales.map(x=>'<option value="'+x+'" '+(x===s.factor?'selected':'')+'>×'+x+'</option>').join('')+'</select></div><div class="item"><label for="plan">Plano de demonstração</label><select id="plan"><option value="free" '+(s.plan==='free'?'selected':'')+'>Gratuito</option><option value="pro" '+(s.plan==='pro'?'selected':'')+'>Pro teste</option></select></div><div class="item"><label for="weather">Corrente</label><select id="weather" '+(s.plan==='free'?'disabled':'')+'><option value="normal" '+(!s.rough?'selected':'')+'>Normal</option><option value="rough" '+(s.rough?'selected':'')+'>Corrente forte</option></select></div><p>Gratuito: campanha completa. Pro teste: corrente forte e exercício independente de avaria.</p><div class="list"><button id="free">'+(campaign?'Voltar à viagem':'Treino de manobra (sem afetar a viagem)')+'</button><button id="portPractice">Treinar entrada do Porto do Açu T2</button><button id="berthPractice">Treinar atracação no Açu (junto ao cais)</button><button id="berthBoreste">Treinar berço convencional · boreste</button><button id="pierPractice">Portos e berços · Açu e Macaé</button><button id="slipPractice">Treinar entrada em gaveta (Slip)</button><button id="portOverview">Vista aérea do terminal B-Port</button><button id="inspectPSV">PSV em navegação · entardecer</button><button id="deckDay">Inspecionar convés · dia</button><button id="deckNight">Inspecionar convés · noite</button><button id="plantPractice">Conhecer a praça de máquinas</button><button id="walkPractice">Explorar a embarcação a pé</button><button id="sideNight">Inspecionar corredor BE · noite</button><button id="rescueNight">Inspecionar salvatagem · noite</button><button id="approachPractice">Treinar aproximação offshore</button><button id="failure" '+(s.plan==='free'?'disabled':'')+'>Exercício Pro: perda de propulsor</button><button id="restart">Nova viagem (mantém XP)</button><button id="save">Salvar e continuar</button><button id="anchorMenu">Ferro e fundeio</button><button id="engineMenu">Praça de máquinas</button><button id="onboardMenu">A bordo / manifesto</button></div><p style="margin-top:12px">Teclado: W/S propulsão, A/D guinada, Q/E lateral, espaço neutro, C câmera. Arraste o cenário para orbitar. Não é treinamento homologado ou carta náutica.</p>','settings');$('audioSettings').onclick=soundMenu;$('gfx').onchange=e=>{setGraphics(e.target.value);toast('Qualidade gráfica ajustada.')};$('inspectPSV').onclick=()=>{close();inspectPSV(s.sky)};$('deckDay').onclick=()=>{close();inspectDeck(false)};$('deckNight').onclick=()=>{close();inspectDeck(true)};$('plantPractice').onclick=()=>{close();inspectDeck(false);beginWalk(-1)};$('walkPractice').onclick=()=>{close();inspectDeck(false);beginWalk(0)};$('sideNight').onclick=()=>{close();inspectDeck(true,8)};$('rescueNight').onclick=()=>{close();inspectDeck(true,9)};$('factor').onchange=e=>setTime(+e.target.value);$('plan').onchange=e=>{s.plan=e.target.value;if(s.plan==='free')s.rough=false;save();settings()};$('weather').onchange=e=>{s.rough=e.target.value==='rough';save()};bindSeaSettings();$('restart').onclick=()=>{close();reset()};$('free').onclick=()=>{close();togglePractice()};$('berthBoreste').onclick=()=>{close();conventionalBE()};$('pierPractice').onclick=()=>portCatalogue();$('slipPractice').onclick=slipMenu;$('portOverview').onclick=()=>{close();portOverview()};$('approachPractice').onclick=()=>{close();togglePractice(true)};$('portPractice').onclick=()=>{close();togglePractice('port')};$('berthPractice').onclick=()=>{close();togglePractice('berth')};$('failure').onclick=()=>{if(s.hose||anim||s.mooringOp){toast('Finalize a operação primeiro.');return}togglePractice(true);s.stage=5;s.x=S.ports.a.x-130;s.z=S.ports.a.z-200;s.h=0;s.u=s.w=s.throttle=0;s.moored=s.dp=s.guide=false;s.anchor='peado';s.engines=[true,true];S.failure(s,1);close();save();update();toast('Avaria de boreste simulada.')};$('save').onclick=()=>{save();close();toast('Progresso salvo neste aparelho.')};$('anchorMenu').onclick=anchor;$('engineMenu').onclick=engine;$('onboardMenu').onclick=onboard}
+function settings(){popup('Configurações · Alpha 0.9.23','<p>Simulador 3D original e local. Sem pagamentos reais ou cadastro.</p><button id="audioSettings">Som a bordo · volumes</button><div class="item"><label for="gfx">Qualidade gráfica</label><select id="gfx">'+[["auto","Automática"],["economy","Econômica"],["balanced","Equilibrada"],["high","Alta"]].map(([mode,label])=>'<option value="'+mode+'" '+(quality===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div><div class="item"><label for="sky">Tempo e mar</label><select id="sky">'+Object.entries(skyModes).map(([mode,label])=>'<option value="'+mode+'" '+((s.sky||'variavel')===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div>'+seaSettings()+'<div class="item"><label for="factor">Tempo</label><select id="factor">'+S.timeScales.map(x=>'<option value="'+x+'" '+(x===s.factor?'selected':'')+'>×'+x+'</option>').join('')+'</select></div><div class="item"><label for="plan">Plano de demonstração</label><select id="plan"><option value="free" '+(s.plan==='free'?'selected':'')+'>Gratuito</option><option value="pro" '+(s.plan==='pro'?'selected':'')+'>Pro teste</option></select></div><div class="item"><label for="weather">Corrente</label><select id="weather" '+(s.plan==='free'?'disabled':'')+'><option value="normal" '+(!s.rough?'selected':'')+'>Normal</option><option value="rough" '+(s.rough?'selected':'')+'>Corrente forte</option></select></div><p>Gratuito: campanha completa. Pro teste: corrente forte e exercício independente de avaria.</p><div class="list"><button id="free">'+(campaign?'Voltar à viagem':'Treino de manobra (sem afetar a viagem)')+'</button><button id="portPractice">Treinar entrada do Porto do Açu T2</button><button id="berthPractice">Treinar atracação no Açu (junto ao cais)</button><button id="berthBoreste">Treinar berço convencional · boreste</button><button id="pierPractice">Portos e berços · Açu e Macaé</button><button id="slipPractice">Treinar entrada em gaveta (Slip)</button><button id="portOverview">Vista aérea do terminal B-Port</button><button id="inspectPSV">PSV em navegação · entardecer</button><button id="deckDay">Inspecionar convés · dia</button><button id="deckNight">Inspecionar convés · noite</button><button id="plantPractice">Conhecer a praça de máquinas</button><button id="walkPractice">Explorar a embarcação a pé</button><button id="sideNight">Inspecionar corredor BE · noite</button><button id="rescueNight">Inspecionar salvatagem · noite</button><button id="approachPractice">Treinar aproximação offshore</button><button id="failure" '+(s.plan==='free'?'disabled':'')+'>Exercício Pro: perda de propulsor</button><button id="restart">Nova viagem (mantém XP)</button><button id="save">Salvar e continuar</button><button id="anchorMenu">Ferro e fundeio</button><button id="engineMenu">Praça de máquinas</button><button id="onboardMenu">A bordo / manifesto</button></div><p style="margin-top:12px">Teclado: W/S propulsão, A/D guinada, Q/E lateral, espaço neutro, C câmera. Arraste o cenário para orbitar. Não é treinamento homologado ou carta náutica.</p>','settings');$('audioSettings').onclick=soundMenu;$('gfx').onchange=e=>{setGraphics(e.target.value);toast('Qualidade gráfica ajustada.')};$('inspectPSV').onclick=()=>{close();inspectPSV(s.sky)};$('deckDay').onclick=()=>{close();inspectDeck(false)};$('deckNight').onclick=()=>{close();inspectDeck(true)};$('plantPractice').onclick=()=>{close();inspectDeck(false);beginWalk(-1)};$('walkPractice').onclick=()=>{close();inspectDeck(false);beginWalk(0)};$('sideNight').onclick=()=>{close();inspectDeck(true,8)};$('rescueNight').onclick=()=>{close();inspectDeck(true,9)};$('factor').onchange=e=>setTime(+e.target.value);$('plan').onchange=e=>{s.plan=e.target.value;if(s.plan==='free')s.rough=false;save();settings()};$('weather').onchange=e=>{s.rough=e.target.value==='rough';save()};bindSeaSettings();$('restart').onclick=()=>{close();reset()};$('free').onclick=()=>{close();togglePractice()};$('berthBoreste').onclick=()=>{close();conventionalBE()};$('pierPractice').onclick=()=>portCatalogue();$('slipPractice').onclick=slipMenu;$('portOverview').onclick=()=>{close();portOverview()};$('approachPractice').onclick=()=>{close();togglePractice(true)};$('portPractice').onclick=()=>{close();togglePractice('port')};$('berthPractice').onclick=()=>{close();togglePractice('berth')};$('failure').onclick=()=>{if(s.hose||anim||s.mooringOp){toast('Finalize a operação primeiro.');return}togglePractice(true);s.stage=5;s.x=S.ports.a.x-130;s.z=S.ports.a.z-200;s.h=0;s.u=s.w=s.throttle=0;s.moored=s.dp=s.guide=false;s.anchor='peado';s.engines=[true,true];S.failure(s,1);close();save();update();toast('Avaria de boreste simulada.')};$('save').onclick=()=>{save();close();toast('Progresso salvo neste aparelho.')};$('anchorMenu').onclick=anchor;$('engineMenu').onclick=engine;$('onboardMenu').onclick=onboard}
 $('action').onclick=action;$('manifest').onclick=manifest;$('role').onclick=roles;$('career').onclick=career;$('engine').onclick=engine;$('anchor').onclick=anchor;$('menu').onclick=onboard;$('stop').onclick=stop;$('dp').onclick=dp;$('guide').onclick=guide;$('camera').onclick=cameraMenu;$('time').onclick=timeMenu;$('timeTop').onclick=timeMenu;$('viewCrew').onclick=onboard;
 const manete=$('throttle');let manetePointer=null;
 function throttleInput(e){if(!setManete(Number(e.target.value)))e.target.value=s.throttle}
@@ -1562,7 +1576,18 @@ function frame(now){let dt=Math.max(0,Math.min(.5,(now-last)/1000));last=now;if(
  const surfaceShot=cam===11&&sternFocus===3&&dropAge()<2.35;
  if(cam===11&&!surfaceShot)seabedCamera(s,eye);
  let marker=targetMarker(s),scene=$('scene'),mp=cam===10||cam===11?null:projectTarget(marker,eye,look,scene.clientWidth,scene.clientHeight,onboardUp(cam,motion)),el=$('unitMarker');el.hidden=!mp;if(mp){el.style.left=mp.x+'px';el.style.top=mp.y+'px';txt('unitMarkerLabel',marker.label)}
- try{if(screenPage>=0)updateDisplays(s,t);r.frame(s,eye,look,t,anim,surfaceShot?0:cam,s.plot?.points?.[0]||null,dropAge())}catch(e){if(!(r instanceof SoftRender)){console.warn('Falha de renderização, alternando modo.',e);useSoftwareRenderer()}else console.error(e)};if(now-ui>150){update();ui=now}if(now-stored>3000){save();stored=now}requestAnimationFrame(frame)}
+ const draw=()=>r.frame(s,eye,look,t,anim,surfaceShot?0:cam,s.plot?.points?.[0]||null,dropAge());
+ try{
+  if(screenPage>=0)updateDisplays(s,t);
+  draw();
+ }catch(e){
+  if(!(r instanceof SoftRender)){
+   console.warn('Falha de renderização, alternando modo.',e);
+   // Repaint the same instant. Never step the voyage or commit the lift twice.
+   try{useSoftwareRenderer();draw()}catch(failure){console.error(failure)}
+  }else console.error(e);
+ }
+ if(now-ui>150){update();ui=now}if(now-stored>3000){save();stored=now}requestAnimationFrame(frame)}
 window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden){walkHeld={};held={};manetePointer=null;releaseJoy();save();}last=performance.now()});
 try{
  const choice=new URLSearchParams(location.search||'').get('campanha');

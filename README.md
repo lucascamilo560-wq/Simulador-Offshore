@@ -318,3 +318,12 @@ Em **Bordo → Treino · gato e eslinga**, escolha [entrega na P-25](https://sim
 - O painel do cais indica o bordo observado em relação à proa e distingue desalinhamento, afastamento das defensas e diferença longitudinal. No P3B do cenário, proa para fora corresponde a cerca de 031° com o cais a bombordo.
 
 Execute `node tests/rotation.test.cjs` para verificar as transições, a continuidade do calendário, a conservação dos saldos e as derrotas. O HTML autônomo inclui as mesmas regras.
+
+### Alpha 0.9.23
+
+[Retomar o embarque](https://simulador-offshore.vercel.app/?campanha=1) · [Rota da proa](https://simulador-offshore.vercel.app/?bordo=fuga) · [Ponto de encontro](https://simulador-offshore.vercel.app/?bordo=encontro)
+
+- A pintura do contêiner usa o número final de códigos como `I1`, `1-I1` e `12-B4`. A carga conserva o código inteiro no manifesto e na partida salva. Isso corrige o desaparecimento do navio e do cais durante a transferência. As cargas confirmadas permanecem a bordo ao retomar. Um içamento interrompido antes da confirmação pode ser repetido.
+- Na proa, siga as setas amarelas para ré. Contorne o casario por BB ou BE, desça a escada de boreste e siga até o símbolo verde no centro do convés, junto à baia 1. A planta mostra o trajeto nos dois pisos. No exercício de abandono, a câmera acompanha a reunião dos 15 tripulantes antes do lançamento do bote.
+
+Para verificar a renderização do manifesto e a circulação com carga, execute `node tests/manifest-render.test.cjs` e `node tests/escape.test.cjs`.
