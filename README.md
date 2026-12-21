@@ -372,3 +372,15 @@ Execute `node tests/navigation.test.cjs` para verificar distâncias, reduções 
 - O treino de dez lingadas começa no Cais Norte 1, amarrado por bombordo. Toque em **Descarregar volume** a cada lingada. A vista externa mostra os volumes em terra. **Retomar viagem** devolve o jogador à campanha salva.
 
 Os testes de distância e de trajetória estão em `tests/navigation.test.cjs` e `tests/rigging.test.cjs`. Os limites e as dimensões das áreas de trabalho são parâmetros do jogo.
+
+### Alpha 0.9.27
+
+- [Teste de deriva](https://simulador-offshore.vercel.app/?aproximacao=1&dist=1852). A chamada de chegada e início do teste fica disponível a 2 MN. Fora dos 500 m, deixe o navio perder seguimento com os comandos em neutro. Transmita o resultado após 60 s simulados. Confira os sete itens recebidos pelo VHF. Uma pendência mantém a entrada bloqueada. Uma nova deriva substitui o relatório e a ordem anterior.
+- Na chegada ao Açu ou a Imbetiba na campanha, chame pelo VHF a até 6 MN do berço. Confirme os seis grupos de informações. A autorização vale para aquela escala. O comando **Amarrar** continua restrito aos últimos 50 m e a conferência de alinhamento segue independente.
+- [Radar com três contatos](https://simulador-offshore.vercel.app/?ponte=ais). Abra **Telas → AIS** no passadiço para ver as marcações, distâncias, proas, rumos e velocidades do tráfego simulado até 12 MN. O radar prioriza o contato em risco mais imediato dentro da escala selecionada. CPA e TCPA são projeções lineares. O exercício de roda a roda começa isolado do progresso salvo.
+- [Fundeio no F11](https://simulador-offshore.vercel.app/?ferro=1). O ferro mantém sua posição no fundo. O navio gira com o esforço combinado da corrente e do vento, dentro do alcance simulado da amarra. A carta na escala de manobra mostra o ferro. Em deriva livre, o vento lateral sobre o casario e a diferença de corrente entre proa e popa podem mudar a proa mesmo sem propulsão.
+- [Carta de derrota](https://simulador-offshore.vercel.app/?rota=1). Alterne a escala até **Oceânica · ANP**. Toque em **Sondar** para consultar estimativas em metros sem alterar a derrota. Veja as fontes em [Batimetria](data/BATHYMETRY.md).
+
+Os checklists são adaptações de jogo. Os alcances, o tempo de teste, as liberações e os alertas não têm validade operacional. O conteúdo combina o [GOMO, apêndice 8-A](https://www.g-omo.info/gomo), o [procedimento do VTS do Açu, seção 5.5](https://portodoacu.com.br/wp-content/uploads/2025/08/PO.PA_.COR_.005-Procedimento-para-os-Usuarios-na-Area-VTS-do-Porto-do-Acu.pdf) e as [informações públicas da Petrobras sobre Macaé](https://petrobras.com.br/quem-somos/porto-de-macae). O canal 14 corresponde à comunicação com o píer de Imbetiba. As perguntas não reproduzem formulários de contratantes. Os campos do [AIS classe A](https://navcen.uscg.gov/ais-class-a-reports) são simulados e os identificadores são fictícios.
+
+Rode `node tests/bridge-watch.test.cjs` para conferir a inversão da corrente, a deriva, a entrada por VHF, os contatos AIS e a cobertura da grade oceânica.

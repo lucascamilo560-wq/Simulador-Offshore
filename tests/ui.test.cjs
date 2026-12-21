@@ -84,7 +84,7 @@ assert.equal(nodes.radioBtn.hidden,false);assert.match(nodes.distance.textConten
 assert.equal(vm.runInContext("radioUnit()",c),'a');
 vm.runInContext("s.driftReports.a={x:.1,z:.1,speed:.27,heading:45,elapsed:60};Offshore.reportDrift(s,'a');update()",c);
 assert.equal(vm.runInContext("Offshore.workMarker(s)",c),null);
-vm.runInContext("Offshore.authorize(s,'a');update()",c);
+vm.runInContext("Offshore.authorize(s,'a',Offshore.entryChecks.offshore.map(()=>true));update()",c);
 assert.match(nodes.routeSummary.textContent,/Posição DP/);assert.equal(nodes.action.textContent,'Confirmar posição');
 assert.equal(vm.runInContext("targetMarker(s).x===Offshore.unitCenter('a').x&&Offshore.workMarker(s).x===s.approachPlans.a.x&&s.plot.points[0].work",c),true);
 assert.equal(vm.runInContext("projectTarget({x:0,y:0,z:-100},[0,0,0],[0,0,100],400,800)",c),null);
@@ -169,7 +169,7 @@ const stow87=vm.runInContext(`(()=>{
  let largest=0,smallest=99,valid=true,geometry=true;for(let i=0;i<25;i++){let a=Offshore.generateService('full'),b=Offshore.generateService('emergency'),p=a.stowage;largest=Math.max(largest,p.length);smallest=Math.min(smallest,p.length);valid&&=b.stowage.length>=1&&b.stowage.length<=2&&p.every((x,j)=>Math.abs(x.x)-x.w/2>=1.65-1e-6&&Math.abs(x.x)+x.w/2<=Offshore.vesselSpec.cargoRail.inner+1e-6&&p.every((y,k)=>j===k||Math.abs(x.x-y.x)>=(x.w+y.w)/2+.24-1e-6||Math.abs(x.z-y.z)>=(x.l+y.l)/2+.24-1e-6));if(i===0)geometry=stowageGeo({stowage:p}).d.every(Number.isFinite)}return {largest,smallest,valid,geometry}
 })()`,c);assert.ok(stow87.smallest>5&&stow87.valid&&stow87.geometry);
 vm.runInContext("campaign=null;s=Offshore.fresh();s.xp=123;startService('emergency',true);serviceManifest()",c);assert.match(nodes.modaltitle.textContent,/ordem variável/);assert.match(nodes.modalbody.innerHTML,/Baia/);assert.equal(vm.runInContext('campaign.xp',c),123);
-vm.runInContext(`(()=>{let u=s.serviceOrder.units[0];s.driftReports[u]={x:.15,z:.12,speed:.37,heading:51,elapsed:60};Offshore.reportDrift(s,u);Offshore.authorize(s,u);let p=Offshore.workPoint(s,u);s.x=p.x;s.z=p.z;s.h=s.approachPlans[u].h;Offshore.dp(s);s.dpError=0;for(let i=0;i<100;i++)Offshore.step(s,.1);update()})()`,c); 
+vm.runInContext(`(()=>{let u=s.serviceOrder.units[0];s.driftReports[u]={x:.15,z:.12,speed:.37,heading:51,elapsed:60};Offshore.reportDrift(s,u);Offshore.authorize(s,u,Offshore.entryChecks.offshore.map(()=>true));let p=Offshore.workPoint(s,u);s.x=p.x;s.z=p.z;s.h=s.approachPlans[u].h;Offshore.dp(s);s.dpError=0;for(let i=0;i<100;i++)Offshore.step(s,.1);update()})()`,c); 
 vm.runInContext("serviceAction();for(let i=0;i<5&&s.serviceOrder.phase==='work';i++){serviceAction();if(anim){advanceHoist(anim,LIFT_DURATION);finishHoist()}}",c);
 assert.equal(vm.runInContext('s.serviceOrder.phase',c),'return');
 vm.runInContext("s.x=Offshore.ports.port.x;s.z=Offshore.ports.port.z;s.h=Offshore.dockHeading;s.u=s.w=0;s.contact=false;s.trafficContact=null;s.anchor='pronto';s.moored=true;serviceAction()",c);assert.match(nodes.title.textContent,/Ordem concluída/);

@@ -8,7 +8,7 @@ function approach(distance){
  s.driftReports[id]={x:-.21,z:.12,elapsed:60};
  assert.ok(S.reportDrift(s,id));
  assert.equal(S.station(s),null);
- assert.ok(S.authorize(s,id));
+ assert.ok(S.authorize(s,id,S.entryChecks.offshore.map(()=>true)));
  const t=S.workPoint(s,id);
  s.x=t.x;s.z=t.z+distance;s.h=-3*Math.PI/180;
  assert.ok(S.dp(s));

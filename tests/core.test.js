@@ -1,10 +1,13 @@
 const assert=require('node:assert/strict'),S=require('../core');let s=S.fresh();function act(){let a=S.action(s);assert.equal(a.ok,true,a.msg);for(let i=0;s.mooringOp&&i<200;i++)S.step(s,.1);assert.equal(s.mooringOp,null)}function positioningFixture(t){s.x=t.x;s.z=t.z;s.h=t===S.ports.port?S.dockHeading:0;s.u=s.w=s.throttle=0;s.dp=false;
  if(t!==S.ports.port){let id=Object.keys(S.ports).find(id=>S.ports[id]===t),u=S.unitCenter(id);s.x=u.x-650;s.z=u.z;s.factor=5;
  assert.equal(S.authorize(s,id),false);let test=S.startDrift(s,id);assert.ok(test.ok,test.msg);for(let i=0;i<610&&s.driftTest.status==='running';i++)S.step(s,.1);
- assert.equal(s.driftTest.status,'ready',s.driftTest.msg);assert.ok(s.driftReports[id].speed>0);assert.ok(S.reportDrift(s,id));assert.ok(S.authorize(s,id));
+ assert.equal(s.driftTest.status,'ready',s.driftTest.msg);assert.ok(s.driftReports[id].speed>0);assert.ok(S.reportDrift(s,id));assert.ok(S.authorize(s,id,S.entryChecks.offshore.map(()=>true)));
  let p=S.workPoint(s,id);s.x=p.x;s.z=p.z;s.h=s.approachPlans[id].h;s.u=s.w=s.yaw=s.throttle=0;s.factor=1;assert.ok(S.dp(s));assert.ok(S.stable(s));}}
 
-act();assert.equal(S.action(s).ok,false);s.anchor='pronto';act();assert.equal(S.action(s).ok,false);assert.equal(S.route,undefined);positioningFixture(S.ports.port);act();for(let i=0;i<5;i++)act();assert.equal(s.stage,4);assert.equal(s.bulk.stock,0);act();act();s.factor=1800;for(let i=0;i<30;i++)S.step(s,.5);assert.equal(s.bulk.stock,600);act();s.factor=1;act();positioningFixture(S.ports.a);assert.ok(S.stable(s));act();for(let i=0;i<3;i++)act();act();positioningFixture(S.ports.b);act();act();act();act();assert.equal(s.stage,11);assert.equal((600-s.volume)/s.rate,6);act();assert.ok(s.pump);s.factor=120;for(let i=0;i<1805;i++)S.step(s,.1);assert.equal(s.volume,600);act();act();assert.equal(s.stage,13);assert.ok(s.cargo.every(x=>x===2));assert.equal(s.hose,false);assert.equal(s.voyages,1);s=S.fresh();s.stage=11;positioningFixture(S.ports.b);s.hose=true;act();S.failure(s,1);assert.equal(s.pump,false);assert.equal(s.dp,false);assert.equal(S.dp(s),false);s=S.fresh();assert.equal(S.task(s,0),true);assert.equal(S.finishTask(s),false);s.factor=120;s.moored=true;for(let i=0;i<100;i++)S.step(s,.01);assert.equal(S.finishTask(s),true);assert.equal(s.xp,25);console.log('PASS — campanha completa, DP, manifesto, 600m³, falha e carreira');
+act();assert.equal(S.action(s).ok,false);s.anchor='pronto';act();assert.equal(S.action(s).ok,false);assert.equal(S.route,undefined);positioningFixture(S.ports.port);
+assert.match(S.action(s).msg,/VHF/);assert.ok(S.hailPort(s));
+assert.ok(S.authorize(s,'port',S.entryChecks.port.map(()=>true)));
+act();for(let i=0;i<5;i++)act();assert.equal(s.stage,4);assert.equal(s.bulk.stock,0);act();act();s.factor=1800;for(let i=0;i<30;i++)S.step(s,.5);assert.equal(s.bulk.stock,600);act();s.factor=1;act();positioningFixture(S.ports.a);assert.ok(S.stable(s));act();for(let i=0;i<3;i++)act();act();positioningFixture(S.ports.b);act();act();act();act();assert.equal(s.stage,11);assert.equal((600-s.volume)/s.rate,6);act();assert.ok(s.pump);s.factor=120;for(let i=0;i<1805;i++)S.step(s,.1);assert.equal(s.volume,600);act();act();assert.equal(s.stage,13);assert.ok(s.cargo.every(x=>x===2));assert.equal(s.hose,false);assert.equal(s.voyages,1);s=S.fresh();s.stage=11;positioningFixture(S.ports.b);s.hose=true;act();S.failure(s,1);assert.equal(s.pump,false);assert.equal(s.dp,false);assert.equal(S.dp(s),false);s=S.fresh();assert.equal(S.task(s,0),true);assert.equal(S.finishTask(s),false);s.factor=120;s.moored=true;for(let i=0;i<100;i++)S.step(s,.01);assert.equal(S.finishTask(s),true);assert.equal(s.xp,25);console.log('PASS — campanha completa, DP, manifesto, 600m³, falha e carreira');
 function water(){let q=S.fresh();q.x=12000;q.z=-12000;return q}
 s=water();assert.equal(S.setAz(s,0,0,100),true);assert.equal(S.setAz(s,1,0,100),true);for(let i=0;i<300;i++)S.step(s,1/30);assert.ok(s.u>6.5);assert.ok(Math.abs(s.h)<.01);s=water();S.setAz(s,0,0,100);S.setAz(s,1,180,100);for(let i=0;i<120;i++)S.step(s,1/30);assert.ok(Math.abs(s.u)<.01);assert.ok(Math.abs(s.h)>.5);S.failure(s,0);assert.equal(s.power[0],0);assert.equal(S.setAz(s,0,40,50),false);S.zeroAz(s);assert.equal(s.azMode,false);assert.equal(s.power[1],0);s=water();S.setAz(s,0,90,60);S.setAz(s,1,90,60);for(let i=0;i<120;i++)S.step(s,1/30);assert.ok(s.w>1);S.dp(s);assert.equal(s.azMode,false);assert.deepEqual(s.power,[0,0]);console.log('PASS — propulsores independentes, rotação, lateral, falha e transição DP');
 
@@ -63,7 +66,7 @@ s.x=u.x-650;s.z=u.z;s.factor=5;assert.ok(S.startDrift(s,'a').ok);let start={x:s.
 for(let i=0;i<610&&s.driftTest.status==='running';i++)S.step(s,.1);
 assert.equal(s.driftTest.status,'ready');let dr=s.driftReports.a;assert.ok(Math.abs(dr.speed-Math.hypot(s.x-start.x,s.z-start.z)/60*1.94384)<.002);
 assert.equal(S.authorize(s,'a'),false);assert.ok(S.reportDrift(s,'a'));let pl=s.approachPlans.a;
-assert.equal(pl.side,dr.x>=0?'BB':'BE');assert.equal(pl.crane,dr.z>=0?'vante':'ré');assert.equal(Math.sign(pl.x-u.x),Math.sign(dr.x));assert.ok(S.authorize(s,'a'));assert.equal(S.target(s).x,pl.x);
+assert.equal(pl.side,dr.x>=0?'BB':'BE');assert.equal(pl.crane,dr.z>=0?'vante':'ré');assert.equal(Math.sign(pl.x-u.x),Math.sign(dr.x));assert.ok(S.authorize(s,'a',S.entryChecks.offshore.map(()=>true)));assert.equal(S.target(s).x,pl.x);
 s.x=pl.x;s.z=pl.z;s.h=pl.h;s.u=s.w=0;assert.ok(S.dp(s));assert.equal(S.reason(s),'');
 s.stage=6;s.cargo[0]=1;let lift=S.pendingLift(s);assert.equal(lift.anim.crane,pl.crane);assert.equal(lift.anim.side,pl.unitSide);assert.equal(s.cargo[0],1);s.liftActive=true;assert.equal(S.timeFactor(s),1);assert.equal(S.serviceFactor(s),1);assert.equal(S.setThrottle(s,20),false);assert.ok(S.completeLift(s,lift.anim).ok);s.liftActive=false;assert.equal(s.cargo[0],2);
 // An old save at the FPSO finalization stage is compatible without retaking the test.
@@ -160,14 +163,14 @@ case082.x=ref.x-499;case082.z=ref.z;assert.equal(S.startDrift(case082,'a').ok,fa
 assert.match(S.reason(case082),/sem autorização/);S.step(case082,.1);assert.equal(case082.zoneBreach.a,true);
 case082.x=ref.x-S.NM;case082.z=ref.z;assert.ok(S.reportDrift(case082,'a'));assert.equal(S.workMarker(case082),null);assert.equal(S.target(case082).x,ref.x);
 case082.x=ref.x-499;assert.equal(S.authorize(case082,'a'),false);case082.x=ref.x-S.NM;
-assert.ok(S.authorize(case082,'a'));assert.ok(S.workMarker(case082));assert.equal(case082.plot.points[0].work,true);assert.equal(case082.plot.points[0].wait,undefined);assert.equal(case082.plot.points[0].x,case082.approachPlans.a.x);
+assert.ok(S.authorize(case082,'a',S.entryChecks.offshore.map(()=>true)));assert.ok(S.workMarker(case082));assert.equal(case082.plot.points[0].work,true);assert.equal(case082.plot.points[0].wait,undefined);assert.equal(case082.plot.points[0].x,case082.approachPlans.a.x);
 assert.equal(case082.guide,false);assert.equal(case082.throttle,0);
 console.log('PASS — deriva entre 500 m e 2 MN, zona não autorizada, referência comum e alvo DP após autorização');
 
 // Every complete NPC path clears every modeled offshore unit, not just its destination.
 let corridors=S.transitCorridors();assert.equal(corridors.length,28);assert.ok(corridors.every(l=>l.minClearance>=S.trafficReserve));assert.ok(S.trafficReserve>=850);assert.equal(new Set(corridors.map(l=>l.kind)).size,3);
 for(let sec=0;sec<=86400;sec+=600){for(let t of S.trafficAt(sec)){assert.ok(S.allUnits.every(p=>S.dist(t,p)>=S.trafficReserve-1e-6));assert.ok(t.kind);}}
-for(let id of ['a','b','c','d']){let q=S.fresh(),u=S.unitCenter(id);q.x=u.x-750;q.z=u.z;q.driftReports[id]={x:.15,z:.12,speed:.37,heading:51,elapsed:60};assert.ok(S.reportDrift(q,id));assert.ok(S.authorize(q,id));Object.assign(q,S.workPoint(q,id));q.h=q.approachPlans[id].h;assert.ok(S.dp(q));q.factor=120;for(let j=0;j<1200;j++)S.step(q,.1);assert.equal(q.collisionCount,0);assert.ok(S.stable(q));}
+for(let id of ['a','b','c','d']){let q=S.fresh(),u=S.unitCenter(id);q.x=u.x-750;q.z=u.z;q.driftReports[id]={x:.15,z:.12,speed:.37,heading:51,elapsed:60};assert.ok(S.reportDrift(q,id));assert.ok(S.authorize(q,id,S.entryChecks.offshore.map(()=>true)));Object.assign(q,S.workPoint(q,id));q.h=q.approachPlans[id].h;assert.ok(S.dp(q));q.factor=120;for(let j=0;j<1200;j++)S.step(q,.1);assert.equal(q.collisionCount,0);assert.ok(S.stable(q));}
 console.log('PASS — 28 corredores, zonas de proteção para 75 unidades, 24 horas de tráfego e DP nas quatro unidades');
 // Schematic B-Port slips: actual terrain cutouts, occupied/available positions and hull constraints.
 assert.equal(S.slips.length,9);assert.equal(S.parkedVessels.length,4);
@@ -206,24 +209,25 @@ console.log('PASS — 84,73 × 18,29 m, popa sólida alongada e estiva em dez ba
  };
  for(const hold of [{jx:1},{jx:-1},{left:true},{right:true}]){
   const q=water();q.rough=true;
-  const start=q.h;
+  const free={...water(),rough:true};
+  simulateTurn(free,{},8);
   simulateTurn(q,hold,8);
   assert.ok(Math.abs(q.rudder)>29);
   assert.equal(q.u,0);
   assert.ok(S.groundSpeed(q)>.5);
-  assert.equal(q.yaw,0);
-  assert.ok(Math.abs(S.angle(q.h-start))<1e-10);
+  assert.equal(q.yaw,free.yaw);
+  assert.equal(q.h,free.h);
  }
- const pilot=water();S.headingHold(pilot,90);
+ const pilot={...water(),sky:'manual',windKnots:0};S.headingHold(pilot,90);
  simulateTurn(pilot,{},8);
  assert.equal(pilot.h,0);
  assert.equal(pilot.throttle,0);
  S.setThrottle(pilot,50);simulateTurn(pilot,{},15);
  assert.ok(pilot.h>.3);
- const dead=water();S.setThrottle(dead,80);S.failure(dead,0);S.failure(dead,1);
+ const dead={...water(),sky:'manual',windKnots:0};S.setThrottle(dead,80);S.failure(dead,0);S.failure(dead,1);
  simulateTurn(dead,{jx:1});
  assert.equal(dead.h,0);
- const coast=water();coast.u=3;
+ const coast={...water(),sky:'manual',windKnots:0};coast.u=3;
  simulateTurn(coast,{right:true},6);
  assert.ok(coast.h>.01&&coast.h<.05&&coast.throttle===0);
  simulateTurn(coast,{right:true},28);

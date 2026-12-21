@@ -62,7 +62,8 @@ function seabedCamera(s,eye){
 const hawse=[5.54,2.02,29.1],anchorSpan=8.6;
 function anchorPose(s,age,motion){
  const source=motion.point(...hawse);
- const a=Math.sin(s.h),c=Math.cos(s.h),x=s.x+6.65*c+30.1*a,z=s.z-6.65*a+30.1*c;
+ const a=Math.sin(s.h),c=Math.cos(s.h),w=s.anchor==='fundeado'?s.anchorWatch:null;
+ const x=w?.x??(s.x+6.65*c+30.1*a),z=w?.z??(s.z-6.65*a+30.1*c);
  const bed=bedLevel(s,x,z),fall=Offshore.clamp((age-1.45)/4.45,0,1);
  const phase=fall**1.52,settle=smooth((age-5.9)/1.65);
  const crown=[source[0]+(x-source[0])*phase,source[1]-1.09+(bed+.21-source[1]+1.09)*phase,source[2]+(z-source[2])*phase];
@@ -3670,10 +3671,11 @@ function bridgeData(s,full=true){
  const d=Offshore.driveOutput(s),a=Math.sin(s.h),c=Math.cos(s.h),vel=Offshore.bodyMotion(s);
  const range=rangesNM[displayRange]*Offshore.NM;
  const radar=p=>({x:(p.x-s.x)*c-(p.z-s.z)*a,y:(p.x-s.x)*a+(p.z-s.z)*c});
+ const ais=full?Offshore.aisTargets(s,range):[];
  const marks=full?[...Offshore.nearbyTraffic(s,range*2),...Offshore.parkedVessels,...Offshore.launches,...Offshore.allUnits]
   .filter(q=>Offshore.dist(s,q)<=range*1.6):[];
  const water=full?Offshore.keel(s):null,power=s.engines.map((on,i)=>on?((s.azMode||s.dp)?d.power[i]:s.throttle):0);
- return {marks,range,radar,water,power,vel,hdg:((Math.round(s.h*180/Math.PI)%360)+360)%360,
+ return {ais,marks,range,radar,water,power,vel,hdg:((Math.round(s.h*180/Math.PI)%360)+360)%360,
   sog:Offshore.groundSpeed(s)*1.94384,cog:Offshore.course(s),rot:s.yaw*180/Math.PI*60,
   azimuth:s.dp||s.azMode?d.azimuth:[s.rudder,s.rudder],tunnels:s.thrusterActual.map(v=>v*100),
   dp:s.dp?Math.hypot(s.dpX-s.x,s.dpZ-s.z):null,weather:seaWeather(s)};
@@ -3757,7 +3759,9 @@ function updateDisplays(s,t){
     for(const area of Object.values(Offshore.anchorage)){const [x,y]=point(area);ring(x,y,8,green)}
    }
    for(const q of b.marks){
-    const [x,y]=point(q);box(x-4,y-4,8,8,amber);
+    const [x,y]=point(q),alert=b.ais.some(v=>v.id===q.id&&v.risk);
+    if(alert)ring(x,y,10,'#ff755b',3);
+    box(x-4,y-4,8,8,alert?'#ff755b':amber);
     if(q.speed)line(x,y,x+Math.sin(q.h-(radar?s.h:0))*13,y-Math.cos(q.h-(radar?s.h:0))*13,amber);
     if(!radar)text(x+7,y-4,q.id,13);
    }
@@ -3766,9 +3770,18 @@ function updateDisplays(s,t){
    ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(7,9);ctx.lineTo(0,6);ctx.lineTo(-7,9);ctx.closePath();ctx.fillStyle=light;ctx.fill();ctx.restore();
    if(radar)ring(X,Y,r,green,2);
    let wp=s.plot?.points?.[0],target=b.marks.filter(q=>Offshore.dist(s,q)<b.range).sort((u,v)=>Offshore.dist(s,u)-Offshore.dist(s,v))[0];
+   const contact=b.ais[0],ocean=!b.water&&Offshore.oceanDepth(s);
+   if(radar&&contact){
+    const ink=contact.risk?'#ff896a':mint;
+    text(301,63,'AIS '+(contact.risk?'· ALERTA':'· ALVO'),19,ink);
+    text(301,91,contact.id.slice(0,17),19,light);
+    const info=[['DIST',num(contact.range/Offshore.NM,2)+' MN'],['COG',degrees(contact.cog)],['SOG',num(contact.sog)+' kn'],['CPA',num(contact.cpa/Offshore.NM,2)+' MN'],['TCPA',contact.tcpa==null?'—':num(contact.tcpa)+' min']];
+    info.forEach(([l,v],j)=>{text(301,131+39*j,l,18,mid);text(498,131+39*j,v,20,j>2?ink:light,'right')});
+   }else{
    const rows=radar?[['HDG',degrees(b.hdg)],['SOG',num(b.sog)+' kn'],['ALVO',target?target.id:'—'],['DIST',target?Math.round(Offshore.dist(s,target))+' m':'—']]:
-    [['COG',degrees(b.cog)],['SOG',num(b.sog)+' kn'],['PRÓXIMO',wp?degrees(Offshore.bearing(s,wp)):'—'],['SONDA',b.water?num(b.water.water)+' m':'—']];
+    [['COG',degrees(b.cog)],['SOG',num(b.sog)+' kn'],['PRÓXIMO',wp?degrees(Offshore.bearing(s,wp)):'—'],['SONDA',b.water?num(b.water.water)+' m':ocean?'≈'+ocean+' m':'—']];
    rows.forEach(([l,v],j)=>{text(316,68+j*65,l,16,mid);text(316,96+j*65,String(v).slice(0,11),23,j===2?amber:light)});
+   }
   }else if(i===2){
    const rows=[['PROA',degrees(b.hdg)],['SOG',num(b.sog)+' kn'],['LEME',num(s.rudder,0)+'°'],['GUINADA',num(b.rot)+'°/min'],['LATERAL',num(b.vel.side*1.94384)+' kn'],['DESVIO DP',b.dp===null?'—':num(b.dp)+' m']];
    rows.forEach(([l,v],j)=>{const x=14+j%2*251,y=48+(j>>1)*89;box(x,y,233,81,'#102c3c');text(x+12,y+26,l,18,mid);text(x+12,y+65,v,j<2?36:28,j===5?amber:mint)});

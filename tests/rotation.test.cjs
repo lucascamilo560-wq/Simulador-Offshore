@@ -4,6 +4,7 @@ let s=S.newRotation({role:11,sky:'calmo'},()=>.62);
 const step=seconds=>{for(let t=0;t<seconds;t+=.5)S.step(s,Math.min(.5,seconds-t))};
 const phase=()=>S.current(s)[3];
 const run=()=>{
+ if(phase()==='dock'){assert.ok(S.hailPort(s));assert.ok(S.authorize(s,'port',S.entryChecks.port.map(()=>true)))}
  const p=S.pendingLift(s);
  const a=p?.ok?S.completeLift(s,p.anim):S.action(s);
  assert.ok(a.ok,phase()+' '+a.msg);
@@ -13,7 +14,7 @@ const steady=()=>{
  let id=s.voyage.unit,u=S.unitCenter(id);
  S.stop(s);Object.assign(s,{x:u.x-710,z:u.z,h:0,u:0,w:0,yaw:0});
  s.driftReports[id]={x:-.12,z:.1,elapsed:60,heading:40,speed:.2};
- assert.ok(S.reportDrift(s,id));assert.ok(S.authorize(s,id));
+ assert.ok(S.reportDrift(s,id));assert.ok(S.authorize(s,id,S.entryChecks.offshore.map(()=>true)));
  const {x,z,h}=s.approachPlans[id];Object.assign(s,{x,z,h});S.dp(s);step(3);
  assert.ok(S.station(s,id).ready,JSON.stringify(S.station(s,id)));
 };

@@ -56,6 +56,7 @@ for(const id of ['norte1','norte2','bport'])for(const side of ['BB','BE']){
   for(const [i,b] of legs.entries())assert.ok(S.clearLeg(legs[i-1]||a,b,b.lateral?p.h:undefined),id+' '+b.name);
  }
  Object.assign(s,S.berthTarget(id,side));
+ assert.ok(S.hailPort(s));assert.ok(S.authorize(s,"port",S.entryChecks.port.map(()=>true)));
  assert.ok(S.action(s).ok,id);settle(s);
  assert.equal(S.current(s)[3],'landOld');assert.ok(S.pendingLift(s).ok);
 }

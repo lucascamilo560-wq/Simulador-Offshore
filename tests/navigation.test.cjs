@@ -21,7 +21,7 @@ for(const id of Object.keys(S.missionIds)){
  assert.equal(S.reportDrift(s,id),false);
  s.x+=1;assert.ok(S.reportDrift(s,id));
  s.x-=1;assert.equal(S.authorize(s,id),false);
- s.x+=1;assert.ok(S.authorize(s,id));
+ s.x+=1;assert.ok(S.authorize(s,id,S.entryChecks.offshore.map(()=>true)));
 }
 for(const p of [...Object.values(S.anchorage),...S.berths.map(b=>S.berthTarget(b.id))]){
  const s={...openSea(),x:p.x,z:p.z};

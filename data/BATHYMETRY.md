@@ -17,3 +17,11 @@ Este cenário serve apenas para jogar. O modelo contém profundidades nominais d
 - Nas áreas modeladas, o tempo de manobra fica limitado a ×1 abaixo de 2 m de folga. Abaixo de 1 m a sonda alerta. O contato com o fundo zera os comandos, desativa DP e piloto e registra 10 pontos de avaria uma vez. Na maré cíclica o casco volta a flutuar acima de 10 cm de folga para evitar contatos repetidos. A recuperação manual reposiciona o PSV em água livre sem apagar os danos.
 - A extensão da cobertura, os taludes, o fundo nas gavetas, as transições, o clareamento da água e a influência da proximidade da costa são estimativas de jogo. Sem dados, o motor não inventa uma folga e não aplica encalhe. Se apenas parte do casco estiver coberta, o cálculo considera só os pontos disponíveis. A colisão com terra, piers e navios continua independente.
 - O banco de areia de 4,7 m só aparece em treino. A carta usa cores calculadas com a maré e o calado atuais. As cotas escritas são referências de fundo. Sondar mostra a profundidade com maré em um ponto sem modificar a derrota.
+
+## Relevo oceânico · Alpha 0.9.27
+
+A carta regional do jogo usa o [NOAA NCEI ETOPO 2022](https://www.ncei.noaa.gov/products/etopo-global-relief-model), superfície de 15 segundos de arco. O programa agrega as células por média para 30 segundos de arco, cerca de 900 m, e arredonda a elevação ao metro. O recorte cobre de 50,5° W a 35,5° W e de 18° S a 28° S. Os limites de cor no mar correspondem a 20, 50, 100, 200, 500, 1.000, 2.000, 3.000 e 4.000 m. A consulta exibe o módulo da elevação negativa da célula. Terra e posições fora da grade não geram profundidade.
+
+A grade generaliza o fundo e pode omitir bancos, pedras e canais. Não representa profundidade reduzida ao zero hidrográfico, nem inclui correção de maré. As cartas locais e o modelo de encalhe continuam independentes. Consulte a [página da carta 1550 da DHN](https://www.marinha.mil.br/chm/dados-do-segnav-cartas-raster/bacia-de-campos) como referência externa. O simulador não inclui a carta oficial.
+
+Para reproduzir `ocean.js`, execute `python3 tools/build-ocean.py` com GDAL e curl instalados e depois `node tools/build-offline.cjs`. As folhas de origem são S15W060 e S15W045. O jogo lê a grade local sem consultas à internet.

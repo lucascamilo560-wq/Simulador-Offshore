@@ -44,7 +44,8 @@ for(const [j,zone] of ['externo','alfa','delta','alfa'].entries()){
  transfer(s,1);transfer(s,1);s=resume(s);
  assert.equal(s.voyage.handled,1);transfer(s,1);transfer(s,1);ok(S.action(s));route(s,'port');
  assert.equal(S.action(s).ok,false);
- function atPort(){Object.assign(s,S.ports.port,{h:S.dockHeading,u:0,w:0,groundVX:0,groundVZ:0});cables(s,true)}
+ function atPort(){Object.assign(s,S.ports.port,{h:S.dockHeading,u:0,w:0,groundVX:0,groundVZ:0});
+ assert.ok(S.hailPort(s));assert.ok(S.authorize(s,'port',S.entryChecks.port.map(()=>true)));cables(s,true)}
  atPort();transfer(s,2);assert.equal(s.stowage.length,0);
  transfer(s,v.out.length);assert.equal(s.stowage.length,v.out.length);
  assert.equal(S.current(s)[3],'vts');ok(S.action(s));cables(s,false);
@@ -52,7 +53,7 @@ for(const [j,zone] of ['externo','alfa','delta','alfa'].entries()){
  Object.assign(s,S.portEntry);ok(S.action(s));assert.equal(S.action(s).ok,false);
  const center=S.unitCenter(u);
  Object.assign(s,{x:center.x-850,z:center.z,h:0});ok(S.startDrift(s,u));run(s,61);
- assert.ok(S.reportDrift(s,u)&&S.authorize(s,u));const pos=S.workPoint(s,u);
+ assert.ok(S.reportDrift(s,u)&&S.authorize(s,u,S.entryChecks.offshore.map(()=>true)));const pos=S.workPoint(s,u);
  Object.assign(s,{x:pos.x,z:pos.z,h:0});assert.ok(S.dp(s));run(s,3);ok(S.action(s));
  S.dp(s);assert.equal(S.pendingLift(s).ok,false);S.dp(s);
  transfer(s,v.out.length);transfer(s,v.back.length);s=resume(s);

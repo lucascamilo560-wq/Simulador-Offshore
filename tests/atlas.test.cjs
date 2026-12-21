@@ -1,7 +1,9 @@
 'use strict';
 const S=require('../core'),assert=require('node:assert/strict');
 const tick=(s,seconds)=>{for(let j=0;j<seconds*2;j++)S.step(s,.5)};
-const command=s=>{const a=S.action(s);assert.ok(a.ok,a.msg)};
+const command=s=>{
+ if(S.portCall(s)){assert.ok(S.hailPort(s));assert.ok(S.authorize(s,'port',S.entryChecks.port.map(()=>true)))}
+ const a=S.action(s);assert.ok(a.ok,a.msg)};
 const phase=s=>S.current(s)[3];
 function position(s,id){
  const {x,z,h}=S.berthTarget(id);
