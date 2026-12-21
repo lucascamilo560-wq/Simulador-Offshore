@@ -177,6 +177,11 @@ const ShipSound=(()=>{
     if(lift.k==='crew'){
      if(p.progress<.22&&progress>=.22||p.progress<.78&&progress>=.78)play('line');
      if(progress>.22&&progress<.78&&Math.floor(progress*54)!==Math.floor(p.progress*54))play('step',.32);
+    }else if(lift.k==='hose'){
+     for(const [f,cue] of [[.43,'line'],[.55,'line'],[.75,'tool'],[.81,'latch']]){
+      const at=lift.load?f:1-f;
+      if(p.progress<at&&progress>=at)play(cue);
+     }
     }else{
      if(lift.unit!=='interno'&&p.progress<.868&&progress>=.868)play('latch');
      if(p.progress<.21&&progress>=.21)play('latch');

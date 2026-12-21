@@ -544,7 +544,7 @@ const stages=[
 ['Desatracação','Libere o berço e siga para a primeira unidade.','Desamarrar','depart','a'],
 ['Aproximação offshore','Solicite VHF, meça a deriva e confirme bordo e guindaste. Navegue até a posição designada e estabilize em DP.','Confirmar posição','dp','a'],
 ['Descarga na P-25','Içar os três volumes destinados à unidade.','Engatar e descarregar','unload','a'],
-['Próxima unidade','Libere a posição e dirija-se ao FPSO.','Liberar DP','depart','b'],
+['Próxima unidade','Libere a posição e dirija-se ao FPSO.','Próxima unidade','depart','b'],
 ['Posicionamento no FPSO P-31','Faça o teste de deriva, confirme a ordem do FPSO e estabilize na posição designada.','Confirmar posição','dp','b'],
 ['Entregar equipamentos','Içar a árvore de Natal e o último contêiner.','Engatar e descarregar','unload','b'],
 ['Receber mangote','Confirme a conexão simulada no manifold.','Conectar mangote','hose','b'],
@@ -756,7 +756,7 @@ function voyageAction(s,choice){
  if(why)return {ok:false,msg:why};
  if(k==='dock'||k==='depart')return startMooring(s,k==='dock'?'tie':'release');
  if(k==='weigh')s.anchor='pronto';
- if(k==='return'){stop(s);s.dp=false;s.anchor='pronto'}
+ if(k==='return'){handoverDP(s);s.anchor='pronto'}
  if(k==='choose'){
   if(!['externo','alfa','delta'].includes(choice))return {ok:false,msg:'Escolha o fundeadouro.'};
   v.zone=choice;
@@ -784,7 +784,7 @@ function bulkStage(s,loading){
  const b=s.bulk,value=loading?b.loaded:b.sent;
  const place=loading?berthById(b.origin).name:missionIds[b.unit];
  const title=(loading?'Receber ':'Entregar ')+b.name.toLowerCase();
- const button=!s.hose?'Conectar mangote':value>=b.total?'Desconectar':s.pump?'Pausar':'Iniciar transferência';
+ const button=!s.hose?'Receber mangote':value>=b.total?'Devolver mangote':s.pump?'Pausar':'Iniciar transferência';
  return [title,place+' · '+value.toFixed(1)+' / '+b.total+' '+b.measure+' · '+b.rate+' '+b.measure+'/h',button,loading?'supplyIn':'supplyOut',loading?'port':b.unit,s.rotation?seaDay(s):0];
 }
 function bulkReady(s,loading){
@@ -793,17 +793,56 @@ function bulkReady(s,loading){
  if(loading)return s.moored&&!s.mooringOp&&(s.berthId||'bport')===b.origin;
  return !!station(s,b.unit)?.ready&&!s.rotation?.recall&&b.loaded===b.total;
 }
+// The crane and deck party handle the hose before/after pumping.
+// No connection or inventory change is committed by requesting the lift.
+function hoseFitting(s){
+ const product=s.bulk?.type||'diesel',unit=s.bulk?.unit||'b';
+ const side=s.moored?s.berthSide:s.approachPlans[unit]?.side;
+ return {id:'hose-'+product,type:'hose',name:'Mangote · '+products[product][0],product,
+  x:(side==='BE'?1:-1)*6.15,z:1+({diesel:0,water:1,cement:2})[product]*1.18};
+}
+function hoseJob(s){
+ const [, , ,k,unit]=current(s),loading=k==='supplyIn',b=s.bulk;
+ const parcelStage=loading||k==='supplyOut';
+ if(!parcelStage&&k!=='hose'&&k!=='finish')return null;
+ if(parcelStage&&s.hose&&(loading?b.loaded:b.sent)<b.total)return null;
+ if(!parcelStage&&s.hose!==(k==='finish'))return null;
+ if(deckClosed(s))return {ok:false,msg:'Convés fechado · operação suspensa.'};
+ if(parcelStage&&!bulkReady(s,loading))return {ok:false,msg:loading?'Aguarde a amarração na origem.':'Confira o saldo e estabilize em DP.'};
+ const why=reason(s);
+ if(why)return {ok:false,msg:why};
+ const plan=s.approachPlans[unit],port=loading?(s.berthId||'bport'):null,item=hoseFitting(s);
+ return {ok:true,anim:{voyage:true,k:'hose',unit,port,load:!s.hose,side:plan?.unitSide,
+  crane:plan?.crane,item,i:-3,total:1}};
+}
+function finishHose(s,a){
+ const req=hoseJob(s),job=req?.anim;
+ if(!job||['unit','port','load','side','crane'].some(k=>job[k]!==a[k])||
+    a.item?.id!==job.item.id||a.item.x!==job.item.x)return {ok:false,msg:req?.msg||'Operação de mangote interrompida.'};
+ const phase=current(s)[3];
+ if(job.load){
+  s.hose=true;s.pump=false;
+  if(s.task?.name===roles[1][4]){s.task.progress=1;s.task.ready=true}
+  if(phase==='hose')advance(s);
+  return {ok:true,msg:'Mangote amarrado e conectado ao manifold.'};
+ }
+ if(phase==='finish'){
+  s.hose=false;handoverDP(s);s.voyages++;s.xp+=100;return advance(s);
+ }
+ return finishParcel(s,phase==='supplyIn');
+}
 function bulkCommand(s){
  const k=current(s)[3],loading=k==='supplyIn',b=s.bulk;
  if(!['supplyIn','supplyOut'].includes(k)||!bulkReady(s,loading))return {ok:false,msg:loading?'Aguarde a amarração na origem.':'Confira o saldo e estabilize em DP.'};
- if(!s.hose){s.hose=true;return {ok:true,msg:'Mangote conectado · '+b.name}}
- if((loading?b.loaded:b.sent)<b.total){
+ const lift=hoseJob(s);if(lift)return lift;
   s.pump=!s.pump;return {ok:true,msg:s.pump?'Transferência iniciada. Use o relógio para acelerar.':'Bomba parada.'};
- }
+}
+function finishParcel(s,loading){
+ const b=s.bulk;
  s.pump=s.hose=false;logEvent(s,(loading?'Recebido no cais':'Entregue na unidade')+' · '+b.name+' · '+b.total+' '+b.measure);
  if(s.serviceOrder){
   s.serviceOrder.phase=loading?'sail':'return';
-  if(!loading){stop(s);s.anchor='pronto';s.stage=2}
+  if(!loading){handoverDP(s);s.anchor='pronto';s.stage=2}
  }
  b[loading?'received':'delivered']=true;
  return {ok:true,msg:'Mangote desconectado · '+current(s)[0]};
@@ -828,12 +867,12 @@ function windWatch(s){
  if(r.recall){
   if(d>=500)r.recall.out=true;
   if(d>=500&&kn<=23){
-   r.recall=null;logEvent(s,'Nova chamada · repetir deriva e VHF');
+   r.recall=null;s.factor=1;logEvent(s,'Nova chamada · repetir deriva e VHF');
   }
  }else if(kn>25&&(d<1500||s.clearance[id]||s.driftTest?.status==='running')){
   if(v.index!==10)r.resume={index:v.index,handled:v.handled};
   v.index=10;v.handled=0;r.recall={out:d>=500};s.factor=1;
-  s.hose=s.pump=false;stop(s);s.driftTest=null;s.plot=null;
+  s.hose=s.pump=false;handoverDP(s);s.driftTest=null;s.plot=null;
   s.clearance[id]=false;delete s.approachPlans[id];delete s.driftReports[id];
   logEvent(s,missionIds[id]+' · afastamento solicitado · '+kn+' nós');
  }
@@ -999,7 +1038,7 @@ function rotationStage(s){
  if(v.index===3)return step('Chamada do apoio','Suspenda e siga para '+berthById(r.from).name+'.','Suspender','weigh',v.zone);
  if([4,14].includes(v.index))return step(b.name,'Ferro pronto · '+s.berthSide+' · proa '+((Math.round(berthHeading(s)*180/Math.PI)+360)%360)+'°.','Amarrar','dock');
  if(v.index===7)return step('Autorização de saída',baseName(r.from)+' · '+serviceKinds[r.kind]+' · '+missionIds[v.unit]+'.','Chamar '+baseName(r.from),'vts');
- if(v.index===13)return step('Apoio · '+baseName(r.to),'Libere o DP e siga para '+berthById(r.to).name+'.','Aceitar retorno','return',v.unit);
+ if(v.index===13)return step('Apoio · '+baseName(r.to),'Aceite o retorno. Quando estiver pronto, desligue o DP e siga para '+berthById(r.to).name+'.','Aceitar retorno','return',v.unit);
  if(v.index===16&&maintenanceDue(s))return step('ATLAS · '+r.maintenance.by,'Manutenção programada de '+r.maintenance.hours+' h. Siga para a Navship após liberar os cabos.','Aceitar docagem','dispatch');
  if(v.index===16)return step('OS '+r.number+' concluída',rotationTime(s)>=rotationLength?'Siga para a troca no F11.':'Receba a próxima ordem ou o fundeio de espera.','Chamar apoio','dispatch');
  if(v.index===19)return step('Fundeado · '+anchorage[v.zone].name,'Próxima chamada em '+Math.ceil(Math.max(0,r.until-s.seconds)/60)+' min de jogo.','Aguardar chamada','standby',v.zone);
@@ -1040,7 +1079,7 @@ function rotationMove(s){
  if(i===3){setBerth(s,r.from,drawOrder(r,['BB','BE']));return go(4)}
  if(i===4||i===5)return go(i===4&&v.initial.length?5:v.out.length?6:7);
  if(i===8||i===13){
-  if(i===13){stop(s);setBerth(s,r.to,drawOrder(r,['BB','BE']))}
+  if(i===13){setBerth(s,r.to,drawOrder(r,['BB','BE']))}
   r.leg={index:i,offered:false};return go(i===8?10:14);
  }
  if(i===10){r.leg=null;
@@ -1106,7 +1145,7 @@ function requestRepair(s,by='Avaria'){
  if(![4,10,14,16].includes(i)||i===16&&!s.moored)return false;
  const hours=Math.max(planned?(by==='Empresa'?8:12):0,4+Math.ceil(s.damage/6));
  r.repair={phase:s.moored?'release':'dock',berth:i===16?null:s.berthId,side:s.berthSide,hours,by,planned};
- stop(s);s.plot=null;s.driftTest=null;
+ handoverDP(s);s.plot=null;s.driftTest=null;
  if(!s.moored)setBerth(s,'navship');
  logEvent(s,'Navship / ATLAS · '+by+' · '+hours+' h');return true;
 }
@@ -1261,7 +1300,7 @@ function driftConditions(s,id,starting=false){if(s.rotation?.recall)return 'Agua
  if(nearbyTraffic(s,125).length)return 'Tráfego muito próximo para o teste.';
  return '';
 }
-function startDrift(s,id){let why=driftConditions(s,id,true);if(why)return{ok:false,msg:why};if(s.clearance[id])return{ok:false,msg:'Ordem de operação já confirmada.'};delete s.driftReports[id];delete s.approachPlans[id];s.driftTest={id,x:s.x,z:s.z,elapsed:0,status:'running'};return{ok:true,msg:'Chegada informada · teste de deriva iniciado por 60 s.'}}
+function startDrift(s,id){let why=driftConditions(s,id,true);if(why)return{ok:false,msg:why};if(s.clearance[id])return{ok:false,msg:'Ordem de operação já confirmada.'};s.referenceDelivery=null;delete s.driftReports[id];delete s.approachPlans[id];s.driftTest={id,x:s.x,z:s.z,elapsed:0,status:'running'};return{ok:true,msg:'Chegada informada · teste de deriva iniciado por 60 s.'}}
 function cancelDrift(s,msg='Teste cancelado.'){if(s.driftTest?.status==='running'){s.driftTest.status='cancelled';s.driftTest.msg=msg;}}
 function tickDrift(s,sim,hold){let t=s.driftTest;if(t?.status!=='running')return;
  let why=driftConditions(s,t.id);if(why||hold.left||hold.right||hold.bb||hold.be||Math.abs(hold.jx||0)>.025){cancelDrift(s,why||'Comando manual durante o teste.');return;}
@@ -1366,17 +1405,45 @@ function migrate(saved){let s={...fresh(),...saved,guide:false,autoMode:'manual'
  }else repairLegacyTraffic(s);
  if(s.grounded&&keel(s)?.ukc>0){s.grounded=false;s.lowWater=false}
  s.dpDrive=null;
- if(s.dp)dpForces(s,environmentalFlow(s));
+ if(s.dp){
+  if(s.dpHandover){s.u=saved.u||0;s.w=saved.w||0;s.yaw=saved.yaw||0}
+  dpForces(s,environmentalFlow(s));
+ }
  return s}
 function advance(s){if(s.stage===3&&!s.serviceOrder)s.bulk=parcel('diesel',s.berthId||'bport','b');let prev=current(s)[4];s.stage=Math.min(13,s.stage+1);let next=current(s)[4],end=s.plot?.points?.at(-1);if(prev!==next&&end?.id===(missionIds[prev]||prev))s.plot=null;s.xp+=15;return {ok:true,msg:'Etapa concluída · +15 XP'}}
+// First lift on a confirmed approach. The reference bag is separate from
+// the cargo manifest, so a cancelled lift simply leaves DP confirmation open.
+function referenceBag(s){
+ const st=current(s),unit=st[4];
+ if(st[3]!=='dp'||s.serviceOrder&&s.serviceOrder.phase!=='approach')return null;
+ const why=reason(s);
+ if(why)return {ok:false,msg:why};
+ const plan=s.approachPlans[unit];
+ const item={id:'ref-'+unit,type:'bag',reference:true,name:'RADius, RadaScan e prisma',unit,side:plan.unitSide,crane:plan.crane,
+  x:plan.side==='BB'?-.4:.4,z:-8.5,w:1.35,l:1.35};
+ return {ok:true,msg:'Guindaste da plataforma · buscar bag DP',anim:{
+   voyage:true,k:'references',item,i:-2,unit,load:false,side:plan.unitSide,crane:plan.crane,total:1
+ }};
+}
+function receiveReferences(s,anim){
+ const request=referenceBag(s),job=request?.anim;
+ if(!job||job.unit!==anim.unit||job.item.id!==anim.item?.id||job.crane!==anim.crane||job.side!==anim.side)
+  return {ok:false,msg:request?.msg||'Confirme a posição antes de enviar o bag.'};
+ s.referenceDelivery={item:job.item,unit:job.unit,side:job.side,crane:job.crane,seconds:s.seconds};
+ if(s.serviceOrder)s.serviceOrder.phase='work';
+ else if(s.voyage)moveOn(s);
+ else advance(s);
+ if(s.rotation)logEvent(s,missionIds[job.unit]+' · bag de referências DP recebido');
+ return {ok:true,msg:'Plataforma recebeu o bag DP · operação liberada.'};
+}
 function pendingLift(s){
  if(s.rescue)return null;
- const order=liftOrder(s);
+ const order=referenceBag(s)||hoseJob(s)||liftOrder(s);
  if(order&&deckClosed(s))return {ok:false,msg:'Convés fechado · aguarde a melhora do tempo.'};
  return order;
 }
 function liftOrder(s){if(s.voyage)return voyageLift(s);let k=current(s)[3],unit=current(s)[4];if(!['load','unload'].includes(k))return null;let why=reason(s);if(why)return{ok:false,msg:why};let i=s.cargo.findIndex((v,j)=>k==='load'?v===0:v===1&&cargo[j][1]===unit);if(i<0)return null;return{ok:true,anim:{i,load:k==='load',unit,crane:s.approachPlans[unit]?.crane||'vante',side:s.approachPlans[unit]?.unitSide||'oeste'}}}
-function completeLift(s,anim){if(deckClosed(s))return {ok:false,msg:'Convés fechado · operação suspensa.'};if(s.voyage)return commitVoyageLift(s,anim);let p=pendingLift(s);if(!p?.ok||p.anim.i!==anim.i||p.anim.load!==anim.load||p.anim.unit!==anim.unit)return{ok:false,msg:p?.msg||'Ordem alterada.'};return action(s)}
+function completeLift(s,anim){if(deckClosed(s))return {ok:false,msg:'Convés fechado · operação suspensa.'};if(anim.k==='references')return receiveReferences(s,anim);if(anim.k==='hose')return finishHose(s,anim);if(s.voyage)return commitVoyageLift(s,anim);let p=pendingLift(s);if(!p?.ok||p.anim.i!==anim.i||p.anim.load!==anim.load||p.anim.unit!==anim.unit)return{ok:false,msg:p?.msg||'Ordem alterada.'};return action(s)}
 // Four illustrative lines. The lines draw the vessel alongside the T2 fenders.
 const lineNames=['Lançante de proa','Espringue de proa','Espringue de popa','Lançante de popa'];
 // Shared by the steelwork, deck crew, lines and camera. Height is the turn on the bitt.
@@ -1399,6 +1466,7 @@ function mooringStations(s){
 }
 function mooringLabel(s){let o=s.mooringOp;if(o&&deckClosed(s))return 'Cabos suspensos · convés fechado';if(!o)return '';return (o.mode==='tie'?'Amarração':'Desamarração')+' · '+(o.index+1)+'/4 · '+lineNames[o.index]+(o.manual&&o.waiting?' · sua vez':' · tripulação em ação')}
 function startMooring(s,mode,practice=false){
+ if(s.hose||s.liftActive)return {ok:false,msg:'Aguarde o guindaste e devolva o mangote antes de manobrar.'};
  if(deckClosed(s))return {ok:false,msg:'Convés fechado · aguarde a melhora do tempo.'};
  if(s.grounded)return {ok:false,msg:propulsionBlock(s)};
  if(s.mooringOp)return {ok:false,msg:'Manobra de cabos em andamento.'};
@@ -1417,18 +1485,28 @@ function tickMooring(s,dt){let o=s.mooringOp;if(!o||o.waiting||deckClosed(s))ret
  s.mooringLines[o.index]=o.mode==='tie';o.index++;o.elapsed=0;
  if(o.index<4){o.waiting=o.manual;return;}
  s.moored=o.mode==='tie';s.mooringOp=null;zeroThrusters(s);
+ if(!s.moored){
+  s.anchor=o.practice?'pronto':'peado';
+  s.factor=1;
+  if(dp(s)){
+   // A hull held by the mooring lines starts stationary over the ground.
+   s.u=-s.dpDrive.along;s.w=-s.dpDrive.cross;
+   handoverDP(s);
+  }
+ }
  if(!s.moored&&s.serviceOrder?.phase==='sail'){s.serviceOrder.phase='approach';s.stage=5;s.anchor='peado';delete s.berthId;delete s.berthSide;return}
- if(!s.moored)s.anchor=o.practice?'pronto':'peado';
  if(!o.practice&&!s.moored){delete s.berthId;delete s.berthSide}if(s.voyage){moveOn(s);return}if(o.practice){if(s.slipId||s.berthId){s.stage=13;s.slipComplete=s.moored}else s.stage=s.moored?3:2}else advance(s);
 }
 function action(s,choice){
  if(s.rescue)return {ok:rescueAction(s),msg:'Abandono'};
  if(['supplyIn','supplyOut'].includes(current(s)[3]))return bulkCommand(s);
- if(s.mooringOp)return mooringCommand(s);if(s.voyage)return voyageAction(s,choice);let why=reason(s),k=current(s)[3],unit=current(s)[4];if(why)return{ok:false,msg:why};if(k==='complete')return{ok:true,restart:true};if(k==='call')s.classicArrival=true;if(k==='dock')return startMooring(s,'tie');if(k==='depart'&&s.moored)return startMooring(s,'release');if(k==='depart'){s.moored=s.dp=false;cancelAuto(s);zeroAz(s);zeroThrusters(s);s.throttle=0;s.anchor='peado'}if(k==='load'||k==='unload'){let i=s.cargo.findIndex((v,j)=>k==='load'?v===0:v===1&&cargo[j][1]===unit);if(i<0)return advance(s);s.cargo[i]=k==='load'?1:2;s.xp+=10;if(!s.cargo.some((v,j)=>k==='load'?v===0:v===1&&cargo[j][1]===unit))advance(s);return{ok:true,msg:cargo[i][0]+(k==='load'?' embarcado':' entregue')+' · +10 XP',anim:{i,load:k==='load',unit}}}if(k==='hose')s.hose=true;if(k==='transfer'&&s.volume<600){s.pump=!s.pump;return{ok:true,msg:s.pump?'Transferência iniciada.':'Transferência pausada.'}}if(k==='finish'){s.hose=false;dropDP(s);s.voyages++;s.xp+=100}return advance(s)}
+ if(s.mooringOp)return mooringCommand(s);
+ if(current(s)[3]==='dp'&&(!s.serviceOrder||s.serviceOrder.phase==='approach'))return pendingLift(s);
+ if(s.voyage)return voyageAction(s,choice);let why=reason(s),k=current(s)[3],unit=current(s)[4];if(why)return{ok:false,msg:why};if(k==='complete')return{ok:true,restart:true};if(k==='call')s.classicArrival=true;if(k==='dock')return startMooring(s,'tie');if(k==='depart'&&s.moored)return startMooring(s,'release');if(k==='depart'){handoverDP(s);s.anchor='peado'}if(k==='load'||k==='unload'){let i=s.cargo.findIndex((v,j)=>k==='load'?v===0:v===1&&cargo[j][1]===unit);if(i<0)return advance(s);s.cargo[i]=k==='load'?1:2;s.xp+=10;if(!s.cargo.some((v,j)=>k==='load'?v===0:v===1&&cargo[j][1]===unit))advance(s);return{ok:true,msg:cargo[i][0]+(k==='load'?' embarcado':' entregue')+' · +10 XP',anim:{i,load:k==='load',unit}}}if(k==='hose'||k==='finish'&&s.hose)return hoseJob(s)||{ok:false,msg:'Verifique o mangote.'};if(k==='transfer'&&s.volume<600){s.pump=!s.pump;return{ok:true,msg:s.pump?'Transferência iniciada.':'Transferência pausada.'}}if(k==='finish'){s.hose=false;handoverDP(s);s.voyages++;s.xp+=100}return advance(s)}
 function zeroAz(s){s.azMode=false;s.power=[0,0];}
 function cancelAuto(s){s.guide=false;s.autoMode='manual'}
-function propulsionBlock(s,i=null){if(s.rescue)return "Abandono em andamento.";if(s.balance?.loss)return "Embarcação perdida.";if(s.grounded)return 'Encalhado · abra a sonda para recuperar o PSV.';if(s.mooringOp)return 'CABOS EM MANOBRA — aguarde a conclusão.';if(s.liftActive)return 'IÇAMENTO EM ANDAMENTO — aguarde ou cancele.';if(s.moored)return 'AMARRADO — conclua as cargas e desamarre.';if(s.anchor==='fundeado')return 'FUNDEADO — recolha o ferro.';if(s.hose)return 'MANGOTE CONECTADO — finalize a operação.';if(i!==null?!s.engines[i]:!s.engines.some(Boolean))return 'PROPULSOR INDISPONÍVEL — confira Máquinas.';return ''}
-function thrusterBlock(s,i){if(s.rescue)return "Abandono em andamento.";if(s.grounded||s.balance?.loss)return propulsionBlock(s);if(s.mooringOp?.mode==='tie'&&!s.mooringOp.manual)return s.thrusterAvailable[i]?'':'THRUSTER INDISPONÍVEL — confira Máquinas.';if(s.mooringOp||s.liftActive||s.moored||s.anchor==='fundeado'||s.hose)return propulsionBlock(s);return s.thrusterAvailable[i]?'':'THRUSTER INDISPONÍVEL — confira Máquinas.'}
+function propulsionBlock(s,i=null){if(s.dp&&s.dpHandover)return 'DP mantendo posição · toque em Sair DP para assumir.';if(s.rescue)return "Abandono em andamento.";if(s.balance?.loss)return "Embarcação perdida.";if(s.grounded)return 'Encalhado · abra a sonda para recuperar o PSV.';if(s.mooringOp)return 'CABOS EM MANOBRA — aguarde a conclusão.';if(s.liftActive)return 'IÇAMENTO EM ANDAMENTO — aguarde ou cancele.';if(s.moored)return 'AMARRADO — conclua as cargas e desamarre.';if(s.anchor==='fundeado')return 'FUNDEADO — recolha o ferro.';if(s.hose)return 'MANGOTE CONECTADO — finalize a operação.';if(i!==null?!s.engines[i]:!s.engines.some(Boolean))return 'PROPULSOR INDISPONÍVEL — confira Máquinas.';return ''}
+function thrusterBlock(s,i){if(s.dp&&s.dpHandover)return propulsionBlock(s);if(s.rescue)return "Abandono em andamento.";if(s.grounded||s.balance?.loss)return propulsionBlock(s);if(s.mooringOp?.mode==='tie'&&!s.mooringOp.manual)return s.thrusterAvailable[i]?'':'THRUSTER INDISPONÍVEL — confira Máquinas.';if(s.mooringOp||s.liftActive||s.moored||s.anchor==='fundeado'||s.hose)return propulsionBlock(s);return s.thrusterAvailable[i]?'':'THRUSTER INDISPONÍVEL — confira Máquinas.'}
 function zeroThrusters(s){s.thrusters=[0,0];if(!s.dp)s.thrusterActual=[0,0];}
 function setThruster(s,i,value){if(![0,1].includes(i))return false;let v=clamp(Number(value)||0,-100,100);if(v&&thrusterBlock(s,i))return false;s.thrusters[i]=v;if(v){cancelAuto(s);dropDP(s);cancelDrift(s,'Thruster acionado durante o teste.');}return true}
 function thrusterFailure(s,i){if(![0,1].includes(i))return false;s.thrusterAvailable[i]=!s.thrusterAvailable[i];if(!s.thrusterAvailable[i]){s.thrusters[i]=s.thrusterActual[i]=0;dropDP(s);s.incidents++;}return true}
@@ -1456,12 +1534,19 @@ function seaExposure(s){
   ramp((Math.hypot(s.x-700,s.z+320)-3180)/1850);
  return .085+.915*open;
 }
+// Synoptic changes follow the ship's calendar, including time spent waiting
+// in DP. Short gusts and individual wave cycles stay on the motion clock.
+function variableWind(hours){
+ const cycle=(period,offset=0)=>Math.cos((hours-offset)*2*Math.PI/period);
+ const front=Math.max(0,cycle(119,53))**4;
+ return 13-6*cycle(83)-3*cycle(31)+2*cycle(21,5)+22*front;
+}
 function seaWeather(s){
- const t=s.navSeconds??s.seconds??0;
- const cycle=x=>clamp(.48-.37*Math.cos(x/139)-.14*Math.cos(x/64)+.085*Math.sin(x/42),0,1);
- const front=cycle(t),gust=.52*Math.sin(t/6.3)+.31*Math.sin(t/2.7)+.17*Math.sin(t/13.4);
- const wet=clamp((front-.55+.058*Math.sin(t/18))/.36,0,1);
- let mean=3+42*front,previous=3+42*cycle(t-48),rain=wet*wet*(3-2*wet);
+ const t=s.navSeconds??s.seconds??0,hours=(s.seconds??t)/3600;
+ const gust=.52*Math.sin(t/6.3)+.31*Math.sin(t/2.7)+.17*Math.sin(t/13.4);
+ let mean=variableWind(hours),previous=variableWind(hours-2.5);
+ const wet=clamp((mean-19+2*Math.sin(hours*.72))/17,0,1);
+ let rain=wet*wet*(3-2*wet);
  switch(s.sky){
   case 'calmo':mean=previous=4;rain=0;break;
   case 'vento':mean=previous=30;rain=0;break;
@@ -1469,8 +1554,9 @@ function seaWeather(s){
   case 'temporal':mean=previous=43;rain=.94+.055*Math.sin(t/12);break;
   case 'manual':mean=previous=clamp(Number.isFinite(s.windKnots)?s.windKnots:30,0,50);rain=0;break;
  }
- const speed=clamp(mean*(1+(s.sky==='manual'?0:.17*gust)),0,50);
- const exposure=seaExposure(s),height=(.75*waveHeight(mean)+.25*waveHeight(previous))*exposure;
+ const variable=!s.sky||s.sky==='variavel';
+ const speed=clamp(mean*(1+(s.sky==='manual'?0:(variable?.045:.17)*gust)),0,50);
+ const exposure=seaExposure(s),height=(.62*waveHeight(mean)+.38*waveHeight(previous))*exposure;
  const from=Number.isFinite(s.windFrom)?((s.windFrom%360)+360)%360:60;
  const heading=rad(from),cloud=clamp(.035+.58*mean/45+.54*rain,0,1);
  return {knots:Math.round(speed),wind:speed/50,mean,from,heading,exposure,height,
@@ -2016,7 +2102,15 @@ function dpForces(s,flow){
   yaw:clamp((moment-L.moment-extra*2.2)/72000,-.12,.12)};
 }
 function driveOutput(s){return s.dp&&s.dpDrive?s.dpDrive:s}
+// A change of task must not silently release a working station keeper.
+// Keep the original setpoint until the operator switches out of DP.
+function handoverDP(s){
+ if(!s.dp){stop(s);return}
+ s.factor=1;s.dpHandover=true;s.pump=false;
+}
 function dropDP(s){
+ if(s.dp)s.factor=1;
+ s.dpHandover=false;
  if(s.dp||s.dpDrive)s.thrusterActual=[0,0];
  s.dpDrive=null;s.dp=false;s.pump=false;
 }
@@ -2042,7 +2136,7 @@ function recordWake(s){
   if(trail.length>192)trail.shift();
  }
 }
-function dp(s){if(s.grounded||s.mooringOp||s.moored||s.anchor==='fundeado'||!s.engines.every(Boolean)||!s.thrusterAvailable.every(Boolean))return false;if(s.dp){dropDP(s);zeroThrusters(s);return true}zeroAz(s);zeroThrusters(s);cancelAuto(s);s.dp=true;s.dpX=s.x;s.dpZ=s.z;s.dpH=s.h;s.throttle=0;dpForces(s,environmentalFlow(s));return true}
+function dp(s){if(s.grounded||s.mooringOp||s.moored||s.anchor==='fundeado'||!s.engines.every(Boolean)||!s.thrusterAvailable.every(Boolean))return false;if(s.dp){dropDP(s);zeroThrusters(s);return true}zeroAz(s);zeroThrusters(s);cancelAuto(s);s.factor=1;s.dpHandover=false;s.dp=true;s.dpX=s.x;s.dpZ=s.z;s.dpH=s.h;s.throttle=0;dpForces(s,environmentalFlow(s));return true}
 function failure(s,i){s.engines[i]=!s.engines[i];if(!s.engines.every(Boolean)){dropDP(s);cancelAuto(s);s.power[i]=0;s.incidents++}}
 const timeScales=[1,3,5,20,60,120,600,1200,1800];
 function obstacleClearance({x,z},range){
@@ -2085,7 +2179,7 @@ function proximityLimit(s){
 }
 function serviceClock(s){
  return !s.rescue&&!s.grounded&&!s.mooringOp&&!s.liftActive&&!s.contact&&!s.trafficContact&&
-  (s.moored||s.anchor==='fundeado'||s.dp&&s.hose);
+  (s.moored||s.anchor==='fundeado'||s.dp&&!s.balance?.loss);
 }
 function clockLimit(s){
  if(serviceClock(s))return 1800;
@@ -2167,7 +2261,7 @@ if(s.grounded){stop(s);steer(s,0,p);s.u=s.w=s.yaw=0;}else if(s.mooringOp||s.moor
   const next=dockLocal(Math.max(limit+.0001,desired),pos.z);
   if(poseAllowed(next.x,next.z,h)){s.x=next.x;s.z=next.z;s.h=h}
  }else zeroThrusters(s);
-}else{if(s.hose||s.liftActive){hold={};zeroThrusters(s);}let jx=clamp(Number(hold.jx)||0,-1,1),f=s.throttle/100,turn=clamp((hold.right?1:0)-(hold.left?1:0)+jx,-1,1),side=(hold.be?1:0)-(hold.bb?1:0);
+}else{if(s.hose||s.liftActive||s.dp&&s.dpHandover){hold={};zeroThrusters(s);}let jx=clamp(Number(hold.jx)||0,-1,1),f=s.throttle/100,turn=clamp((hold.right?1:0)-(hold.left?1:0)+jx,-1,1),side=(hold.be?1:0)-(hold.bb?1:0);
 if(Math.abs(turn)>.025){zeroAz(s);cancelAuto(s);dropDP(s);}if(side&&s.thrusterAvailable.some(Boolean)){cancelAuto(s);dropDP(s);}let lateralShortcut=side;
 const flow=hullFlow(s),authority=rudderAuthority(flow.inflow,f*eng);
 const response=1.1+authority*(4.4-1.45*clamp(Math.abs(s.u)/8.3,0,1));
@@ -2284,7 +2378,7 @@ for(let id of Object.keys(missionIds)){let inside=!outsideZone(s,id);if(inside&&
 if(s.bulk?.received&&s.hose&&(s.rotation||s.serviceOrder)&&!bulkReady(s,false)){s.hose=s.pump=false}
 if(s.pump&&s.bulk)pumpParcel(s,service,!s.bulk.received,s.voyage||s.serviceOrder?s.bulk.rate:s.rate);
 else if(s.pump){if(!stable(s)||dist(s,workPoint(s,'b'))>13||!s.hose)s.pump=false;else{s.volume=Math.min(600,s.volume+s.rate*service/3600);if(s.volume>=600)s.pump=false}}
-if(s.task&&s.task.name!==roles[1][2]&&!s.task.ready&&!jobSuspended(s)){s.task.progress=Math.min(1,s.task.progress+service/90);s.task.ready=s.task.progress>=1}}
+if(s.task&&s.task.name!==roles[1][2]&&s.task.name!==roles[1][4]&&!s.task.ready&&!jobSuspended(s)){s.task.progress=Math.min(1,s.task.progress+service/90);s.task.ready=s.task.progress>=1}}
 const exteriorJobs=new Set([roles[0][2],...roles[1].slice(2),roles[2][3],roles[2][4]]);
 function jobSuspended(s,name=s.task?.name){return exteriorJobs.has(name)&&deckClosed(s)}
 function task(s,i){
@@ -2293,5 +2387,5 @@ function task(s,i){
  s.task={name,progress:0,ready:false};return true;
 }
 function finishTask(s){if(!s.task?.ready)return false;s.xp+=25;s.tasks++;s.task=null;return true}
-return{oceanDepth,entryChecks,portCall,hailPort,entryBlock,aisReport,aisTargets,clockLimit,jumpTarget,radioRange,radioInRange,mooringRange,dockCycle,maintenanceDue,shipDate,berthReading,parcel,seaJump,supportDue,newRotation,rotationTime,rotationLength,seaDay,requestRepair,transitContact,abandon,rescueAction,atlas,berths,berthById,berthTarget,berthStart,pierPoint,pierFrame,pierGap,berthCheck,launches,harbourDepth,jobSuspended,deckClosed,crewRoutine,holds,arrangeTrial,damageControl,quay,quayGap,quayDepth,dockFrame,shellY,sternGear,dpLoads,dpPlant,seaWeather,environmentalFlow,tidalStream,hullFlow,crewSize,crewExchange,roster,dutyWatch,shipMinutes,station,dpRadius,driveOutput,bedAt,tideAt,keel,depthSettings,recoverGrounding,trainingBank,practiceStart,shoals,soundings,fairways,signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
+return{hoseFitting,hoseJob,referenceBag,handoverDP,oceanDepth,entryChecks,portCall,hailPort,entryBlock,aisReport,aisTargets,clockLimit,jumpTarget,radioRange,radioInRange,mooringRange,dockCycle,maintenanceDue,shipDate,berthReading,parcel,seaJump,supportDue,newRotation,rotationTime,rotationLength,seaDay,requestRepair,transitContact,abandon,rescueAction,atlas,berths,berthById,berthTarget,berthStart,pierPoint,pierFrame,pierGap,berthCheck,launches,harbourDepth,jobSuspended,deckClosed,crewRoutine,holds,arrangeTrial,damageControl,quay,quayGap,quayDepth,dockFrame,shellY,sternGear,dpLoads,dpPlant,seaWeather,environmentalFlow,tidalStream,hullFlow,crewSize,crewExchange,roster,dutyWatch,shipMinutes,station,dpRadius,driveOutput,bedAt,tideAt,keel,depthSettings,recoverGrounding,trainingBank,practiceStart,shoals,soundings,fairways,signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
 

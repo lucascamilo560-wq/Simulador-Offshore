@@ -170,7 +170,7 @@ const stow87=vm.runInContext(`(()=>{
 })()`,c);assert.ok(stow87.smallest>5&&stow87.valid&&stow87.geometry);
 vm.runInContext("campaign=null;s=Offshore.fresh();s.xp=123;startService('emergency',true);serviceManifest()",c);assert.match(nodes.modaltitle.textContent,/ordem variável/);assert.match(nodes.modalbody.innerHTML,/Baia/);assert.equal(vm.runInContext('campaign.xp',c),123);
 vm.runInContext(`(()=>{let u=s.serviceOrder.units[0];s.driftReports[u]={x:.15,z:.12,speed:.37,heading:51,elapsed:60};Offshore.reportDrift(s,u);Offshore.authorize(s,u,Offshore.entryChecks.offshore.map(()=>true));let p=Offshore.workPoint(s,u);s.x=p.x;s.z=p.z;s.h=s.approachPlans[u].h;Offshore.dp(s);s.dpError=0;for(let i=0;i<100;i++)Offshore.step(s,.1);update()})()`,c); 
-vm.runInContext("serviceAction();for(let i=0;i<5&&s.serviceOrder.phase==='work';i++){serviceAction();if(anim){advanceHoist(anim,LIFT_DURATION);finishHoist()}}",c);
+vm.runInContext("serviceAction();advanceHoist(anim,LIFT_DURATION);finishHoist();for(let i=0;i<5&&s.serviceOrder.phase==='work';i++){serviceAction();if(anim){advanceHoist(anim,LIFT_DURATION);finishHoist()}}",c);
 assert.equal(vm.runInContext('s.serviceOrder.phase',c),'return');
 vm.runInContext("s.x=Offshore.ports.port.x;s.z=Offshore.ports.port.z;s.h=Offshore.dockHeading;s.u=s.w=0;s.contact=false;s.trafficContact=null;s.anchor='pronto';s.moored=true;serviceAction()",c);assert.match(nodes.title.textContent,/Ordem concluída/);
 vm.runInContext("startService('wait',true);s.anchor='fundeado';serviceTick(s.seconds);s.seconds+=1800;serviceTick(s.seconds);serviceAction()",c);assert.equal(vm.runInContext('s.serviceOrder.phase',c),'complete');
@@ -195,7 +195,7 @@ const marine091=vm.runInContext(`(()=>{
  q.stowage=S.generateService('full',()=>.14).stowage;
  const load=q.stowage[0],loaded=at(load.x,load.z);
  q.stowage=[];const removed=at(load.x,load.z);
- const sample=Array.from({length:1501},(_,navSeconds)=>seaWeather({...q,navSeconds}));
+ const sample=Array.from({length:1501},(_,i)=>seaWeather({...q,seconds:i*180,navSeconds:i*180}));
  let storm=seaWeather({...q,sky:'temporal'}),calm=seaWeather({...q,sky:'calmo'});
  const drops=w=>squall(q,2,[0,8,-8],[0,0,-1],[1,0,0],[0,1,0],1,w);
  if(campaign)togglePractice();
@@ -369,6 +369,12 @@ console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à 
  const previous=nodes.mission.classList.toggle;
  nodes.mission.classList.toggle=(key,value)=>{if(key==='has-task')direct=value};
  nodes.dpConfirm.onclick();
+ assert.equal(run('s.serviceOrder.phase'),'approach');
+ assert.equal(run('anim.k'),'references');
+ run('cancelLift();update()');
+ assert.equal(run('s.serviceOrder.phase'),'approach');
+ nodes.dpConfirm.onclick();
+ run('advanceHoist(anim,LIFT_DURATION);finishHoist()');
  assert.equal(run('s.serviceOrder.phase'),'work');
  assert.ok(direct);
  assert.equal(nodes.action.textContent,'Entregar volume');

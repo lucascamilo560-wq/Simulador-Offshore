@@ -9,6 +9,7 @@ const run=()=>{
  const a=p?.ok?S.completeLift(s,p.anim):S.action(s);
  assert.ok(a.ok,phase()+' '+a.msg);
  if(s.mooringOp)step(14);
+ if(s.dpHandover){assert.ok(s.dp);assert.ok(S.dp(s));s.u=s.w=0}
 };
 const steady=()=>{
  let id=s.voyage.unit,u=S.unitCenter(id);
@@ -40,7 +41,7 @@ for(let i=0;i<550&&phase()!=='done';i++){
   if(!load&&!paused){
    const stock=b.stock;
    s.sky='manual';s.windKnots=28;step(.5);
-   assert.equal(phase(),'recall');assert.equal(s.hose,false);assert.equal(s.clearance[v.unit],false);
+   assert.equal(phase(),'recall');assert.ok(s.dp);assert.ok(S.dp(s));assert.equal(s.hose,false);assert.equal(s.clearance[v.unit],false);
    assert.equal(S.authorize(s,v.unit),false);s.windKnots=11;step(1);assert.equal(phase(),'recall');
    s.x-=700;step(1);assert.equal(phase(),'dp');assert.ok(!s.driftReports[v.unit]);steady();run();
    assert.equal(phase(),'supplyOut');assert.equal(b.stock,stock);

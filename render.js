@@ -1460,7 +1460,7 @@ hull(g,Offshore.playerHull,3.24,'#bd492a');cargoDeck(g);
  g.beam([side*8.15,4.18,-47.8],[side*8.15,6.75,-47.8],.095,'#b94d2e',7);g.box(side*8.1,6.78,-47.6,.55,.33,.38,C.dark);g.box(side*8.1,6.78,-47.38,.47,.25,.045,'#fff2d0');
 
  }
- for(let side of [-1,1])for(let i=0;i<4;i++){let z=1+i*1.18;g.beam([side*5.4,3.7,z],[side*7.2,3.7,z],.3,['#c87932','#4c8ab0','#b75435','#878e80'][i],12);g.beam([side*6.15,3.7,z],[side*6.15,4.25,z],.1,C.steel);g.ring(side*6.15,4.33,z,.26,.06,C.rust)}
+ for(let side of [-1,1])for(let i=0;i<4;i++){let z=1+i*1.18;g.beam([side*5.4,3.7,z],[side*7.2,3.7,z],.23,['#c87932','#4c8ab0','#b9bfb2','#b75435'][i],12);g.beam([side*6.15,3.7,z],[side*6.15,4.25,z],.1,C.steel);g.ring(side*6.15,4.33,z,.26,.06,C.rust)}
  const house=new Geo();accommodation(house);
  for(const y of walkLevels)aperture(house,innerFlight,y-.23,y+.09);
  g.append(house);
@@ -1499,6 +1499,10 @@ function workDeck(g,ship){
   g.box(k*8.16,y,0,1.32,.04,L,'#6c997f');
   g.box(k*20.53,y,0,1.04,.04,L,'#96937b');
   rail(g,k*21.42,y+.56,0,L);
+  for(const z of [-24,24]){
+   g.box(k*11.55,y+.012,z,2,.028,2,white);
+   g.box(k*11.55,y+.033,z,1.82,.018,1.82,'#2f7993');
+  }
   for(const z of [-socketZ(ship),socketZ(ship)]){
    const x=k*18;
    g.cyl(x,y-2.41,z,2.13,5.07,steel,16);
@@ -1736,6 +1740,8 @@ function shoreCargo(i,unit,s,item){
   return [p.x,b.height+.045,p.z];
  }
  const u=Offshore.unitCenter(unit),d=s.approachPlans?.[unit]?.unitSide==='leste'?1:-1;
+ if(item?.reference)return [u.x+(item.side==='leste'?1:-1)*11.55,
+  workLevel(Offshore.isFPSO(unit))+.069,u.z+(item.crane==='ré'?-24:24)];
  const slot=(item?.direction==='volta'?s.voyage?.out.length||0:0)+i;
  const {x,z}=padSlot(slot%10);
  return [u.x+(slot<10?d:-d)*x,workLevel(Offshore.isFPSO(unit))+.069,u.z+z];
@@ -1781,7 +1787,9 @@ function stagedCargo(s,anim){
  return output;
 }
 function cargoAtRest(s,anim){
- const entries=stagedCargo(s,anim);
+ const entries=stagedCargo(s,anim),ref=s.referenceDelivery;
+ if(ref&&Offshore.dist(s,Offshore.unitCenter(ref.unit))<360)
+  entries.push({i:-2,item:ref.item,unit:ref.unit,pos:shoreCargo(-2,ref.unit,s,ref.item),heading:0});
  if(!s.stowage)for(let i=0;i<s.cargo.length;i++){
   if(i===anim?.i||s.cargo[i]===1)continue;
   const unit=s.cargo[i]===0?'port':Offshore.cargo[i][1];
@@ -2237,7 +2245,33 @@ function bagModel(waste){
  for(const x of [-.48,.48])for(const z of [-.35,.35])g.beam([x,.14,z],[x,1.24,z],.05,'#df8333');
  return g;
 }
+function instrumentBag(){
+ const g=new Geo(),blue='#153e64',white='#fffbdf';
+ g.cyl(0,.68,0,.659,1.31,'#ed9720',16);
+ for(const y of [.11,1.29])g.cyl(0,y,0,.675,.14,blue,16);
+ for(const y of [.36,1])g.cyl(0,y,0,.666,.075,white,16);
+ for(const d of [-1,1]){
+  for(const k of [-1,1])g.beam([d*.46,.1,k*.46],[d*.525,1.49,k*.525],.052,blue);
+  const label=(u,h,w,l)=>g.box(d*.692,h,-u,.02,l,w,white);
+  g.box(d*.663,.68,0,.036,.43,.7,blue);
+  for(const u of [-.14,.14]){
+   label(u+d*.079,.68,.05,.302);
+   for(const y of [.81,u*d>0?.55:.68])label(u,y,.19,.045);
+   label(u-d*.087,u*d>0?.68:.74,.049,u*d>0?.21:.125);
+  }
+ }
+ return g;
+}
+function waitingBag(s,anim){
+ if(anim||!s.dp)return;
+ const item=Offshore.referenceBag(s)?.anim?.item;
+ if(!item)return;
+ const g=new Geo(),pos=[item.x,3.30,item.z];
+ g.append(instrumentBag(),...pos);parkedSling(g,item,-2,pos,0,-Math.sign(item.x));
+ return g;
+}
 function voyageCargo(c){
+ if(c.reference)return instrumentBag();
  if(c.type==='bag')return bagModel(c.id.startsWith('waste'));
  const g=stowageGeo({stowage:[{...c,x:0,z:0}]},null,true);
  for(let i=1;i<g.d.length;i+=9)g.d[i]-=3.30;
@@ -2321,7 +2355,13 @@ function liftPose(s,anim,t,local,positions){
  const link=masterLink(spec,pick,tension),F=localFrame(pos,heading);
  const empty=1-ramp(p,.036,.125)+ramp(p,.956,1);
  const away=1-ramp(p,.119,.18)+ramp(p,.931,.98);
- const hook=F(link[0]-.09+side*away*(.035+.151*(1-pick)),link[1]+.594+(1-pick)*.27+empty*9,.57*away);
+ let hook=F(link[0]-.09+side*away*(.035+.151*(1-pick)),link[1]+.594+(1-pick)*.27+empty*9,.57*away);
+ if(anim.k==='references'&&p<.13){
+  const base=craneBases[craneKey(anim)],dir=anim.side==='leste'?1:-1;
+  const home=[base[0]+dir*36,base[1]+19,base[2]+(anim.crane==='vante'?9:-9)];
+  const above=[hook[0],home[1],hook[2]];
+  hook=interpolate(interpolate(home,above,ramp(p,0,.066)),hook,ramp(p,.066,.127));
+ }
  const connected=p>=.21&&p<.868;
  const approach=ramp(p,.042,.137)-ramp(p,.214,.254)+ramp(p,.819,.857)-ramp(p,.938,1);
  const reach=ramp(p,.103,.163)-ramp(p,.215,.242)+ramp(p,.828,.857)-ramp(p,.936,.968);
@@ -2338,12 +2378,20 @@ function liftPose(s,anim,t,local,positions){
 }
 function liftFocus(s,anim,t,local,positions){return liftPose(s,anim,t,local,positions).hook}
 function rigCamera(s,anim,t,local,positions,aspect){
+ if(anim.k==='hose'){
+  const {end,tip,q,d,z}=hosePose(s,anim,t,local),k=Offshore.clamp(.68/aspect,1,1.45);
+  const close=ramp(q,.21,.405),aim=interpolate(end,tip,.76);
+  const wide=V.add(aim,[d*Math.cos(s.h)*14*k,10*k,-d*Math.sin(s.h)*14*k]);
+  return {eye:interpolate(wide,local(d*(6.15+2.21*k),6.96,z-3.24*k),close),
+   look:interpolate(aim,local(d*6.28,4.56,z),close)};
+ }
  const {p,F,spec,ring,hook,pos,worker,helper}=liftPose(s,anim,t,local,positions);
- const close=ramp(p,.019,.101)-ramp(p,.24,.336)+ramp(p,.749,.835)-ramp(p,.932,1);
+ const bag=anim.k==='references';
+ const close=(bag?ramp(p,.07,.137):ramp(p,.019,.101))-ramp(p,.24,.336)+ramp(p,.749,.835)-ramp(p,.932,1);
  const focus=interpolate(pos,hook,.48),near=interpolate(interpolate(worker,helper,.5),ring,.48);
  near[1]=pos[1]+1.02;
  const d=spec.side,k=Offshore.clamp(.76/aspect,1,1.49);
- const eye=F(d*(spec.edge+2.58*k),1.69+.14*k,-.59*k);
+ const eye=bag&&p<.5?F(d*1.52,2.22,-3.05*k):F(d*(spec.edge+2.58*k),1.69+.14*k,-.59*k);
  const unit=anim.unit==='port'||!anim.voyage&&anim.load?null:Offshore.unitCenter(anim.unit);
  const dir=unit?(s.x>unit.x?1:-1):1;
  const wide=[focus[0]+dir*13*k,focus[1]+10*k,focus[2]-7*k];
@@ -2388,12 +2436,95 @@ function idleCrane(id){const b0=Offshore.berthById(id);if(b0)return poseGeo(trac
  workingBoom(g,[0,y,0],[d*36,y+19,id.endsWith('vante')?9:-9]);
  return g;
 }
-function hosePoints(s,local){
- if(s.moored){
-  const b=Offshore.berthById(s.berthId||'bport'),p=Offshore.pierPoint(b,-2,Offshore.pierFrame(b,s).z+5);
-  return [local(s.berthSide==='BE'?6.15:-6.15,4.33,3),[p.x,b.height+1,p.z]];
+// A single hose extends from the service point to the moving coupling.
+// Reversing the rig returns it along the same path, with the sling taking
+// the weight before the lashing comes off.
+function hosePhase(p,load){
+ return load?p<.19?'Guindaste trazendo o mangote':p<.42?'Baixando a ponta':p<.51?'Recebendo o mangote':p<.67?'Amarrando o mangote':p<.82?'Conectando ao manifold':'Recolhendo o gato':
+  p<.18?'Baixando o gato':p<.33?'Desconectando do manifold':p<.46?'Soltando a amarração':p<.6?'Liberando a ponta':'Guindaste recolhendo o mangote';
+}
+function hosePose(s,a,t,local){
+ const {x,z,product}=a?.item||Offshore.hoseFitting(s),d=Math.sign(x);
+ const p=a?Offshore.clamp((t-a.start)/LIFT_DURATION,0,1):1,q=a&&!a.load?1-p:p;
+ const port=s.moored,unit=s.bulk?.unit||'b',plan=s.approachPlans[unit];
+ let end;
+ if(port){
+  const b=Offshore.berthById(s.berthId||'bport'),point=Offshore.pierPoint(b,-2,Offshore.pierFrame(b,s).z+5);
+  end=[point.x,b.height+1.25,point.z];
+ }else{
+  const c=Offshore.unitCenter(unit);
+  end=[c.x+(plan?.unitSide==='leste'?21:-21),workLevel(Offshore.isFPSO(unit))+1.38,plan?.z??c.z];
  }
- const unit=s.bulk?.unit||'b',plan=s.approachPlans?.[unit],c=Offshore.unitCenter(unit),side=plan?.side==='BB'?-1:1,unitSide=plan?.unitSide==='leste'?1:-1;return [local(side*6.15,4.33,3),[c.x+unitSide*21,workLevel(Offshore.isFPSO(unit))+.72,plan?.z??c.z]]}
+ const flange=local(x,4.41,z),receive=local(x+d*.33,4.83,z);
+ const start=V.add(end,[0,1.25,0]),above=local(x+d*.33,Math.max(end[1]+3.6,9),z);
+ const approach=interpolate(interpolate(start,above,ramp(q,.01,.235)),receive,ramp(q,.235,.428));
+ const tip=interpolate(approach,flange,ramp(q,.69,.79));
+ const neck=V.add(tip,[0,.46,0]),hook=V.add(neck,[0,1.07+12*ramp(q,.83,1),0]);
+ return {end,flange,tip,neck,hook,d,x,z,p,q,product,port};
+}
+function hoseScene(s,a,t,local){
+ const pose=hosePose(s,a,t,local);
+ const {end,tip,neck,hook,d,x,z,q,product,port}=pose,g=new Geo();
+ const paint={diesel:'#e39a39',water:'#3289c3',cement:'#c9ccc5'}[product],metal='#bdc8c9';
+ const steel='#3e5159',line='#efb244',rubber='#242e36';
+ const support=local(d*7.1,4.92,z),lash=ramp(q,.51,.65),guide=local(d*9.35,5.36,z);
+ const bend=interpolate(V.add(neck,[0,.32,0]),local(d*7.1,5.12,z),ramp(q,.29,.51));
+ const out=interpolate(interpolate(bend,end,.33),guide,ramp(q,.25,.49));
+ const tube=(start,control,finish,n)=>{
+  let prev=start;
+  for(let i=1;i<=n;i++){
+   const u=i/n,v=interpolate(interpolate(start,control,u),interpolate(control,finish,u),u);
+   g.beam(prev,v,.142,rubber,9);
+   if(i%4===2)g.beam(prev,interpolate(prev,v,.26),.151,paint,9);
+   prev=v;
+  }
+ };
+ tube(neck,V.add(neck,[0,.32,0]),bend,8);
+ tube(bend,interpolate(bend,out,.5),out,7);
+ const mid=interpolate(out,end,.5);mid[1]-=Math.min(port?.42:5,Math.hypot(out[0]-end[0],out[2]-end[2])*.25);
+ tube(out,mid,end,23);
+ g.beam(end,V.add(end,[0,-1.35,0]),.19,steel,10);
+ g.beam(tip,neck,.166,metal,12);
+ for(const [h,r,col] of [[0,.266,metal],[.13,.18,paint],[.35,.185,steel],[.45,.174,paint]])
+  g.cyl(tip[0],tip[1]+h,tip[2],r,.086,col,16);
+ for(let i=0;i<8*ramp(q,.78,.82);i++){
+  const theta=i*Math.PI/4;
+  g.cyl(tip[0]+.218*Math.cos(theta),tip[1]+.045,tip[2]+.218*Math.sin(theta),.03,.065,steel,6);
+ }
+ g.beam(local(d*7.1,3.7,z),support,.064,steel);
+ g.beam(local(d*7.1,4.92,z-.32),local(d*7.1,4.92,z+.32),.066,metal);
+ // Two contrasting turns, drawn progressively by the second seaman.
+ for(let i=0;i<36*lash;i++){
+  const wrap=j=>local(d*(6.99+.218*j/36),5.02+.249*Math.cos(j*.35),z+.22*Math.sin(j*.35));
+  g.beam(wrap(i),wrap(i+1),.034,line,6);
+ }
+ if(!a)return g;
+ const apron=port&&workApron(s),base=port?apron.base:craneBases[craneKey(a)];
+ if(port){
+  const crawler=new Geo(),h=apron.b.h;
+  crawlerBase(crawler,Math.atan2(hook[0]-base[0],hook[2]-base[2])-h,false);
+  g.append(poseGeo(crawler,...base,h));
+ }
+ workingBoom(g,base,hook,port,s.h,ramp(q,.795,.825)-ramp(q,.84,.91));
+ const eye=localFrame(neck,s.h)(.09,.65-.53*ramp(q,.823,.89),0);
+ for(let j=0;j<14;j++){
+  const loop=i=>V.add(eye,[0,.095*Math.cos(i*Math.PI/7),.075*Math.sin(i*Math.PI/7)]);
+  g.beam(loop(j),loop(j+1),.019,metal,5);
+ }
+ for(const sign of [-1,1])g.beam(localFrame(neck,s.h)(0,-.086,.17*sign),eye,.036,'#ee9033',6);
+ if(q>=.28&&!Offshore.deckClosed(s)){
+  const walk=ramp(q,.275,.412)-ramp(q,.86,1);
+  for(const k of [-1,1]){
+   const base=local(d*(4.39+walk*(k<0?1.28:2.15)),3.31,z+k*.59);
+   const pull=ramp(q,.37,.45)-ramp(q,.81,.88),tie=ramp(q,.47,.54)-ramp(q,.64,.71);
+   const grip=k<0?V.add(tip,[0,.12,0]):interpolate(V.add(tip,[0,.24,0]),support,tie);
+   const yaw=Math.atan2(grip[0]-base[0],grip[2]-base[2]);
+   const free=localFrame(base,yaw)(0,1.08,.32);
+   deckWorker(g,base,yaw,pull,walk*(1-walk)*10*k,pull?interpolate(free,grip,pull):null,k<0?1:2);
+  }
+ }
+ return g;
+}
 function fleetShip(kind='support',color=null){
  let g=new Geo(),paint=color|| (kind==='merchant'?'#324b60':kind==='tug'?'#273d45':'#385b71');
  hull(g,Offshore.trafficHull,4,paint);
@@ -4357,19 +4488,21 @@ g.depthMask(true);g.enable(g.DEPTH_TEST);g.useProgram(this.p);uniformLight(this.
   if(anim?.i===i||s.cargo[i]!==1)continue;
   const [x,z]=this.pos[i];this.draw(this.cargo[i],M.mul(motion.matrix,M.pose(x,3.3,z)));
  }
+ const waiting=waitingBag(s,anim);if(waiting)this.drawTransient(waiting,motion.matrix);
  staging(this,s,anim,(g,p)=>this.draw(g,M.pose(...p)));
  platformWalkers(s,t,(x,y,z,a,ph)=>this.draw(this.crew[walkFrame(ph)],M.pose(x,y,z,a)));
  if(Offshore.dockCycle(s))this.drawTransient(dockTeam(s),motion.matrix);
  if(s.rescue)this.drawTransient(survivalScene(s),M.pose(s.x,0,s.z,s.h));else if(s.voyage?.index<3)this.drawTransient(launchScene(s,anim,t),motion.matrix);const armPose=motion.matrix;if(!gateOpen(anim))this.draw(this.gate,armPose);
 if(anim?.unit==='interno'&&anim.k!=='crew')this.drawTransient(deckCraneAssembly(anim,t,s),armPose);
 else this.draw(this.deckArm,armPose);
-if(anim&&anim.unit!=='interno'){let lift=lifting(s,anim,t,local,this.pos);if(anim.item){
+if(s.hose||anim?.k==='hose')this.drawTransient(shiftGeo(hoseScene(s,anim?.k==='hose'?anim:null,t,local),s.x,s.z),M.pose(s.x,0,s.z));
+if(anim&&anim.k!=='hose'&&anim.unit!=='interno'){let lift=lifting(s,anim,t,local,this.pos);if(anim.item){
  if(this.activeLoad!==anim.item){
   if(this.activeMesh?.buf)this.g.deleteBuffer(this.activeMesh.buf);
   this.activeMesh=this.mesh(voyageCargo(anim.item));this.activeLoad=anim.item;
  }
  this.draw(this.activeMesh,M.pose(...lift.pos,lift.heading));
- }else this.draw(this.cargo[anim.i],M.pose(...lift.pos,lift.heading));this.drawTransient(shiftGeo(lift.geo,s.x,s.z),M.pose(s.x,0,s.z))}let ropes=mooringGeo(s,t,local);if(ropes){this.drawTransient(shiftGeo(ropes,s.x,s.z),M.pose(s.x,0,s.z))}if(s.hose){let [from,end]=hosePoints(s,local),geo=new Geo(),prev=from;for(let i=1;i<=10;i++){let p=i/10,pt=from.map((v,j)=>v+(end[j]-v)*p);pt[1]-=Math.sin(p*Math.PI)*2;geo.beam(prev,pt,.18,C.black,5);prev=pt}this.drawTransient(shiftGeo(geo,s.x,s.z),M.pose(s.x,0,s.z))}
+ }else this.draw(this.cargo[anim.i],M.pose(...lift.pos,lift.heading));this.drawTransient(shiftGeo(lift.geo,s.x,s.z),M.pose(s.x,0,s.z))}let ropes=mooringGeo(s,t,local);if(ropes){this.drawTransient(shiftGeo(ropes,s.x,s.z),M.pose(s.x,0,s.z))}
  if(cam===0||cam===3||s.anchor==='fundeado')this.drawTransient(anchorAssembly(s,anchorAge,motion,false),M.pose(s.x,0,s.z));
  if(lightingNow.day<.99){
   const lamps=lightSprites(s,realEye,motion,t,lightingNow.day,forward,right,up,c.clientHeight);
@@ -4622,11 +4755,13 @@ const local=motion.point;
   if(anim?.i===i||s.cargo[i]!==1)continue;
   const [x,z]=this.pos[i];aboard(this.cargo[i],M.pose(x,3.3,z));
  }
+ const waiting=waitingBag(s,anim);if(waiting)aboard(waiting);
  staging(this,s,anim,(g,p)=>mesh(g,...p));
  platformWalkers(s,time,(x,y,z,a,ph)=>mesh(this.crew[walkFrame(ph)],x,y,z,a));
  if(Offshore.dockCycle(s))aboard(dockTeam(s));
  if(s.rescue)mesh(survivalScene(s),s.x,0,s.z,s.h);else if(s.voyage?.index<3)aboard(launchScene(s,anim,time));if(!gateOpen(anim))aboard(this.gate);aboard(anim?.unit==='interno'&&anim.k!=='crew'?deckCraneAssembly(anim,time,s):this.deckArm);
-if(anim&&anim.unit!=='interno'){let lift=lifting(s,anim,time,local,this.pos);mesh(anim.item?voyageCargo(anim.item):this.cargo[anim.i],...lift.pos,lift.heading);mesh(lift.geo,0,0,0)}let drops=cam===10&&eye[1]<4?null:squall(s,time,[eye[0]-s.x,eye[1],eye[2]-s.z],forward,right,up,graphicsConfig(this.quality,W).detail,weather);
+if(s.hose||anim?.k==='hose')mesh(hoseScene(s,anim?.k==='hose'?anim:null,time,local),0,0,0);
+if(anim&&anim.k!=='hose'&&anim.unit!=='interno'){let lift=lifting(s,anim,time,local,this.pos);mesh(anim.item?voyageCargo(anim.item):this.cargo[anim.i],...lift.pos,lift.heading);mesh(lift.geo,0,0,0)}let drops=cam===10&&eye[1]<4?null:squall(s,time,[eye[0]-s.x,eye[1],eye[2]-s.z],forward,right,up,graphicsConfig(this.quality,W).detail,weather);
 const spray=cam===10&&eye[1]<4?null:waveSpray(s,oceanState(s,weather),cam,graphicsConfig(this.quality,W).detail);
 if(cam===0||cam===3||s.anchor==='fundeado')mesh(anchorAssembly(s,anchorAge,motion,false),s.x,0,s.z);
 if(illum.day<.99)mesh(lightSprites(s,eye,motion,time,illum.day,forward,right,up,H,true),s.x,0,s.z);
@@ -4635,6 +4770,6 @@ if(drops)mesh(drops,s.x,0,s.z);
  }finally{
  if(!rasterFaces(this,g,W,H,faces)){faces.sort((a,b)=>b.distance-a.distance);for(let a of faces){g.fillStyle=a.fill;g.strokeStyle=a.fill;g.beginPath();g.moveTo(...a.points[0]);for(let j=1;j<a.points.length;j++)g.lineTo(...a.points[j]);g.closePath();g.fill()}}
  }
-if(s.hose){let [a,b]=hosePoints(s,local),p=view(...a),q=view(...b);if(p[2]>.4&&q[2]>.4){let A=screen(p),B=screen(q);g.strokeStyle='#23323b';g.lineWidth=3;g.beginPath();g.moveTo(...A);g.quadraticCurveTo((A[0]+B[0])/2,(A[1]+B[1])/2+8,...B);g.stroke()}}}
+}
 }
 

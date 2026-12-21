@@ -384,3 +384,14 @@ Os testes de distância e de trajetória estão em `tests/navigation.test.cjs` e
 Os checklists são adaptações de jogo. Os alcances, o tempo de teste, as liberações e os alertas não têm validade operacional. O conteúdo combina o [GOMO, apêndice 8-A](https://www.g-omo.info/gomo), o [procedimento do VTS do Açu, seção 5.5](https://portodoacu.com.br/wp-content/uploads/2025/08/PO.PA_.COR_.005-Procedimento-para-os-Usuarios-na-Area-VTS-do-Porto-do-Acu.pdf) e as [informações públicas da Petrobras sobre Macaé](https://petrobras.com.br/quem-somos/porto-de-macae). O canal 14 corresponde à comunicação com o píer de Imbetiba. As perguntas não reproduzem formulários de contratantes. Os campos do [AIS classe A](https://navcen.uscg.gov/ais-class-a-reports) são simulados e os identificadores são fictícios.
 
 Rode `node tests/bridge-watch.test.cjs` para conferir a inversão da corrente, a deriva, a entrada por VHF, os contatos AIS e a cobertura da grade oceânica.
+
+### Alpha 0.9.28
+
+- [Treino de mangote com comandos manuais](https://simulador-offshore.vercel.app/?mangote=1&manual=1) ou [com a equipe automática](https://simulador-offshore.vercel.app/?mangote=1). Os treinos começam com 120 t de cimento já recebidas no Açu. A campanha mantém o recebimento no cais e o saldo da viagem.
+- Em **Confirmar DP**, o primeiro içamento envia o bag de RADius, RadaScan e prisma à unidade. A entrega libera o manifesto. Cancelar ou perder a posição antes de concluir mantém a etapa pendente.
+- Use **Receber mangote**. A dupla recebe a ponta do guindaste, amarra o mangote e conecta a flange no manifold. Só depois é possível iniciar a bomba. Ao completar o volume, escolha **Devolver mangote**. As ações de convés ficam a cargo do jogador nas funções de moço e marinheiro. O equipamento e a sequência são ilustrativos para o jogo.
+- Depois de recolher o último cabo e ao aceitar o retorno da plataforma, o DP mantém a posição enquanto estiver operacional. Use **Sair DP** para assumir os comandos. A saída devolve o relógio a ×1.
+- Na espera em DP, o relógio de serviço pode avançar até ×1.800, inclusive perto de instalações. O movimento do PSV continua em tempo real. Durante içamentos, manobras de cabos e emergências há restrições. Para esperar uma frente passar, escolha **Variável**. Os modos de tempo fixo mantêm o cenário selecionado.
+- Ao chegar ao Açu ou a Imbetiba, a carta acompanha a região local. Com berço de destino, entra na aproximação a 2 MN e na escala de manobra a 350 m. A seleção manual de escala dentro do porto vale até sair da área.
+
+Execute `node tests/handover.test.cjs` para verificar a passagem do comando em DP, o relógio, o bag e as conexões de água, diesel e cimento.
