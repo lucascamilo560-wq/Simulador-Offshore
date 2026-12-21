@@ -3,7 +3,7 @@
 'use strict';
 const ShipSound=(()=>{
  const clamp=x=>Math.min(1,Math.max(0,x)),tau=2*Math.PI;
- const defaults={master:62,machines:80,sea:78,effects:76,birds:57,muted:false};
+ const defaults={master:62,machines:80,sea:78,effects:76,voices:88,birds:57,muted:false};
  function preferences(saved){
   const p={...defaults};
   for(const k in p)if(k==='muted')p.muted=saved?.muted===true;
@@ -191,17 +191,77 @@ const ShipSound=(()=>{
    }
   };
  }
+ // The whole exchange uses the Web Audio clock. A superseding message also
+ // invalidates previous decodes and any replies scheduled for the future.
+ function radioPlayer(ctx,out,ambient){
+  const level=ctx.createGain(),decoded=new Map(),active=new Set();
+  let generation=0;
+  level.gain.value=0;level.connect(out);
+  function stop(){
+   generation++;
+   for(const src of active){
+    src.onended=null;
+    try{src.stop()}catch{}
+    src.disconnect();
+   }
+   active.clear();
+   ambient.gain.setTargetAtTime(1,ctx.currentTime,.09);
+  }
+  function clip(id){
+   if(!decoded.has(id)){
+    const bytes=Uint8Array.from(atob(VhfAudio[id].audio),ch=>ch.charCodeAt(0));
+    decoded.set(id,ctx.decodeAudioData(bytes.buffer));
+    // Keep just a few decoded transmissions on mobile.
+    if(decoded.size>6)decoded.delete(decoded.keys().next().value);
+   }
+   return decoded.get(id);
+  }
+  async function speak(ids,volume,notify){
+   stop();
+   const token=generation;
+   if(!volume||!ids.length||typeof VhfAudio==='undefined')return false;
+   try{
+    const buffers=await Promise.all(ids.map(clip));
+    if(token!==generation)return false;
+    let at=ctx.currentTime+.075;
+    level.gain.setTargetAtTime(volume/100,ctx.currentTime,.022);
+    ambient.gain.setTargetAtTime(.43,ctx.currentTime,.05);
+    for(const [i,buffer] of buffers.entries()){
+     const src=ctx.createBufferSource();
+     src.buffer=buffer;src.connect(level);active.add(src);
+     src.onended=()=>{
+      src.disconnect();active.delete(src);
+      if(token!==generation)return;
+      if(!active.size)ambient.gain.setTargetAtTime(1,ctx.currentTime,.18);
+      notify?.(ids[i+1]||null);
+     };
+     src.start(at);at+=buffer.duration+.28;
+    }
+    notify?.(ids[0]);return true;
+   }catch{
+    if(token===generation){stop();for(const id of ids)decoded.delete(id)}
+    return false;
+   }
+  }
+  function setVolume(volume,t){
+   level.gain.setTargetAtTime(volume/100,t,.035);
+  }
+  return {speak,stop,setVolume};
+ }
  function graph(ctx){
   const out=ctx.createGain(),lim=ctx.createDynamicsCompressor();
   out.gain.value=0;lim.threshold.value=-14;lim.knee.value=10;lim.ratio.value=6;
   lim.attack.value=.005;lim.release.value=.24;out.connect(lim);lim.connect(ctx.destination);
+  const ambient=ctx.createGain();
+  ambient.connect(out);
+  const radio=radioPlayer(ctx,out,ambient);
   const cache={},channels={},now=ctx.currentTime;
   function channel(id,group,level,kind,band,freq,q){
    const gain=ctx.createGain(),low=ctx.createBiquadFilter();
    low.type='lowpass';low.Q.value=-3;gain.gain.value=0;
    low.connect(gain);
    const stereo=ctx.createStereoPanner?.();
-   if(stereo){gain.connect(stereo);stereo.connect(out)}else gain.connect(out);
+   if(stereo){gain.connect(stereo);stereo.connect(ambient)}else gain.connect(ambient);
    let source;
    if(kind){
     source=ctx.createBufferSource();source.buffer=cache[kind]||(cache[kind]=samples(ctx,kind));
@@ -349,6 +409,7 @@ const ShipSound=(()=>{
   }
   function apply(scene,prefs,t=ctx.currentTime,weather,ear){
    listenerPosition=ear;
+   radio.setVolume(prefs.voices??defaults.voices,t);
    for(const k in buses)buses[k].gain.setTargetAtTime(prefs[k]/100,t,.055);
    const gale=weather&&weather.rain>.55&&weather.knots>=30;
    if(gale&&!storm)stormAt=t+3+Math.random()*3;
@@ -371,7 +432,7 @@ const ShipSound=(()=>{
     gull(t+.06);
    }
   }
-  return {apply,out,cue,ready,previewBird};
+  return {apply,out,cue,ready,previewBird,radio};
  }
  // Tony Phillips, Larus atricilla.ogg and Chroicocephalus philadelphia.ogg
  // https://commons.wikimedia.org/wiki/File:Larus_atricilla.ogg

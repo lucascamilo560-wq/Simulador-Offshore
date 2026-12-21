@@ -428,6 +428,11 @@ body #mission.compact.has-station>#dpStrip{display:flex;justify-content:space-be
 #speaker{display:grid;place-items:center;padding:4px;min-width:31px;touch-action:manipulation}
 #speaker svg{width:17px;height:17px;pointer-events:none}
 #speaker.active .off,#speaker:not(.active) .on{display:none}
+.vhfDemo{margin:12px 0;padding:11px;background:#0b1f2d;border:1px solid #385664;border-radius:12px}
+.vhfHead{display:flex;align-items:center;justify-content:space-between;color:var(--mint)}
+#modalbody #vhfStop{min-height:33px;width:auto;padding:5px 13px;font-size:12px}
+#vhfStatus{margin:6px 0 9px;min-height:3.9em;font-size:14px;line-height:1.3;color:#dfedeb}
+#modalbody .vhfDemo .soundButtons button{background:#1b474b;border-color:#4c958c}
 .soundButtons{display:grid;grid-template-columns:1fr 1fr;gap:7px}.soundButtons button{min-height:40px}
 .soundRow{display:grid;grid-template-columns:1fr auto;gap:4px;font-weight:600;margin-top:14px}
 .soundRow output{color:var(--mint);font-variant-numeric:tabular-nums}
@@ -595,4 +600,4 @@ body.in-yard :is(header,#mission,#controls,#hud,#stationKeys,#bridgeSwitch,#wing
 <button id="scopeLess" aria-label="Diminuir alcance">−</button><button id="scopeMore" aria-label="Aumentar alcance">+</button>
 <button id="scopeAIS">AIS</button><button id="scopeNext">Carta ›</button><button id="scopeClose" aria-label="Fechar instrumento">×</button></div></div>
 <button id="bridgeSwitch"   hidden aria-label="Alternar estação de vante e de ré">↺ Ré</button><div id="viewSafe" class="panel"><span id="viewMotion">NEUTRO</span><button id="viewNeutral">NEUTRO</button></div><div id="toast" role="status"></div><dialog id="modal"><div class="modalhead"><h2 id="modaltitle"></h2><button id="close" aria-label="Fechar">×</button></div><div id="modalbody"></div></dialog><div id="error" hidden><h2>WebGL indisponível</h2><p>Abra em um navegador com aceleração gráfica e suporte a WebGL.</p></div>
-<script src="acu-map.js?v=0928"></script><script src="macae-map.js?v=0928"></script><script src="anp-units.js?v=0928"></script><script src="ocean.js?v=0928"></script><script src="core.js?v=0928"></script><script src="render.js?v=0928"></script><script src="sound.js?v=0928"></script><script src="game.js?v=0928"></script></body></html>
+<script src="acu-map.js?v=0929"></script><script src="macae-map.js?v=0929"></script><script src="anp-units.js?v=0929"></script><script src="ocean.js?v=0929"></script><script src="core.js?v=0929"></script><script src="render.js?v=0929"></script><script src="vhf.js?v=0929"></script><script src="sound.js?v=0929"></script><script src="game.js?v=0929"></script></body></html>

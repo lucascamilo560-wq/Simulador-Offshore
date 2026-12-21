@@ -395,3 +395,17 @@ Rode `node tests/bridge-watch.test.cjs` para conferir a inversão da corrente, a
 - Ao chegar ao Açu ou a Imbetiba, a carta acompanha a região local. Com berço de destino, entra na aproximação a 2 MN e na escala de manobra a 350 m. A seleção manual de escala dentro do porto vale até sair da área.
 
 Execute `node tests/handover.test.cjs` para verificar a passagem do comando em DP, o relógio, o bag e as conexões de água, diesel e cimento.
+
+### Alpha 0.9.29
+
+[Ouvir o rádio VHF no treino](https://simulador-offshore.vercel.app/?vhf=1). Em **Bordo → Som a bordo**, toque em **Porto** ou **Plataforma** para ouvir uma chamada e a resposta. A primeira interação ativa o áudio no navegador. O controle **Vozes do VHF** pode ficar em zero sem silenciar os demais avisos.
+
+O jogo inclui 35 falas sintéticas originais, em português brasileiro, com filtro de rádio. As falas acompanham a chegada, teste de deriva, checklist, liberação de entrada, movimentação do bag e do mangote, afastamento por vento e retorno. A ordem de entrada da unidade usa o bordo e o guindaste escolhidos pela simulação. Dados específicos da viagem como velocidade de deriva e identificação do berço continuam na tela. As mensagens são fictícias e não têm validade operacional.
+
+A versão offline inclui os áudios. A geração foi feita localmente com Piper 1.9.2. As fichas abaixo indicam CC0 para as bases de gravação. O jogo distribui apenas as falas prontas, sem o sintetizador ou os pesos das vozes.
+
+- [Cadu](https://huggingface.co/rhasspy/piper-voices/blob/main/pt/pt_BR/cadu/medium/MODEL_CARD) interpreta o passadiço do PSV.
+- [Jeff](https://huggingface.co/rhasspy/piper-voices/blob/main/pt/pt_BR/jeff/medium/MODEL_CARD) interpreta o porto.
+- [Faber](https://huggingface.co/rhasspy/piper-voices/blob/main/pt/pt_BR/faber/medium/MODEL_CARD) interpreta a plataforma.
+
+Para gerar as falas novamente, instale FFmpeg e piper-tts 1.9.2, coloque os arquivos .onnx e .onnx.json das três vozes medium em uma pasta e execute `python tools/build-vhf.py PASTA`. Em seguida, execute `node tools/build-offline.cjs` e `node tests/vhf.test.cjs`.
