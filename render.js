@@ -783,7 +783,7 @@ const passages=[
  {name:'Academia',side:-1,z0:14.1,z1:18.56,door:14.94,kind:'gym'},
  {name:'Banheiro',side:-1,z0:18.56,z1:21.48,door:19.92,kind:'bath'},
  {name:'Sala de convivência',side:1,z0:14.1,z1:18.55,door:16.33,kind:'lounge'},
- {name:'Lavanderia',side:1,z0:18.55,z1:21.48,door:19.93,kind:'laundry'}
+ {name:'Paiol de serviço',side:1,z0:18.55,z1:21.48,door:19.93,kind:'store'}
 ];
 function roomsFor(level){
  if(level===0)return passages;
@@ -836,11 +836,8 @@ for(let i=0;i<walkLevels.length;i++){
   area(i,-7.23,7.23,9.20+bridgeOffset,21.56+bridgeOffset,'Passadiço');
   const block=(x0,x1,z0,z1)=>obstacleWalk(i,x0,x1,z0+bridgeOffset,z1+bridgeOffset);
   block(-7.48,7.48,9.19,9.40);block(-7.48,7.48,21.6,21.86);
-  // Wing doors on both sides: BB was a solid bulkhead, isolating that wing.
-  block(-7.58,-7.23,9.2,11.37);block(-7.58,-7.23,13.02,21.6);
-  block(7.23,7.58,9.2,11.37);block(7.23,7.58,13.02,21.6);
+  block(-7.48,-7.26,9.2,21.6);block(7.23,7.58,9.2,11.37);block(7.23,7.58,13.02,21.6);
   area(i,7.22,7.51,11.37+bridgeOffset,13.02+bridgeOffset,'Porta BE');
-  area(i,-7.51,-7.22,11.37+bridgeOffset,13.02+bridgeOffset,'Porta BB');
   block(-6.99,6.99,9.44,11.84);block(-7.2,7.2,18.2,21.5);block(-7.2,-6.3,13.25,17.35);block(6.3,7.2,13.25,17.35);
   block(-.78,.78,17.95,19.30);block(2.6,3.6,11.65,12.75);block(-3.6,-2.6,11.65,12.75);
  }
@@ -855,18 +852,14 @@ function walkCollision(surface,x,z,s){
   if(d.level!==surface.level)return false;
   if(s.shutDoors?.[d.id])return Math.abs(x-d.x)<.26&&Math.abs(z-d.z)<.79;
   const u=d.side*(x-d.x);
-  return u>.04&&u<1.20&&Math.abs(z-d.z-.6)<.10;
+  return u>.04&&u<1.31&&Math.abs(z-d.z-.6)<.14;
  }))return true;
  if(!surface)return true;
  if(surface.level===-1){
   machinery();
   if(Math.abs(x)<1.06&&doorFrames.some(d=>s.shutDoors?.[d]&&Math.abs(d-z)<.33))return true;
  }
- // Body radius around colliders. At .19 the clear width of a 1.24 m door
- // and of the 1.24 m stair flights shrank to .86 m and players snagged on
- // frames and handrails; .09 keeps walls solid (substep is .065) while
- // leaving ~1.06 m of usable opening.
- if(walkBlocks.some(r=>r.level===surface.level&&within(r,x,z,-.09)))return true;
+ if(walkBlocks.some(r=>r.level===surface.level&&within(r,x,z,-.19)))return true;
  if(surface.level===0&&surface.y<walkLevels[0]+.5){
   if(s.stowage){if(s.stowage.some(c=>Math.abs(x-c.x)<c.w/2+.22&&Math.abs(z-c.z)<c.l/2+.22))return true;}
   else if(s.cargo.some((v,i)=>v===1&&Math.abs(x-cargoPositions[i][0])<(i===3?1.9:i===2?1.65:1.38)+.23&&Math.abs(z-cargoPositions[i][1])<(i===3?2.2:i===2?3.75:3.10)+.23))return true;
@@ -992,16 +985,15 @@ function cabinFurniture(g,level,r){
  let y=walkLevels[level],sg=r.side,xx=v=>sg*v,box=(a,b,c,d,h,k,base=0,collide=true)=>walkBox(g,level,Math.min(xx(a),xx(b)),Math.max(xx(a),xx(b)),c,d,h,k,base,collide),m=(r.z0+r.z1)/2,z=r.z0+.25,Z=r.z1-.25;
  if(r.kind==='gym')gym(g,y);
  else if(r.kind==='mess'){
-  // Tables/chairs stay outboard so the doorway lane is never blocked.
-  for(let t of [z+1.5,Z-1.5]){box(3.2,5.2,t-.8,t+.8,.08,'#b1aa95',.78);for(let u of [3.35,5.05])for(let v of [t-.65,t+.65])box(u-.08,u+.08,v-.08,v+.08,.78,'#586c6c',0,false);for(let u of [2.85,5.55])for(let v of [t-.5,t+.5]){box(u-.21,u+.21,v-.23,v+.23,.46,'#54777b');let back=u+(u<4?-.227:.227);box(back-.046,back+.046,v-.205,v+.205,.51,'#29485a',.46,false)}}
+  for(let t of [z+1.5,Z-1.5]){box(2.7,4.7,t-.8,t+.8,.08,'#b1aa95',.78);for(let u of [2.85,4.55])for(let v of [t-.65,t+.65])box(u-.08,u+.08,v-.08,v+.08,.78,'#586c6c',0,false);for(let u of [2.35,5.05])for(let v of [t-.5,t+.5]){box(u-.21,u+.21,v-.23,v+.23,.46,'#54777b');let back=u+(u<3?-.227:.227);box(back-.046,back+.046,v-.205,v+.205,.51,'#29485a',.46,false)}}
  }else if(r.kind==='galley'){
   box(5.8,7.06,z,Z,.88,'#919f9f');box(5.8,7.06,z,Z,.065,'#c2c9c3',.88,false);rangeCooker(g,y);
   box(2.15,3.55,Z-1.0,Z,.90,'#c4c9bc');g.box(xx(2.85),y+.96,Z-.48,1,.045,.57,'#73858b');box(5.85,7.05,Z-1.0,Z,1.05,'#b5c3bf',.9);
- }else if(r.kind==='lounge'){box(5.65,7.03,z+.5,Z-.5,.48,'#5e807c');box(6.78,7.05,z+.5,Z-.5,.70,'#496965',.48,false);box(3.6,4.9,m+1.15,m+2.2,.49,'#987e58');box(2.1,2.6,Z-.2,Z,.70,'#4f6265');g.box(xx(2.35),y+1.19,Z-.16,.42,.60,.07,'#172d35');}
+ }else if(r.kind==='lounge'){box(5.65,7.03,z+.5,Z-.5,.48,'#5e807c');box(6.78,7.05,z+.5,Z-.5,.70,'#496965',.48,false);box(3.15,4.6,m-.65,m+.65,.49,'#987e58');box(2.1,2.6,Z-.2,Z,.70,'#4f6265');g.box(xx(2.35),y+1.19,Z-.16,.42,.60,.07,'#172d35');}
  else if(r.kind==='store'){for(let z0 of [z+.3,Z-.55]){box(4.9,7.04,z0,z0+.44,1.94,'#84928d');for(let h of [.45,.95,1.42])box(4.85,7.06,z0,z0+.44,.065,'#a6ada2',h,false);}}
  else if(r.kind==='medical'){box(5.75,7.03,z,Z,.48,'#b8c7bd');box(5.79,6.99,z+.03,Z-.03,.16,'#e3e9df',.48,false);box(2.2,3.0,z,z+.45,1.65,'#c8d2c9');g.box(xx(2.6),y+1.3,z+.23,.40,.35,.04,'#a34742');}
  else if(r.kind==='bath'){box(6.1,6.85,z,z+.65,.43,'#e2e5dc');g.cyl(xx(6.48),y+.46,z+.32,.28,.10,'#e9ede5',16);box(4.7,5.45,Z-.48,Z,.84,'#c4d1ca');g.box(xx(5.07),y+.87,Z-.24,.65,.07,.40,'#edf0e9');}
- else if(r.kind==='commander'){box(5.5,7.03,z+.12,z+2.20,.35,'#b4bdac');box(5.54,6.99,z+.15,z+2.17,.19,'#d5ddcf',.35,false);box(2.2,3.3,z,z+.65,.78,'#b4a487');let b=r.z1-2.35;walkBox(g,level,-7.38,-4.2,b-.06,b+.06,2.30,'#e0ddd1');walkPartition(g,level,-4.2,b,r.z1,b+1.15);box(6.1,6.85,b+.22,b+.87,.43,'#e2e5dc');g.cyl(xx(6.48),y+.46,b+.55,.28,.10,'#e9ede5',16);box(5.6,6.35,Z-.48,Z,.84,'#c4d1ca');walkRooms.push({...BOX(-7.38,-4.2,b,r.z1),level,name:'Banheiro privativo do comandante'});}
+ else if(r.kind==='commander'){box(5.5,7.03,z+.12,z+2.20,.35,'#b4bdac');box(5.54,6.99,z+.15,z+2.17,.19,'#d5ddcf',.35,false);box(2.2,3.3,z,z+.65,.78,'#b4a487');let b=r.z1-2.35;walkBox(g,level,-7.38,-4.2,b-.06,b+.06,2.30,'#e0ddd1');walkPartition(g,level,-4.2,b,r.z1,b+1.15);box(6.1,6.85,b+.22,b+.87,.43,'#e2e5dc');g.cyl(xx(6.48),y+.46,b+.55,.28,.10,'#e9ede5',16);box(5.0,5.75,Z-.48,Z,.84,'#c4d1ca');walkRooms.push({...BOX(-7.38,-4.2,b,r.z1),level,name:'Banheiro privativo do comandante'});}
  else if(r.kind==='laundry'){for(let j=0;j<3;j++){let a=z+j*.82;box(6.21,7.02,a,a+.72,.93,'#b9c3c0');g.beam([xx(6.16),y+.51,a+.36],[xx(6.23),y+.51,a+.36],.255,'#40565b',16)}box(2.3,3.65,Z-.61,Z,.82,'#adbeb7');}
  else if(r.kind==='office'){box(4.6,7.05,z,z+.70,.78,'#a29a82');g.box(xx(5.65),y+1.04,z+.32,.78,.47,.11,'#243d44');box(5.4,6.07,z+.86,z+1.48,.50,'#546974');box(6.5,7.05,Z-.80,Z,1.6,'#bcc3b6');}
  else{box(5.75,7.03,z+.12,z+2.20,.35,'#b4bdac');box(5.79,6.99,z+.15,z+2.17,.19,'#d5ddcf',.35,false);box(5.82,6.96,z+.18,z+.57,.12,'#f0efdf',.54,false);box(2.2,2.95,Z-.80,Z,1.75,'#a6b4aa');box(5.64,7.03,Z-.60,Z,.73,'#b4a487');box(6.07,6.78,Z-1.28,Z-.70,.46,'#5f7a7d',0,true);}
@@ -1385,9 +1377,9 @@ function gateOpen(anim){
 // including the waterline, so the plating stays joined at seams.
 function applyDents(renderer,s){
  const hits=s.balance?.breaches||[];
- const key=(s.vessel||'psv')+'|'+hits.map(h=>[h.side,h.z,h.speed].join('/')).join(',');
+ const key=hits.map(h=>[h.side,h.z,h.speed].join('/')).join(',');
  if((renderer.damageKey||'')===key)return;
- const model=ship(s.vessel),d=model.d;
+ const model=ship(),d=model.d;
  for(const hit of hits){
   const severity=Math.min(1,hit.speed/7);
   const center=hit.side===0?(hit.z>0?33.4:-50.5):hit.z;
@@ -1419,281 +1411,22 @@ function floodedRooms(s){
  });
  return g;
 }
-
-// AHTS 180 Damen — modelo refeito igual às referências enviadas por Lucas
-// (renders Damen AHTS 180: lateral, proa, popa, planta e 3/4), inclusive o
-// vermelho Damen, por decisão dele. Casco e casario vermelhos integrados,
-// proa alta e cheia com convés de proa escuro, passadiço branco baixo e
-// largo, mastro branco em torre, convés de ré baixo com madeira nas laterais
-// e faixa central escura, guincho AH sob estrutura branca, dois guindastes
-// brancos, popa aberta com rolo preto central e hélices em tubulão.
-// Ficha: 75,0 x 19,0 m, 180 t bollard pull, DP2. O interior caminhável é
-// compartilhado com o PSV para manter os acessos corrigidos.
-const AHTS={red:'#d63a1c',red2:'#c23216',bottom:'#711b10',white:'#e9eae6',
- grey:'#a7abad',grey2:'#7e8588',glass:'#17242c',dark:'#24282b',deck:'#3f4448',
- wood:'#9c7c55',wood2:'#86664a',steel:'#6d7478',black:'#14171a'};
-// Stations [z, halfBeam, sheerY]: convés de ré baixo, proa alta e cheia.
-const ahtsStations=[[-50.2,8.6,2.6],[-48,9.2,2.6],[-40,9.5,2.65],[-20,9.5,2.7],
- [0,9.5,2.85],[6,9.5,3.6],[10,9.5,5.0],[16,9.45,6.6],[22,9.1,7.9],
- [27,7.9,8.7],[31,5.2,9.15],[33.2,.6,9.4]];
-const ahtsGlyph={A:['010','101','111','101','101'],C:['011','100','100','100','011'],
- D:['110','101','101','101','110'],E:['111','100','110','100','111'],
- F:['111','100','110','100','100'],H:['101','101','111','101','101'],
- I:['111','010','010','010','111'],M:['101','111','111','101','101'],
- N:['101','111','111','101','101'],O:['010','101','101','101','010'],
- R:['110','101','110','101','101'],S:['011','100','010','001','110'],
- T:['111','010','010','010','010'],'1':['010','110','010','010','111'],
- '8':['010','101','010','101','010'],'0':['010','101','101','101','010'],
- ' ':['000','000','000','000','000']};
-function ahtsText(g,word,x,y,zAft,u){
- // Lê corretamente dos dois bordos: a boreste a sequência corre para a popa,
- // a bombordo para a proa, como o nome pintado no casco real.
- const width=(word.length*4-1)*u;
- for(const s of[-1,1]){const base=s>0?zAft+width:zAft;
-  for(let i=0;i<word.length;i++)for(let row=0;row<5;row++)for(let c=0;c<3;c++)
-   if(ahtsGlyph[word[i]][row][c]==='1')
-    g.box(s*x,y-row*u,base-s*(i*4+c)*u,.07,u*.86,u*.86,AHTS.white);}
-}
-function ahtsHull(g){
- const S=ahtsStations,L=(a,b,f)=>a+(b-a)*f;
- for(let i=0;i<S.length-1;i++)for(let k=0;k<4;k++){
-  const f0=k/4,f1=(k+1)/4;
-  const z0=L(S[i][0],S[i+1][0],f0),h0=L(S[i][1],S[i+1][1],f0),y0=L(S[i][2],S[i+1][2],f0);
-  const z1=L(S[i][0],S[i+1][0],f1),h1=L(S[i][1],S[i+1][1],f1),y1=L(S[i][2],S[i+1][2],f1);
-  for(const s of[-1,1]){
-   const A=[s*h0,y0,z0],B=[s*h1,y1,z1];
-   // Costado vermelho integrado até a linha d'água, fundo vermelho escuro.
-   g.quad(A,B,[s*h1*.99,.1,z1],[s*h0*.99,.1,z0],AHTS.red);
-   g.quad([s*h0*.99,.1,z0],[s*h1*.99,.1,z1],[s*h1*.78,-3.1,z1],[s*h0*.78,-3.1,z0],AHTS.bottom);
-   g.beam([s*h0*.99,.12,z0],[s*h1*.99,.12,z1],.06,AHTS.bottom,5);
-   // Bulwark baixo no convés de ré; a vante acompanha a sheer. Popa aberta.
-   if(z0<2){const bh=.95;
-    g.quad(A,B,[s*h1,y1+bh,z1],[s*h0,y0+bh,z0],AHTS.red);
-    g.beam([s*h0,y0+bh,z0],[s*h1,y1+bh,z1],.07,AHTS.grey,6);
-    for(let z=z0+2;z<z1;z+=4)g.box(s*(h0-.16),y0+.45,z,.1,.9,.14,AHTS.red2);
-   }else{
-    g.beam(A,B,.09,AHTS.red2,6);
-   }
-  }
-  // Convés de proa escuro inclinado, com borda vermelha (planta da referência).
-  if(z0>=6&&z0<15)g.quad([-h0,y0+.02,z0],[h0,y0+.02,z0],[h1,y1+.02,z1],[-h1,y1+.02,z1],AHTS.red);
-  if(z0>=15){
-   const d0=Math.max(0,h0-1.15),d1=Math.max(0,h1-1.15);
-   g.quad([-d0,y0+.04,z0],[d0,y0+.04,z0],[d1,y1+.04,z1],[-d1,y1+.04,z1],AHTS.deck);
-   for(const s of[-1,1])
-    g.quad([s*d0,y0+.03,z0],[s*h0,y0+.03,z0],[s*h1,y1+.03,z1],[s*d1,y1+.03,z1],AHTS.red);
-  }
- }
- // Espelho de popa só abaixo do convés e nas bochechas — centro aberto.
- const [zt,ht,yt]=S[0];
- for(const s of[-1,1]){
-  g.quad([s*2.3,yt,zt],[s*ht,yt,zt],[s*ht*.99,.1,zt],[s*2.3,.1,zt],AHTS.red);
-  g.quad([s*2.3,.1,zt],[s*ht*.99,.1,zt],[s*ht*.78,-3.1,zt],[s*2.3,-3.1,zt],AHTS.bottom);
- }
- g.box(0,-3.15,-12,12.5,.14,72,AHTS.bottom);
- // Roda de proa fechada e centro do espelho abaixo do rolo.
- g.quad([-.6,9.4,33.2],[.6,9.4,33.2],[.47,.1,33.2],[-.47,.1,33.2],AHTS.red);
- g.quad([-.47,.1,33.2],[.47,.1,33.2],[.4,-3.1,33.2],[-.4,-3.1,33.2],AHTS.bottom);
- g.quad([-2.3,2.05,zt],[2.3,2.05,zt],[2.3,.1,zt],[-2.3,.1,zt],AHTS.red);
- g.quad([-2.3,.1,zt],[2.3,.1,zt],[2.3,-3.1,zt],[-2.3,-3.1,zt],AHTS.bottom);
- // Faixas verticais pretas de defensa e aberturas no costado de ré.
- for(const s of[-1,1]){
-  for(const z of[-38,-30,-14,-6,2])g.box(s*9.54,1.55,z,.08,2.1,.22,AHTS.black);
-  for(const z of[-44,-18])g.box(s*9.54,2.0,z,.08,.75,2.2,AHTS.dark);
-  g.beam([s*9.56,2.62,-46],[s*9.56,2.9,2],.05,AHTS.grey2,5);
-  // Vigia da âncora na proa cheia.
-  g.box(s*7.15,4.1,29.2,.45,1.0,1.4,AHTS.dark);
-  // Bow thrusters na proa submersa (dois túneis por bordo).
-  for(const z of[25.5,28.3]){
-   g.beam([s*6.0,-1.7,z],[s*7.55,-1.7,z],.78,AHTS.black,16);
-   g.beam([s*7.45,-1.7,z],[s*7.7,-1.7,z],.62,'#3a3f42',16);
-  }
- }
- // Nome na proa e série no costado de ré, como nas referências.
- ahtsText(g,'AHTS 180',9.58,6.15,17.6,.30);
- ahtsText(g,'DAMEN OFFSHORE SERIES',9.58,2.15,-39.5,.155);
- // Hélices em tubulão sob a popa, com saia central.
- for(const s of[-1,1]){
-  const cx=s*4.3,cy=-2.35,cz=-48.6;
-  for(let i=0;i<20;i++){const a=i*Math.PI/10,b=(i+1)*Math.PI/10;
-   g.beam([cx+Math.cos(a)*1.95,cy+Math.sin(a)*1.95,cz],[cx+Math.cos(b)*1.95,cy+Math.sin(b)*1.95,cz],.30,AHTS.bottom,6);
-   g.beam([cx+Math.cos(a)*1.95,cy+Math.sin(a)*1.95,cz-1.5],[cx+Math.cos(b)*1.95,cy+Math.sin(b)*1.95,cz-1.5],.30,AHTS.bottom,6);
-   g.quad([cx+Math.cos(a)*2.12,cy+Math.sin(a)*2.12,cz],[cx+Math.cos(b)*2.12,cy+Math.sin(b)*2.12,cz],
-          [cx+Math.cos(b)*2.12,cy+Math.sin(b)*2.12,cz-1.5],[cx+Math.cos(a)*2.12,cy+Math.sin(a)*2.12,cz-1.5],AHTS.bottom);}
-  g.beam([cx,cy,cz-1.7],[cx,cy,cz+.4],.34,AHTS.dark,10);
-  for(let i=0;i<4;i++){const a=i*Math.PI/2+.5;
-   g.beam([cx,cy,cz-.7],[cx+Math.cos(a)*1.55,cy+Math.sin(a)*1.55,cz-.95],.30,'#8a6a3a',6);}
-  g.beam([cx,cy+.4,cz+.3],[s*2.2,-.6,-42],.22,AHTS.bottom,8);
- }
- g.box(0,-2.9,-47.5,1.1,2.6,5.5,AHTS.bottom);
-}
-function ahtsCrane(g,x,z){
- // Guindaste branco de convés, lança articulada recolhida (referência).
- g.cyl(x,4.0,z,.85,2.9,AHTS.white,14);
- g.box(x,5.75,z,1.5,1.0,1.9,AHTS.grey);
- g.beam([x,6.1,z],[x,8.7,z+3.4],.30,AHTS.white,8);
- g.beam([x,8.7,z+3.4],[x,8.45,z+9.2],.24,AHTS.white,8);
- g.beam([x,8.45,z+9.2],[x,6.9,z+9.2],.05,AHTS.dark,5);
- g.cyl(x,6.55,z+9.2,.26,.55,AHTS.dark,10);
-}
-function ahtsDeck(g){
- // Convés de ré baixo e longo: madeira nas laterais, faixa central escura
- // que alarga para a popa (planta da referência).
- for(let z=-49.5;z<5;z+=2.5){
-  const lane=z<-34?6.6:z<-20?5.2:3.6;
-  flatRect(g,0,2.60,z+1.25,lane,2.52,AHTS.deck);
-  for(const s of[-1,1]){
-   const w=(17.6-lane)/2;
-   flatRect(g,s*(lane/2+w/2),2.585,z+1.25,w,2.52,(Math.round(z*2)%2)?AHTS.wood:AHTS.wood2);
-   flatRect(g,s*(lane/2+w/2),2.60,z+1.25,w,.07,'#6e5638');
-  }
- }
- for(const s of[-1,1]){
-  // Trilhos/equipamentos junto ao bulwark e cabeços.
-  g.beam([s*8.75,3.05,-48],[s*8.75,3.05,2],.09,AHTS.grey2,6);
-  for(const z of[-46,-10])for(const dz of[-.45,.45])
-   g.cyl(s*7.7,3.0,z+dz,.24,.95,AHTS.dark,12);
- }
- // Shark jaw, pinos de reboque e marcas na popa.
- g.box(0,3.05,-43.5,3.4,.95,4.2,AHTS.dark);
- for(const s of[-1,1]){g.box(s*.85,3.75,-43.5,1.05,.75,3.4,AHTS.steel);
-  g.cyl(s*1.8,3.3,-37,.42,1.7,AHTS.dark,12);
-  g.cyl(s*1.8,4.25,-37,.56,.24,AHTS.grey,12);
-  g.box(s*1.55,2.68,-47.6,1.15,.06,1.5,AHTS.white);
-  g.box(s*1.55,2.72,-47.6,.8,.06,.9,AHTS.red);}
- // Rolo de popa preto só no centro da popa aberta.
- g.beam([-2.3,2.85,-50.0],[2.3,2.85,-50.0],.85,AHTS.black,18);
- for(const x of[-2.3,2.3])g.beam([x,2.85,-50.0],[x*1.12,2.85,-50.0],.95,AHTS.red2,18);
- // Dois guindastes brancos a boreste.
- ahtsCrane(g,7.4,-7);ahtsCrane(g,7.4,-25);
-}
-function ahtsWinchHouse(g){
- // Guincho AH sob estrutura branca logo a ré do casario: tambor duplo
- // exposto a ré, teto claro e laterais com aberturas (vista de popa).
- for(const s of[-1,1]){
-  g.box(s*8.55,5.6,1.2,.35,6.0,9.6,AHTS.white);
-  g.box(s*8.75,6.9,1.2,.1,1.5,7.6,AHTS.dark);
-  g.box(s*4.6,8.85,1.2,8.4,.35,10.2,AHTS.grey);
-  const x=s*3.05;
-  g.beam([x-2.0,5.2,-3.4],[x+2.0,5.2,-3.4],1.6,AHTS.grey2,18);
-  for(const d of[-1,1])g.beam([x+d*2.0,5.2,-3.4],[x+d*2.32,5.2,-3.4],1.92,AHTS.dark,18);
-  for(let j=0;j<9;j++)g.ring(x-1.8+j*.45,5.2,-3.4,1.63,.08,'#2c3134');
-  g.box(x,3.15,-3.4,4.9,.75,2.7,AHTS.dark);
- }
- g.box(0,8.85,1.2,17.6,.35,10.4,AHTS.grey);
- g.box(0,6.9,5.9,17.2,4.4,.35,AHTS.white);
- g.beam([0,6.4,-4.0],[0,4.3,-37],.09,'#2c3138',6); // cabo até os pinos
- rail(g,0,9.65,-3.9,17.0,'x',AHTS.grey2,.045);
-}
-function ahtsSuperstructure(g){
- // Casario integrado ao casco vermelho: laterais vermelhas até o passadiço,
- // fileira de janelas retangulares e vigias, bote em recesso no costado.
- for(const s of[-1,1]){
-  g.quad([s*9.5,2.7,1.8],[s*9.5,2.7,23.5],[s*9.5,10.35,23.5],[s*9.5,10.35,1.8],AHTS.red);
-  g.quad([s*9.5,2.7,23.5],[s*8.2,7.4,28.6],[s*8.2,10.0,28.6],[s*9.5,10.35,23.5],AHTS.red);
-  g.beam([s*9.52,10.35,1.8],[s*9.52,10.35,23.5],.08,AHTS.red2,6);
-  // Janelas retangulares logo abaixo do passadiço.
-  for(let z=8.6;z<22.6;z+=2.35)g.box(s*9.56,9.15,z,.08,.85,1.75,AHTS.glass);
-  for(let z=10;z<22.6;z+=2.35)g.box(s*9.56,10.02,z,.08,.42,1.1,AHTS.glass);
-  // Vigias em duas fileiras.
-  for(const y of[6.9,5.3])for(let z=11;z<23;z+=2.6)
-   g.beam([s*9.48,y,z],[s*9.60,y,z],.17,AHTS.dark,10);
-  // Recesso do bote de resgate no costado, a ré do casario.
-  g.box(s*9.52,6.15,5.2,.10,2.5,4.6,AHTS.dark);
-  g.beam([s*9.30,5.95,3.6],[s*9.30,5.95,6.8],.62,AHTS.white,12);
-  g.box(s*9.30,6.55,5.2,.9,.35,2.6,AHTS.grey);
- }
- // Frente vermelha do casario até o passadiço (vista de proa da referência).
- g.box(0,6.55,22.05,18.7,7.7,.35,AHTS.red);
- for(let x=-6.5;x<=6.5;x+=3.25){g.box(x,9.15,22.28,1.7,.85,.1,AHTS.glass);
-  g.box(x,6.9,22.28,.5,.5,.1,AHTS.dark);}
- // Face de ré do casario vermelho, com portas e janelas.
- g.box(0,6.5,1.75,19.0,7.7,.3,AHTS.red);
- for(let x=-6.5;x<=6.5;x+=3.25)g.box(x,9.15,1.55,1.7,.85,.1,AHTS.glass);
- for(const s of[-1,1])g.box(s*5.6,4.6,1.55,1.1,2.6,.12,AHTS.dark);
- // Passadiço branco baixo e largo, vidro inclinado, asas até o bordo.
- g.box(0,10.85,14.2,19.4,1.05,15.6,AHTS.white);
- for(const s of[-1,1]){
-  g.quad([s*9.7,11.35,6.8],[s*9.7,11.35,21.9],[s*9.55,13.85,21.2],[s*9.55,13.85,7.4],AHTS.glass);
-  for(let z=8.4;z<21.4;z+=1.85)
-   g.beam([s*9.72,11.35,z],[s*9.57,13.85,z-.12],.07,AHTS.white,5);
-  g.box(s*9.62,10.55,14.3,.25,.5,15.2,AHTS.grey);
- }
- g.quad([-9.7,11.35,21.9],[9.7,11.35,21.9],[9.55,13.85,21.2],[-9.55,13.85,21.2],AHTS.glass);
- g.quad([-9.55,13.85,7.4],[9.55,13.85,7.4],[9.7,11.35,6.8],[-9.7,11.35,6.8],AHTS.glass);
- for(let x=-8.1;x<=8.1;x+=1.8){
-  g.beam([x,11.35,21.92],[x,13.85,21.22],.07,AHTS.white,5);
-  g.beam([x,11.35,6.78],[x,13.85,7.38],.07,AHTS.white,5);
- }
- g.box(0,14.12,14.2,20.3,.55,16.4,AHTS.white);
- g.box(0,14.45,14.2,17.5,.16,13.5,AHTS.grey);
- rail(g,0,14.95,21.9,19.6,'x',AHTS.grey2,.04);
- for(const s of[-1,1])rail(g,s*9.85,14.95,14.2,15.6,'z',AHTS.grey2,.04);
- // Mastro branco em torre atrás do passadiço, plataformas e domos.
- for(const s of[-1,1])for(const z of[12.6,15.8])
-  g.beam([s*1.7,14.3,z],[s*1.35,20.7,z+(z<14?.7:-.7)],.17,AHTS.white,8);
- for(const [y,w] of [[16.0,5.6],[17.9,4.8],[19.7,4.2],[20.9,4.6]]){
-  g.box(0,y,14.2,w,.16,3.6,AHTS.white);
-  rail(g,0,y+.55,15.95,w,'x',AHTS.grey2,.035);
-  rail(g,0,y+.55,12.45,w,'x',AHTS.grey2,.035);
- }
- for(const s of[-1,1]){
-  oval(g,s*1.95,21.55,14.2,.62,.62,.62,AHTS.white,12,7);
-  g.cyl(s*1.95,20.95,14.2,.3,.35,AHTS.grey,10);
-  oval(g,s*4.6,15.15,10.2,.8,.8,.8,AHTS.white,12,7);
-  g.cyl(s*4.6,14.45,10.2,.45,.4,AHTS.grey,10);
-  // Canhões de incêndio vermelhos e escapes cinza no teto.
-  g.cyl(s*5.9,14.85,18.6,.16,.8,AHTS.red,8);
-  g.beam([s*5.9,15.25,18.6],[s*5.9,15.55,19.5],.11,AHTS.red,8);
-  g.box(s*6.4,14.75,8.4,1.3,.85,2.2,AHTS.grey2);
- }
- g.box(0,16.75,17.8,2.9,.15,.4,AHTS.white); // radar
- g.cyl(0,22.3,14.2,.05,1.6,AHTS.grey2,6);
- // Equipamentos do convés de proa escuro.
- for(const s of[-1,1]){
-  g.beam([s*2.9,8.15,27.8],[s*2.9,8.15,25.6],.6,AHTS.grey2,14);
-  g.box(s*2.9,7.55,26.7,1.9,.5,2.9,AHTS.dark);
-  g.cyl(s*5.4,7.9,24.2,.32,.8,AHTS.dark,12);
- }
- g.box(0,7.9,24.0,3.0,.8,2.4,AHTS.grey2);
- g.beam([0,9.2,32.6],[0,11.2,32.6],.06,AHTS.grey2,6);
-}
-function shipAHTS(){
- let g=new Geo();
- // Walk-plan obstacles come from the PSV deck builder; keep them identical
- // so interior/deck access stays as corrected, without its geometry.
- if(!builtWalkPlan)cargoDeck(new Geo());
- ahtsHull(g);ahtsDeck(g);
- const house=new Geo();accommodation(house);
- // Remove o braço do guindaste externo do casario compartilhado (fora do
- // costado); o AHTS da referência não tem esse equipamento projetado.
- house.d=house.d.filter((_,i,a)=>{const j=i-i%27;
-  return Math.abs((a[j]+a[j+9]+a[j+18])/3)<=9.65});
- for(const y of walkLevels)aperture(house,innerFlight,y-.23,y+.09);
- aperture(g,escapeFlight,3.20,3.31);aperture(g,innerFlight,3.20,3.31);
- g.append(house);
- ahtsWinchHouse(g);ahtsSuperstructure(g);
- return g;
-}
-function ship(vessel='psv'){if(vessel==='ahts-starnav')return shipAHTS();const ahts=false;let g=new Geo();
+function ship(){let g=new Geo();
  g.cyl(0,14.78,20.8,.075,2.38,'#b4b6af',8);
  g.cyl(0,4.34,-50.55,.071,1.87,'#899692',8);
  for(const sign of [-1,1]){
   g.box(sign*8.91,11.85,17.85,.23,.28,.48,'#24363b');
   g.beam([sign*4.78,2.02,28.84],[sign*5.55,2.02,29.1],.4,'#4b4a42',14);
  }
-hull(g,Offshore.playerHull,3.24,ahts?'#14263f':'#bd492a');cargoDeck(g);if(ahts)ahtsOutfit(g);
+hull(g,Offshore.playerHull,3.24,'#bd492a');cargoDeck(g);
  aperture(g,escapeFlight,3.20,3.31);aperture(g,innerFlight,3.20,3.31);
  // Visible side plate bands, bow hawse openings and welded reinforcements.
  for(let side of [-1,1]){
-  for(let z of [-43,-32,-18,-4,10]){let x=side*9.03;g.box(x,2.92,z,.12,.15,2.4,ahts?'#2c4a73':'#d46b42');}
+  for(let z of [-43,-32,-18,-4,10]){let x=side*9.03;g.box(x,2.92,z,.12,.15,2.4,'#d46b42');}
   for(let z of [23,24.5]){let x=side*(8.94-(z-18)*1.84/7);g.box(x,2.66,z,.12,.59,.72,'#6d3828');g.box(x+side*.07,2.66,z,.045,.38,.52,'#252e2a');}
  }
  // Continuous welded bulwarks follow the actual transom contour, not the old 63 m deck.
- // AHTS correction (Lucas): open stern — no bulwark band across the transom;
- // the aft deck opens straight onto the stern roller. Side bulwarks stay.
- for(let i=0;i<Offshore.playerHull.length;i++){let a=Offshore.playerHull[i],b=Offshore.playerHull[(i+1)%Offshore.playerHull.length];
- if(ahts&&a[1]<-49&&b[1]<-49)continue;if(a[1]>10||b[1]>10){if(a[1]>10&&b[1]>10)continue;let f=(9.4-a[1])/(b[1]-a[1]);if(a[1]>10)a=[a[0]+(b[0]-a[0])*f,9.4];else b=[a[0]+(b[0]-a[0])*f,9.4]}
+ for(let i=0;i<Offshore.playerHull.length;i++){let a=Offshore.playerHull[i],b=Offshore.playerHull[(i+1)%Offshore.playerHull.length];if(a[1]>10||b[1]>10){if(a[1]>10&&b[1]>10)continue;let f=(9.4-a[1])/(b[1]-a[1]);if(a[1]>10)a=[a[0]+(b[0]-a[0])*f,9.4];else b=[a[0]+(b[0]-a[0])*f,9.4]}
  // Split just the starboard bulwark at the personnel access gate.
  const ends=[[a[0]*.967,3.24,a[1]+.12],[b[0]*.967,3.24,b[1]+.12]];
  const [start,end]=ends;
@@ -1701,10 +1434,10 @@ hull(g,Offshore.playerHull,3.24,ahts?'#14263f':'#bd492a');cargoDeck(g);if(ahts)a
   [[start,[start[0],3.24,-7.74]],[[start[0],3.24,-6.26],end]]:[ends];
  for(const [A,B] of panels){
   const U=V.add(A,[0,1.04,0]),W=V.add(B,[0,1.04,0]);
-  g.quad(A,B,W,U,ahts?'#14263f':'#b84b2a');g.beam(U,W,.10,ahts?'#2c4a73':'#d06739',7);
+  g.quad(A,B,W,U,'#b84b2a');g.beam(U,W,.10,'#d06739',7);
   const n=Math.ceil(Math.hypot(B[0]-A[0],B[2]-A[2])/2.65);
   for(let j=0;j<=n;j++){
-   const P=interpolate(A,B,j/n);g.beam(P,V.add(P,[0,1.03,0]),.06,ahts?'#1d3a5f':'#a1462d',5);
+   const P=interpolate(A,B,j/n);g.beam(P,V.add(P,[0,1.03,0]),.06,'#a1462d',5);
    if(Math.abs(P[0])>8.2)g.box(P[0]*.996,3.43,P[2],.10,.24,.72,'#3e4541');
   }
  }}
@@ -1729,10 +1462,6 @@ hull(g,Offshore.playerHull,3.24,ahts?'#14263f':'#bd492a');cargoDeck(g);if(ahts)a
  }
  for(let side of [-1,1])for(let i=0;i<4;i++){let z=1+i*1.18;g.beam([side*5.4,3.7,z],[side*7.2,3.7,z],.23,['#c87932','#4c8ab0','#b9bfb2','#b75435'][i],12);g.beam([side*6.15,3.7,z],[side*6.15,4.25,z],.1,C.steel);g.ring(side*6.15,4.33,z,.26,.06,C.rust)}
  const house=new Geo();accommodation(house);
- // Remove o braço do guindaste externo do casario compartilhado (fora do
- // costado); o AHTS da referência não tem esse equipamento projetado.
- house.d=house.d.filter((_,i,a)=>{const j=i-i%27;
-  return Math.abs((a[j]+a[j+9]+a[j+18])/3)<=9.65});
  for(const y of walkLevels)aperture(house,innerFlight,y-.23,y+.09);
  g.append(house);
  for(const side of [-1,1]){
@@ -1742,7 +1471,7 @@ hull(g,Offshore.playerHull,3.24,ahts?'#14263f':'#bd492a');cargoDeck(g);if(ahts)a
  // Mast and exhaust structures atop the deck 03 roof.
  const top=walkLevels[3]+3.05;
  outfitting(g,top);
- for(let sg of [-1,1]){g.box(sg*5.6,top+1.12,15.3,2.1,2.24,2.6,ahts?'#14263f':C.orange);g.box(sg*5.6,top+2.27,15.3,2.18,.22,2.7,C.dark);rail(g,sg*7.3,top+.55,15.6+bridgeOffset,11.5);}
+ for(let sg of [-1,1]){g.box(sg*5.6,top+1.12,15.3,2.1,2.24,2.6,C.orange);g.box(sg*5.6,top+2.27,15.3,2.18,.22,2.7,C.dark);rail(g,sg*7.3,top+.55,15.6+bridgeOffset,11.5);}
  // Tapered communications mast with braced platforms and radar arrays.
  g.box(0,top+.16,15.4,2.2,.30,2.4,'#cbbf98');for(let side of [-1,1]){
   for(let z of [-.65,.65])g.beam([side*.78,top+.25,15.4+z],[side*.27,top+5.5,15.4+z*.4],.12,'#59646a',8);
