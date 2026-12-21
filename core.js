@@ -1208,7 +1208,7 @@ function station(s,id=current(s)[4]){
   ready:inside&&aligned&&stable(s)&&!s.grounded};
 }
 function approachDistance(s,id=current(s)[4]){let p=unitCenter(id);return p?dist(s,p):Infinity}
-const mooringRange=1000,radioRange=2*NM;
+const mooringRange=50,radioRange=2*NM;
 function radioInRange(s,id){return approachDistance(s,id)<=radioRange+1e-7}
 function outsideZone(s,id){return approachDistance(s,id)>=approachRadius}
 function missionOffshore(s){if(s.voyage&&current(s)[3]==='exit')return null;let id=current(s)[4];return id!=='port'&&s.stage<13&&ports[id]?id:null}
@@ -1312,7 +1312,7 @@ function startMooring(s,mode,practice=false){
  if(deckClosed(s))return {ok:false,msg:'Convés fechado · aguarde a melhora do tempo.'};
  if(s.grounded)return {ok:false,msg:propulsionBlock(s)};
  if(s.mooringOp)return {ok:false,msg:'Manobra de cabos em andamento.'};
- if(mode==='tie'&&dist(s,target(s))>mooringRange)return {ok:false,msg:'Amarração disponível a até 1.000 m do cais.'};
+ if(mode==='tie'&&dist(s,target(s))>mooringRange)return {ok:false,msg:'Aproxime-se a até 50 m do ponto de amarração.'};
  if(mode==='tie'){let why=s.berthId?berthCheck(s):s.slipId?slipAssessment(s):reason(s);if((!s.berthId&&!s.slipId&&current(s)[3]!=='dock')||why||s.moored)return {ok:false,msg:why||'Aproxime-se do cais.'}}
  else if(!s.moored)return {ok:false,msg:'Embarcação não amarrada.'};
  let lateral=s.thrusters.slice();stop(s);s.u=s.w=s.yaw=0;s.dp=false;s.groundVX=s.groundVZ=0;
@@ -1921,7 +1921,7 @@ function recordWake(s){
 }
 function dp(s){if(s.grounded||s.mooringOp||s.moored||s.anchor==='fundeado'||!s.engines.every(Boolean)||!s.thrusterAvailable.every(Boolean))return false;if(s.dp){dropDP(s);zeroThrusters(s);return true}zeroAz(s);zeroThrusters(s);cancelAuto(s);s.dp=true;s.dpX=s.x;s.dpZ=s.z;s.dpH=s.h;s.throttle=0;dpForces(s,environmentalFlow(s));return true}
 function failure(s,i){s.engines[i]=!s.engines[i];if(!s.engines.every(Boolean)){dropDP(s);cancelAuto(s);s.power[i]=0;s.incidents++}}
-const timeScales=[1,5,20,60,120,600,1200,1800];
+const timeScales=[1,3,5,20,60,120,600,1200,1800];
 function obstacleClearance({x,z},range){
  let nearest=Infinity;
  for(const q of solidTerrain){
@@ -1930,27 +1930,35 @@ function obstacleClearance({x,z},range){
  }
  return nearest;
 }
-// Spatial limits apply even to a previously selected x5, at every physics
-// substep. Include the approach faces outside the coastal map (T1).
+// A waypoint, a breakwater and a final manoeuvre have different limits.
+// In a port cluster the designated berth takes precedence over adjacent faces.
 function proximityLimit(s){
+ const eps=1e-7;
  let d=Infinity;
- if(s.plot?.points)for(const waypoint of s.plot.points)d=Math.min(d,dist(s,waypoint));
  for(const u of allUnits)d=Math.min(d,dist(s,u));
- if(d<=NM)return 1;
+ if(d<=1000+eps)return 1;
+ if(s.plot?.points)for(const point of s.plot.points)d=Math.min(d,dist(s,point));
  if(inMap(geo,s.x,s.z,4*NM)||inMap(macae,s.x,s.z,4*NM)){
-  d=Math.min(d,dist(s,portEntry),dist(s,port));
-  for(const b of berths)d=Math.min(d,Math.hypot(s.x-b.wallX,s.z-b.wallZ));
-  for(const z of Object.values(anchorage))d=Math.min(d,z.p.length===1?dist(s,z):-signedPolygon(s.x,s.z,z.p));
-  if(d<=NM)return 1;
-  d=Math.min(d,obstacleClearance(s,3*NM));
+  const assigned=berthById(s.berthId)||slipById(s.slipId);
+  if(assigned&&dist(s,target(s))<=200+eps)return 1;
+  if(!assigned&&dist(s,port)<=200+eps)return 1;
+  for(const b of berths){
+   const range=Math.hypot(s.x-b.wallX,s.z-b.wallZ);
+   if(!assigned&&range<=200+eps)return 1;
+   d=Math.min(d,range);
+  }
+  for(const z of Object.values(anchorage)){
+   const range=z.p.length===1?dist(s,z):-signedPolygon(s.x,s.z,z.p);
+   if(!assigned&&range<=200+eps)return 1;
+   d=Math.min(d,range);
+  }
+  if(localMap(s.x,s.z))return 3;
+  d=Math.min(d,dist(s,portEntry),obstacleClearance(s,3*NM));
  }
- if(d<=NM)return 1;
  for(const t of nearbyTraffic(s,3*NM))d=Math.min(d,dist(s,t));
- // Projected coordinates can differ by a few ulps on the boundary.
- d-=1e-7;
- if(d<=NM)return 1;
- if(d<=2*NM)return 5;
- return d<=3*NM||localMap(s.x,s.z)?20:1800;
+ if(d<=NM+eps)return 3;
+ if(d<=2*NM+eps)return 5;
+ return d<=3*NM+eps?20:1800;
 }
 function serviceClock(s){
  return !s.rescue&&!s.grounded&&!s.mooringOp&&!s.liftActive&&!s.contact&&!s.trafficContact&&

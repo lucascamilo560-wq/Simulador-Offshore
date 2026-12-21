@@ -52,8 +52,8 @@ assert.ok(s.trafficDelay[npc.id]>0);
 // Time selection is physically coherent and leaves throttle untouched; slow near traffic or while steering.
 s=S.fresh();s.x=180000;s.z=-170000;s.factor=120;S.setThrottle(s,100);let sec=s.seconds;
 S.step(s,.5);assert.ok(s.seconds-sec>59);assert.equal(s.throttle,100);assert.equal(S.timeFactor(s),120);assert.equal(S.timeFactor(s,{jx:-1}),5);
-s=S.fresh();ahead(npc,400,0);s.factor=1800;assert.equal(S.timeFactor(s),1);
-assert.deepEqual(S.timeScales,[1,5,20,60,120,600,1200,1800]);console.log('PASS — dois cascos sólidos, NPC retido, avaria única, recuperação e aceleração progressiva');
+s=S.fresh();ahead(npc,400,0);s.factor=1800;assert.equal(S.timeFactor(s),3);
+assert.deepEqual(S.timeScales,[1,3,5,20,60,120,600,1200,1800]);console.log('PASS — dois cascos sólidos, NPC retido, avaria única, recuperação e aceleração progressiva');
 // Offshore authorization is a two-message workflow using measured actual drift.
 s=S.fresh();s.stage=5;let u=S.unitCenter('a');s.x=u.x-450;s.z=u.z;
 assert.equal(S.startDrift(s,'a').ok,false);s.x=u.x-650;S.setThrottle(s,40);assert.equal(S.startDrift(s,'a').ok,false);

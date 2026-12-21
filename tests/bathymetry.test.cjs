@@ -68,7 +68,7 @@ console.log('PASS — calado, maré, contato de proa, avaria única, persistênc
  s.z+=84;assert.equal(S.keel(s).part,'popa');
  s.h=Math.PI;s.z-=168;assert.equal(S.keel(s).part,'popa');
  const fast=trial();fast.factor=600;S.setThrottle(fast,100);
- assert.equal(S.timeFactor(fast),1);
+ assert.equal(S.timeFactor(fast),3);
  for(let i=0;i<120&&!fast.grounded;i++)S.step(fast,.5);
  assert.ok(fast.grounded);assert.equal(fast.factor,1);
  const old=S.fresh();delete old.draft;delete old.tideFixed;

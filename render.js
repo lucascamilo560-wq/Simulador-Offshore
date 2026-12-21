@@ -1678,7 +1678,12 @@ function port(){
  // Convert berth coordinates to the legacy yard origin used by portXYZ.
  const X=x=>x-70,mid=(q.start+q.end)/2+100,len=q.end-q.start,w=q.wall-q.back;
  g.box(X(q.wall-w/2),1,mid,w,5,len,'#677678');
- g.box(X(q.wall-w/2),3.6,mid,w,.35,len,'#aaa79a');
+ g.box(X(q.wall-w/2),3.6,mid,w,.35,len,'#666e71');
+ paving(g,X(q.wall-w/2),3.786,mid,w,len,'#949c9e',9);
+ cargoApron(g,pierPlans.bport,X(q.wall),mid);
+ paintFloor(g,-106.5,3.799,mid,8.6,len,'#596366');
+ for(let z=mid-len/2+4;z<mid+len/2-3;z+=8)paintFloor(g,-106.5,3.815,z,.17,4,'#e8e5d3');
+ for(const x of [-110.5,-102.5])paintFloor(g,x,3.816,mid,.15,len,'#efc251');
  g.box(X(q.wall-1.15),3.85,mid,2.3,.4,len,C.yellow);
  for(let along=q.padStart;along<q.end;along+=q.padSpacing){
   const z=along+100,face=X(q.face),wall=X(q.wall);
@@ -1697,21 +1702,37 @@ for(let z=20;z<200;z+=30)for(let x=-173;x<-115;x+=6){g.append(container(['#9e4c3
 
 const moved=(id,p)=>{let o=Offshore.worldOffset(id);return [p[0]+o.x,p[1],p[2]+o.z]};
 const portXYZ=(x,y,z)=>{let q=Offshore.dockLocal(x+70,z-100);return[q.x,y,q.z]};
-const craneBases={port:portXYZ(-92,4,90)};
-for(const b of Offshore.berths.filter(b=>b.kind==='supply'||b.kind==='imbetiba'&&b.id.endsWith('a'))){
- const p=Offshore.pierPoint(b,-8,-15);craneBases[b.id]=[p.x,b.height,p.z];
+// Both faces at Imbetiba share one apron and one crawler. Its track centre,
+// painted storage bays, resting loads and moving hook use the same pier frame.
+const pierPlans={},craneBases={};
+for(const b of Offshore.berths){
+ const mac=b.kind==='imbetiba';
+ if(!(b.legacy||b.kind==='supply'||mac&&b.id.endsWith('a')))continue;
+ const opposite=mac&&Offshore.berthById(b.id.slice(0,-1)+'b');
+ const width=mac?-Offshore.pierFrame(b,{x:opposite.wallX,z:opposite.wallZ}).x:17.8;
+ const x=-width/2,spacing=mac?2.58:3.1;
+ const center=Offshore.pierPoint(b,x,0);
+ const key=b.legacy?'port':b.id;
+ const base=[center.x,b.height,center.z];
+ // Leave the central cross aisle free for the counterweight and the crew.
+ const bays=Array.from({length:16},(_,i)=>({
+  x:x+(i%2?-spacing:spacing),z:(i%4<2?-1:1)*(11+9.15*Math.floor(i/4))
+ }));
+ pierPlans[b.id]={b,x,width,base,bays};
+ craneBases[key]=base;
 }
+function workApron(s){return pierPlans[workingPier(s)]||pierPlans.bport}
 for(let id of Object.keys(Offshore.missionIds))for(let side of ['leste','oeste'])for(let crane of ['vante','ré']){let c=Offshore.unitCenter(id),sign=side==='leste'?1:-1;craneBases[id+'-'+side+'-'+crane]=[c.x+sign*18,workLevel(Offshore.isFPSO(id)),c.z+(crane==='vante'?1:-1)*socketZ(Offshore.isFPSO(id))]}
 function workingPier(s){return s.berthId?.startsWith('im')?s.berthId.slice(0,-1)+'a':s.berthId}
 function craneKey(anim){if(anim.unit==='interno'||anim.unit==='port')return anim.unit;return anim.load&&!anim.voyage?'port':anim.unit+'-'+(anim.side||'oeste')+'-'+(anim.crane||'vante')}
 function shoreYaw(unit,s){
- return unit==='port'?(Offshore.berthById(s.berthId)?.h??Offshore.dockHeading):0;
+ return unit==='port'?workApron(s).b.h:0;
 }
 function shoreCargo(i,unit,s,item){
  if(unit==='port'){
-  const b=Offshore.berthById(s.berthId||'bport');
-  const p=Offshore.pierPoint(b,-7.2-5.8*(i%2),(b.kind==='imbetiba'||s.rotation?-29:3)+Math.floor(i/2)*9);
-  return [p.x,b.height+.035,p.z];
+  const {b,bays}=workApron(s),bay=bays[i];
+  const p=Offshore.pierPoint(b,bay.x,bay.z);
+  return [p.x,b.height+.045,p.z];
  }
  const u=Offshore.unitCenter(unit),d=s.approachPlans?.[unit]?.unitSide==='leste'?1:-1;
  const slot=(item?.direction==='volta'?s.voyage?.out.length||0:0)+i;
@@ -1733,8 +1754,9 @@ function stagedCargo(s,anim){
    const key=e.unit+'-'+e.i;
    if(seen.has(key)||anim?.service&&anim.unit===e.unit&&anim.i===e.i)return false;
    seen.add(key);
-   return e.item.id!==anim?.item?.id&&Offshore.dist(s,Offshore.unitCenter(e.unit))<360;
-  }).map(e=>({...e,pos:shoreCargo(e.i,e.unit,s,e.item),heading:0}));
+   const ref=e.unit==='port'&&s.berthId?Offshore.berthTarget(s.berthId,s.berthSide):Offshore.unitCenter(e.unit);
+   return e.item.id!==anim?.item?.id&&Offshore.dist(s,ref)<360;
+  }).map(e=>({...e,pos:shoreCargo(e.i,e.unit,s,e.item),heading:shoreYaw(e.unit,s)}));
  }
  const resume=s.rotation?.resume;
  const index=resume?.index??v.index;
@@ -1750,6 +1772,7 @@ function stagedCargo(s,anim){
  if(k==='take')batch(v.out,'port',i=>i>=n);
  if(k==='landOld')batch(v.initial,'port',i=>i<n);
  if(k==='land')batch(v.back,'port',i=>i<n);
+ if(index===16&&s.moored&&!s.rotation?.repair)batch(v.back,'port',()=>true);
  if(index>=10&&index<=14){
   batch(v.out,v.unit,i=>index>11||k==='give'&&i<n);
   batch(v.back,v.unit,i=>index<12||k==='collect'&&i>=n);
@@ -2280,7 +2303,15 @@ function liftPose(s,anim,t,local,positions){
  const p=Offshore.clamp((t-anim.start)/LIFT_DURATION,0,1),high=Math.max(from[1],to[1])+8;
  const swing=ramp(p,.445,.63),height=ramp(p,.326,.445)-ramp(p,.63,.749);
  const pos=interpolate(from,to,swing);pos[1]+=(high-pos[1])*height;
- const shoreAngle=unit==='port'?(Offshore.berthById(s.berthId)?.h??Offshore.dockHeading):0;
+ if(unit==='port'&&swing>0&&swing<1){
+  // Luff and slew around the turntable instead of cutting a chord through it.
+  const [cx,,cz]=workApron(s).base;
+  const az=P=>Math.atan2(P[0]-cx,P[2]-cz),radius=P=>Math.hypot(P[0]-cx,P[2]-cz);
+  const a=az(from)+Offshore.angle(az(to)-az(from))*swing;
+  const r=radius(from)*(1-swing)+radius(to)*swing;
+  pos[0]=cx+r*Math.sin(a);pos[2]=cz+r*Math.cos(a);
+ }
+ const shoreAngle=shoreYaw(unit,s);
  const heading=shoreAngle+Offshore.angle(s.h-shoreAngle)*(anim.load?swing:1-swing);
  const side=x>0?-1:1,spec=tackleSpec(anim.item,anim.i,side);
  // The empty hook comes down beside the load, then goes up clear of the rim.
@@ -2320,13 +2351,11 @@ function rigCamera(s,anim,t,local,positions,aspect){
 function lifting(s,anim,t,local,positions){
  const q=liftPose(s,anim,t,local,positions);
  const {p,pos,heading,hook,link,spec,tension,worker,present,reach,approach,ring,aboard}=q;
- const b=craneKey(anim)==='port'&&Offshore.berthById(workingPier(s));
- const pier=b&&!b.legacy?Offshore.pierPoint(b,-8,-15):null;
- const base=pier?[pier.x,b.height,pier.z]:craneBases[craneKey(anim)],geo=new Geo();
- const shore=craneKey(anim)==='port';
+ const shore=craneKey(anim)==='port',apron=shore&&workApron(s);
+ const base=shore?apron.base:craneBases[craneKey(anim)],geo=new Geo();
  const dx=hook[0]-base[0],dz=hook[2]-base[2];
  if(shore){
-  const g=new Geo(),h=b?.h??Offshore.dockHeading;
+  const g=new Geo(),h=apron.b.h;
   crawlerBase(g,Math.atan2(dx,dz)-h,false);
   geo.append(poseGeo(g,base[0],base[1],base[2],h));
  }
@@ -2520,6 +2549,39 @@ function wakeGeo(s,t){
 // Original stylized 3D rendering from the static OSM geography, not Google models.
 function geoSurface(g,shape,y,k,ox=0,oz=0){for(let [a,b,c] of shape.t){let p=i=>[shape.p[i][0]-ox,y,shape.p[i][1]-oz];g.tri(p(a),p(c),p(b),k)}}
 function geoSolid(g,shape,base,top,wall,roof,ox=0,oz=0){geoSurface(g,shape,top,roof,ox,oz);let p=shape.p;for(let i=0;i<p.length;i++){let a=p[i],b=p[(i+1)%p.length];g.quad([a[0]-ox,base,a[1]-oz],[b[0]-ox,base,b[1]-oz],[b[0]-ox,top,b[1]-oz],[a[0]-ox,top,a[1]-oz],wall)}}
+// Flush markings use two triangles each, also visible in the software renderer.
+function paintFloor(g,x,y,z,w,l,color){
+ const a=x-w/2,b=x+w/2,c=z-l/2,d=z+l/2;
+ g.quad([a,y,c],[a,y,d],[b,y,d],[b,y,c],color);
+}
+function paving(g,x,y,z,w,l,color='#939fa2',size=7.5){
+ const nx=Math.ceil(w/size),nz=Math.ceil(l/size),dx=w/nx,dz=l/nz;
+ for(let a=0;a<nx;a++)for(let b=0;b<nz;b++){
+  const v=seed(181*a+13*b+x+z);
+  paintFloor(g,x-w/2+(a+.5)*dx,y,z-l/2+(b+.5)*dz,dx-.063,dz-.063,tint(color,.914+.157*v));
+ }
+}
+function cargoApron(g,plan,ox=0,oz=0){
+ const y=plan.b.height+.029,center=ox+plan.x,white='#ebe8d1',amber='#edb631';
+ for(const bay of plan.bays){
+  const x=ox+bay.x,z=oz+bay.z;
+  // Short L marks remain visible under an occupied 20-foot container.
+  for(const d of [-1,1])for(const k of [-1,1]){
+   paintFloor(g,x+1.67*d,y,z+3.57*k,.12,1.14,white);
+   paintFloor(g,x+1.23*d,y+.001,z+4.08*k,.98,.12,white);
+  }
+ }
+ // Central exclusion zone and striped crossing at the ends of the tracks.
+ for(const d of [-1,1]){
+  paintFloor(g,center,y,oz+d*6.2,11.5,.16,amber);
+  paintFloor(g,center+d*5.75,y,oz,.16,12.55,amber);
+  for(let j=-5;j<=5;j++){
+   const x=center+j,z=oz+d*5.35;
+   g.quad([x-.51,y,z-.56],[x+.04,y,z+.56],[x+.54,y,z+.56],[x-.01,y,z-.56],amber);
+  }
+  for(let j=0;j<4;j++)paintFloor(g,center,y,oz+d*(11+j*9.15),.13,3.4,white);
+ }
+}
 function dockGeometry(){let result=new Geo(),raw=port();
  for(const along of new Set(Offshore.lineStations.flatMap(l=>[l[4],-l[4]]))){let x=-87,z=along+100;raw.box(x,3.99,z,2.1,.18,1.9,'#d9ac41');raw.cyl(x,4.32,z,.48,.82,'#263237');raw.cyl(x,4.72,z,.72,.24,'#18272b');}
  for(let z=10;z<226;z+=6){raw.box(-85.2,4.088,z,1.2,.028,2.6,z%12===4?'#293940':'#dcb33e');raw.box(-83.3,2.2,z,.22,2.1,.12,'#4e5b5c');}
@@ -2548,7 +2610,7 @@ function buildingFeatures(g,b,ox,oz){
 // coordinates match the actual navigable cuts in the game geography.
 function dockMesh(g){let out=new Geo(),h=Offshore.dockHeading,c=Math.cos(h),si=Math.sin(h);for(let i=0;i<g.d.length;i+=9){let [x,y,z,nx,ny,nz,r,gg,b]=g.d.slice(i,i+9),p=Offshore.dockLocal(x,z);out.d.push(p.x,y,p.z,c*nx+si*nz,ny,-si*nx+c*nz,r,gg,b)}return out}
 function poseGeo(geo,x,y,z,a){let out=new Geo(),c=Math.cos(a),s=Math.sin(a);for(let i=0;i<geo.d.length;i+=9){let [u,v,w,nx,ny,nz,r,gg,b]=geo.d.slice(i,i+9);out.d.push(x+u*c+w*s,y+v,z-u*s+w*c,nx*c+nz*s,ny,-nx*s+nz*c,r,gg,b)}return out}
-const portRoof='#c2c5c1',portSteel='#809096',portConcrete='#a5aaa1';
+const portRoof='#c2c5c1',portSteel='#809096',portConcrete='#889599';
 // A crawler undercarriage, revolving upperworks, A-frame and lattice boom.
 // Local Z follows the crawler track. The upperworks turn independently.
 function crawlerBase(g,angle=0,detail=true){
@@ -2668,8 +2730,10 @@ function pierEquipment(g,b){
  for(let u=-z+6;u<z;u+=23)g.box(-.5,H+.048,u,.9,.095,2.5,ink);
  if(b.kind==='imbetiba'&&b.id.endsWith('b'))return;
  const mac=b.kind==='imbetiba',off=b.group==='T1';
- for(let u=-z+12;u<z;u+=57){
-  const x=mac?-6:-12;
+ const work=mac||b.kind==='supply';
+ const poles=work?[-z+1.4,z-1.4]:Array.from({length:Math.max(0,Math.ceil((2*z-12)/57))},(_,i)=>-z+12+i*57);
+ for(const u of poles){
+  const x=mac?-6:work?-16:-12;
   g.cyl(x,H+6.5,u,.17,13,steel,6);
   g.box(x+.98,H+13,u,2.14,.16,.19,steel);
   g.box(x+1.83,H+12.79,u,1.4,.25,.98,'#ffefba');
@@ -2740,11 +2804,11 @@ function pierEquipment(g,b){
    g.cyl(-26,8.1,u,2.27,9.6,white,12);
    g.cyl(-26,11.7,u,2.29,.47,blue,12);
   }
- }else{
+ }else if(!work){
   for(let i=0;i<5;i++){
-   const x=mac?-8:-18,u=(i-2)*8+11;
+   const x=-18,u=(i-2)*8+11;
    g.box(x,H+1.28,u,2.5,2.56,6.12,[steel,'#b2603f',white,'#47758a',gold][i]);
-   if(!mac)g.box(x-4,H+1.28,u,2.5,2.56,6.12,'#4c676f');
+   g.box(x-4,H+1.28,u,2.5,2.56,6.12,'#4c676f');
   }
  }
 }
@@ -2814,7 +2878,8 @@ function floatingDock(){
 function imbetibaApron(){
  // The yard shares the centre pier frame. Leave the OSM tanks and sheds clear.
  const b=Offshore.berthById('im2b'),g=new Geo(),H=3.29;
- g.box(24,H-.51,-114,233,1.02,136,'#aea995');
+ g.box(24,H-.51,-114,233,1.02,136,'#686e70');
+ paving(g,24,H+.012,-114,233,136,'#a6a6a0',10);
  const low=poseGeo(g,0,0,0,b.h);
  for(const z of [-58,-100,-142]){
   g.box(24,H+.02,z,232,.04,9,'#656967');
@@ -2850,16 +2915,47 @@ function imbetibaApron(){
  g.beam([71,H+2,-150],[131,H+2,-150],.56,'#b55d3a',8);
  return {x:b.wallX,z:b.wallZ,geo:poseGeo(g,0,0,0,b.h),low,range:3300};
 }
+function northYard(g,b){
+ // Retaining curb between the concrete working face, service road and
+ // compacted sand. Keep every prop landward of the lifting bays.
+ const H=b.height,L=b.length;
+ g.box(-44,H-.78,0,50,1.48,L,'#8e8068');
+ paintFloor(g,-24,H-.033,0,10,L,'#4d575d');
+ for(const x of [-19.5,-28.5])paintFloor(g,x,H-.015,0,.18,L,'#d2b358');
+ for(let z=-L/2+4;z<L/2;z+=8)paintFloor(g,-24,H-.014,z,.17,4.1,'#e4e0c7');
+ for(let j=-3;j<=3;j++)paintFloor(g,-24,H-.009,j*.74,7.6,.39,'#d6d4bd');
+ g.box(-29.25,H+.02,0,.48,.21,L,'#9b9789');
+ paintFloor(g,-49,H-.031,0,39.45,L,'#c09967');
+ for(let i=0;i<13;i++){
+  const z=(seed(i+5)-.5)*(L-25),x=-33-seed(i+1)*30;
+  for(const d of [-1,1])paintFloor(g,x+d,H-.014,z,.35,8+seed(i)*16,'#b18d61');
+ }
+ for(const z of [-38,37]){
+  const y=H+.01;
+  paintFloor(g,-54,y,z,21,27,'#767f81');
+  paving(g,-54,y+.009,z,21,27,'#929b99',7);
+  for(let j=-2;j<=2;j++)for(const k of [-1,1]){
+   if(seed(j+z*k)<.27)continue;
+   const x=-54+3.45*j,u=z+5.8*k;
+   g.box(x,y+1.32,u,2.53,2.63,6.13,['#3b7378','#9e4c38','#cc9446','#465d71','#ede6d7'][j+2]);
+   g.box(x,y+2.65,u,2.56,.08,6.14,'#bdc2b6');
+  }
+ }
+}
 function portObjects(){
  const items=[floatingDock(),imbetibaApron()],cranes=trackedCrane(),supports=launchModel(true),taxi=launchModel(false);
  for(const b of Offshore.berths){
   if(b.legacy)continue;
   const g=new Geo(),H=b.height,z=b.length/2,w=b.group==='T1'?12:b.kind==='imbetiba'?3:19;
   g.box(-w/2,H-1.38,0,w,2.73,b.length,'#687679');
-  g.box(-w/2,H-.181,0,w,.36,b.length,'#b8b5a7');
+  g.box(-w/2,H-.181,0,w,.36,b.length,'#727a7c');
   g.box(-.54,H+.026,0,1.07,.055,b.length,'#e6b23b');
   if(b.kind==='ore')g.box(-8,H+7,0,3.65,2,b.length,'#6a6a68');
   const low=poseGeo(g,0,0,0,b.h);
+  if(b.kind!=='imbetiba')paving(g,-w/2,H+.01,0,w,b.length,b.kind==='supply'?'#969fa1':'#a6a69d',9);
+  else if(pierPlans[b.id])paving(g,pierPlans[b.id].x,H+.014,0,pierPlans[b.id].width-.65,b.length-3,'#a2a5a3');
+  if(pierPlans[b.id])cargoApron(g,pierPlans[b.id]);
+  if(b.kind==='supply')northYard(g,b);
   pierEquipment(g,b);
   if(['repair','yard','anchors','reels'].includes(b.kind)){
    g.append(cranes,b.kind==='imbetiba'?-8.34:-8,H,b.kind==='imbetiba'?-17:-15);
@@ -2906,7 +3002,8 @@ function portYard(){
  let g=new Geo();
  // Visible open paved logistics yards, low industrial buildings and cargo stacks.
  for(let [cx,cz,w,l] of [[-225,-329,142,260],[-226,295,142,330],[-177,3,93,286]]){
-  g.box(cx,2.39,cz,w,.10,l,'#96988e');
+  g.box(cx,2.39,cz,w,.10,l,'#767e7d');
+  paving(g,cx,2.451,cz,w,l,'#999e9b',14);
   for(let z=cz-l/2+11;z<cz+l/2-10;z+=23)g.box(cx,2.46,z,w-10,.035,.2,'#ccc6a9');
   for(let z=cz-l/2+30;z<cz+l/2-20;z+=42)for(let x=cx-w/2+13;x<cx+w/2-10;x+=11){if(seed(x+z)>.24){let k=['#98714a','#9b4c36','#627b78','#cbc7a8'][Math.floor(seed(x*2+z)*4)];g.box(x,3.77,z,2.5,2.6,6.1,k);g.box(x,3.77,z+3.06,2.29,2.4,.07,tint(k,.82));if(seed(x-z)>.66)g.box(x,6.37,z,2.5,2.6,6.1,k);}}
  }
@@ -2930,7 +3027,13 @@ function quayEdges(){
   if(loc<45&&loc>-155&&along>-510&&along<565)continue;
   let dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len,rx=-dz,rz=dx;
   // land polygon CCW: inward left; use a top ribbon on the land side.
-  let w=loc>180&&loc<370?7:5;g.quad([a[0],2.30,a[1]],[b[0],2.30,b[1]],[b[0]+rx*w,2.31,b[1]+rz*w],[a[0]+rx*w,2.31,a[1]+rz*w],'#bcbaa2');
+  const rock=loc>180&&loc<460&&Math.abs(along)<1700;
+  if(Offshore.berths.some(q=>Math.hypot(mx-q.wallX,mz-q.wallZ)<q.length*.52+12))continue;
+  const w=rock?7:9+seed(i+51)*9;
+  const strip=(u,v,y,k)=>g.quad([a[0]+rx*u,y,a[1]+rz*u],[a[0]+rx*v,y,a[1]+rz*v],
+   [b[0]+rx*v,y,b[1]+rz*v],[b[0]+rx*u,y,b[1]+rz*u],k);
+  strip(0,w,2.353,rock?'#827f72':tint('#dbb77f',.93+.12*seed(i)));
+  if(!rock)strip(0,w*.24,2.366,'#b19067');
   if(loc>180&&loc<460&&Math.abs(along)<1700){for(let j=0;j<len;j+=8){let x=a[0]+dx*j+rx*2.5,z=a[1]+dz*j+rz*2.5;oval(g,x,2.20,z,2.8,.68,2.4,tint('#9a9d90',.78+.32*seed(i+j)),6,3)}}
  }return g
 }
@@ -3016,10 +3119,10 @@ function acuObjects(data=Offshore.geo){
   continue;
  }
  if(f.type==='pier'){
-  geoSolid(ground,f,-1,3.4,'#6f7e7b','#b1ae99');
+  geoSolid(ground,f,-1,3.4,'#586467','#808b90');
   // Imbetiba uses the same surveyed edges for equipment and collision.
   continue;
- }let pal={port:'#b0afa0',water:'#42899c',wetland:'#668b6c',sand:'#d7c79a',wood:'#618a63',tank:'#9a9c85'}[f.type]||'#789471';geoSurface(ground,f,2.32,pal);let [x,z]=center(f.p),t=tile(x,z),g=t.geo,lx=x-t.x,lz=z-t.z;
+ }let pal={port:'#929a9b',water:'#42899c',wetland:'#668b6c',sand:'#dcb77e',wood:'#618a63',tank:'#9a9c85'}[f.type]||'#789471';geoSurface(ground,f,f.type==='sand'?2.345:2.32,pal);let [x,z]=center(f.p),t=tile(x,z),g=t.geo,lx=x-t.x,lz=z-t.z;
  if(f.type==='tank'){let radius=Math.max(4,Math.min(28,Math.sqrt(Math.abs(f.p.reduce((s,a,i)=>{let b=f.p[(i+1)%f.p.length];return s+a[0]*b[1]-a[1]*b[0]},0))/Math.PI/2)));g.cyl(lx,10,lz,radius,15,'#d2d5cb',16);g.cyl(lx,17.8,lz,radius*.96,.5,'#a1b0ac',16)}
  if(f.type==='port'&&f.name&&f.name!=='Terminal B-Port'){ // fictional warehouses and logistics yards on mapped industrial sites
   let e=f.p.map(p=>Math.hypot(p[0]-x,p[1]-z)),radius=Math.min(90,Math.max(15,Math.min(...e)*.45));
@@ -3895,6 +3998,11 @@ vec3 n=normalize(vN),sun=uSun,view=normalize(uEye-vP);
  }
  float dirt=grain(p*vec3(.55,.18,.55));float detail=grain(p*9.);
  vec3 base=vC*(.88+.24*dirt+(detail-.5)*.17*closeup);
+ bool aggregate=abs(n.y)>.96&&vC.r-vC.b>.19&&vC.g-vC.b>.10&&vC.r-vC.g>.08&&vC.r-vC.g<.19;
+ if(aggregate&&((vP.y>2.335&&vP.y<2.38)||abs(vP.y-3.689)<.023)){
+  float dune=grain(vec3(p.x*.075,1.,p.z*.11));
+  base*=.83+.28*dune+.18*(detail-.5)*closeup;
+ }
  float up=abs(n.y),brown=smoothstep(.0,.08,vC.r-vC.b)*(1.-smoothstep(.36,.55,vC.r))*smoothstep(.75,.94,up);
  float green=smoothstep(.015,.095,vC.g-vC.r)*smoothstep(.025,.19,vC.g-vC.b)*up;
  float steel=smoothstep(.08,.32,vC.r-vC.g)*(1.-smoothstep(.47,.72,vC.g))*(1.-brown);
@@ -3911,6 +4019,10 @@ vec3 n=normalize(vN),sun=uSun,view=normalize(uEye-vP);
  float glass=(1.-smoothstep(.12,.24,vC.r))*smoothstep(.015,.12,vC.b-vC.g)*(1.-up);
  float metal=1.-smoothstep(.06,.26,abs(vC.r-vC.b));float reflected=pow(max(dot(reflect(-sun,n),view),0.),mix(24.,52.,glass));
  float gloss=reflected*(.08+.20*metal+.26*glass+.23*brown*wet);
+ if(up>.98&&vP.y>=2.3&&vP.y<3.86&&abs(vC.r-vC.b)<.10&&vC.r>.24){
+  base=vC*(.87+.13*dirt+.055*(detail-.5)*closeup);
+  gloss*=.1;
+ }
  vec3 c=base*(.63+d*.62)+gloss*vec3(1.,.93,.78);c+=base*vec3(.08,.10,.13)*max(0.,n.y);
  c*=mix(vec3(.19,.28,.45),vec3(1.),uDay);c+=uDusk*base*vec3(.10,.012,-.018);
  // Two stern-facing area projectors in floating-origin world space.

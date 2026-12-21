@@ -15,7 +15,7 @@ assert.deepEqual(camTest.a,camTest.b);assert.ok(Math.abs(camTest.d.eye[0]-camTes
 // Verify the time button opens a direct picker, and displays effective acceleration.
 nodes.modal.showModal=function(){this.open=true};nodes.modal.close=function(){this.open=false};nodes.timeTop.onclick();
 assert.equal(nodes.modaltitle.textContent,'Velocidade do tempo');assert.match(nodes.modalbody.innerHTML,/data-time="1800"/);assert.match(nodes.modalbody.innerHTML,/10 MN a 16 nós/);
-vm.runInContext("setTime(120)",c);assert.equal(nodes.timeTop.textContent,"⏱ ×1");assert.match(nodes.clockMobile.textContent,/×1/);
+vm.runInContext("setTime(120)",c);assert.equal(nodes.timeTop.textContent,"⏱ ×3");assert.match(nodes.clockMobile.textContent,/×3/);
 console.log('PASS — câmera fixa, direção do jato, seletor de tempo e relógio móvel');
 const deckTest=vm.runInContext(`(()=>{
  let q=Offshore.fresh(),A=deckCamera(q,.3,-.2),B=deckCamera(q,.3+Math.PI*2,-.2),C=deckCamera(q,.3+Math.PI,-.2);
@@ -547,11 +547,31 @@ console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à 
  Object.assign(s,{berthId:'norte1',berthSide:'BB',moored:false,anchor:'pronto'});
  s.x=S.target(s).x+4.57*S.NM;s.z=S.target(s).z;missionExpanded=true;update()`);
  assert.equal(nodes.action.textContent,'Amarrar');assert.ok(nodes.action.disabled);
- assert.match(nodes.msg.textContent,/1.000 m/);
- run('s.x=S.target(s).x+1000;update()');assert.ok(!nodes.action.disabled);
+ assert.ok(nodes.action.hidden);assert.match(nodes.msg.textContent,/50 m/);
+ run('s.x=S.target(s).x+50.1;update()');assert.ok(nodes.action.hidden);
+ run('s.x=S.target(s).x+50;update()');assert.ok(!nodes.action.hidden&&!nodes.action.disabled);
+ run('s.x=S.target(s).x+60;update()');assert.ok(nodes.action.hidden);
  run("s.x=S.unitCenter('g').x-52;s.z=S.unitCenter('g').z;missionExpanded=false;update()");
  assert.match(nodes.watchLine.textContent,/Açu.*Saltar viagem/);
  nodes.watchLine.onclick();assert.match(nodes.modaltitle.textContent,/Norte 1/);
  assert.match(nodes.modalbody.innerHTML,/data-jump="5"/);
  console.log('PASS — ações por distância e salto de volta ao berço');
+}
+{
+ const run=code=>vm.runInContext(code,c);
+ const saved=run('JSON.stringify(s.voyage)');
+ run('close();dischargePractice()');
+ for(let i=0;i<10;i++){
+  assert.equal(nodes.action.textContent,'Descarregar volume');
+  assert.equal(nodes.action.hidden,false);
+  nodes.action.onclick();
+  assert.equal(run('anim.i'),i);
+  run('finishHoist()');
+  assert.equal(run('stagedCargo(s,null).length'),i+1);
+  assert.equal(run('cam'),0);
+ }
+ assert.equal(nodes.action.textContent,'Retomar viagem');
+ nodes.action.onclick();
+ assert.equal(run('JSON.stringify(s.voyage)'),saved);
+ console.log('PASS — dez lingadas em vagas distintas e retorno à campanha');
 }

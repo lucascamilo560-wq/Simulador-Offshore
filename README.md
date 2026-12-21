@@ -352,10 +352,23 @@ Execute `node tests/atlas.test.cjs`, `node tests/fenders.test.cjs`, `node tests/
 
 ### Alpha 0.9.25
 
-- **Amarrar** fica cinza fora de 1.000 m do ponto designado. A partir daí, o jogo ainda confere a posição, a velocidade, a proa e o bordo antes de passar os cabos.
+- A posição, a velocidade, a proa e o bordo são conferidos antes de passar os cabos. A distância para exibir o botão foi revisada na Alpha 0.9.26.
 - **VHF de deriva** libera a 2 MN da plataforma. Faça o teste, transmita a deriva e confirme a autorização antes de entrar nos 500 m. A chamada ao VTS do porto continua separada.
 - Na campanha de 28 dias, toque em **Aceitar retorno** e depois em **Saltar viagem**. Escolha **10 MN** ou **5 MN** do berço de destino no Açu ou em Imbetiba. A previsão usa o trecho percorrido na derrota sugerida a 12 nós. O jogo conserva os próximos pontos da carta, a carga e o bordo, com manete em neutro e tempo em ×1. Os contatos no trecho pulado não são simulados.
-- O limite de navegação baixa para **×20 a 3 MN**, **×5 a 2 MN** e **×1 a 1 MN** dos pontos de derrota, unidades, áreas de fundeio, tráfego e obstáculos do porto. Ao sair da área, selecione novamente a aceleração desejada. A manete e o piloto continuam sob comando do jogador. Em mar aberto também há a opção ×1200.
+- O limite de navegação baixa automaticamente durante a aproximação. Os valores atuais estão na Alpha 0.9.26. Ao sair da área, selecione novamente a aceleração desejada. A manete e o piloto continuam sob comando do jogador. Em mar aberto também há a opção ×1200.
 - A manobra é em tempo real. O relógio de serviço pode ser acelerado separadamente quando o navio está amarrado, fundeado ou em DP com o mangote conectado.
 
 Execute `node tests/navigation.test.cjs` para verificar distâncias, reduções durante um quadro acelerado e saltos de retorno pelos dois bordos. Estas são regras do jogo.
+
+
+### Alpha 0.9.26
+
+[Continuar a campanha](https://simulador-offshore.vercel.app/?campanha=1) · [Treino de descarga no Açu](https://simulador-offshore.vercel.app/?descarga=10)
+
+- **Amarrar** aparece somente nos últimos 50 m do ponto designado, inclusive com a missão expandida. A amarração ainda exige alinhamento, velocidade baixa e o bordo solicitado.
+- O relógio de navegação limita a aceleração a ×20 a 3 MN, ×5 a 2 MN e ×3 a 1 MN ou nos canais de acesso. O limite cai para ×1 nos últimos 1.000 m da plataforma ou 200 m do berço ou da área de fundeio. Para voltar a acelerar, use o seletor de tempo. O VHF de deriva continua disponível a 2 MN.
+- Os pátios têm placas de concreto com juntas, áreas de areia, faixas de circulação e vagas de carga. No Cais Norte, uma via de serviço separa a faixa de operação do pátio de areia compactada.
+- A posição das esteiras é a referência para o giro e para o corredor central. O guindaste gira com a carga elevada e a baixa na vaga marcada. Os dois lados de cada píer de Imbetiba compartilham o mesmo guindaste e pátio.
+- O treino de dez lingadas começa no Cais Norte 1, amarrado por bombordo. Toque em **Descarregar volume** a cada lingada. A vista externa mostra os volumes em terra. **Retomar viagem** devolve o jogador à campanha salva.
+
+Os testes de distância e de trajetória estão em `tests/navigation.test.cjs` e `tests/rigging.test.cjs`. Os limites e as dimensões das áreas de trabalho são parâmetros do jogo.

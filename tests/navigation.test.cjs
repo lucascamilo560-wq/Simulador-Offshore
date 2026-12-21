@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),S=require('../core');
 const close=(v,w)=>assert.ok(Math.abs(v-w)<1e-6,v+' vs '+w);
 const nm=S.NM;
 const openSea=()=>({...S.fresh(),x:180000,z:-170000,h:0,factor:1200,sky:'calmo',anchor:'pronto'});
-for(const [miles,rate] of [[3.1,1200],[3,20],[2.01,20],[2,5],[1.01,5],[1,1],[.5,1]]){
+for(const [miles,rate] of [[3.1,1200],[3,20],[2.01,20],[2,5],[1.01,5],[1,3],[1001/nm,3],[1000/nm,1],[.5,1]]){
  for(const id of ['g','k']){
   const u=S.unitCenter(id),s={...openSea(),x:u.x-miles*nm,z:u.z};
   assert.equal(S.timeFactor(s),rate,id+' at '+miles+' NM');
@@ -12,7 +12,7 @@ for(const [miles,rate] of [[3.1,1200],[3,20],[2.01,20],[2,5],[1.01,5],[1,1],[.5,
  }
  const s=openSea();
  s.plot={points:[{x:s.x,z:s.z+miles*nm}]};
- assert.equal(S.timeFactor(s),rate);
+ assert.equal(S.timeFactor(s),Math.max(3,rate));
 }
 for(const id of Object.keys(S.missionIds)){
  const u=S.unitCenter(id),s={...openSea(),x:u.x-2*nm-1,z:u.z};
@@ -23,12 +23,25 @@ for(const id of Object.keys(S.missionIds)){
  s.x-=1;assert.equal(S.authorize(s,id),false);
  s.x+=1;assert.ok(S.authorize(s,id));
 }
-for(const p of [S.portEntry,...Object.values(S.anchorage),...S.berths.map(b=>S.berthTarget(b.id)),{x:3450,z:3100}]){
+for(const p of [...Object.values(S.anchorage),...S.berths.map(b=>S.berthTarget(b.id))]){
  const s={...openSea(),x:p.x,z:p.z};
  assert.equal(S.clockLimit(s),1,p.name);assert.equal(S.timeFactor(s),1);
 }
+for(const p of [S.portEntry,{x:3450,z:3100},{x:-150,z:650},S.practiceStart]){
+ const s={...openSea(),x:p.x,z:p.z};
+ assert.equal(S.clockLimit(s),3);
+ S.step(s,.1);assert.equal(s.factor,3);
+}
+for(const b of S.berths)for(const side of ['BB','BE']){
+ const p=S.berthTarget(b.id,side),s={...openSea(),berthId:b.id,berthSide:side,z:p.z};
+ for(const [d,rate] of [[201,3],[200,1],[50,1]]){
+  s.x=p.x+d;assert.equal(S.clockLimit(s),rate,b.id+' '+d);
+ }
+}
+const f11=S.anchorage.interno;
+for(const d of [199,200,201])assert.equal(S.clockLimit({...openSea(),x:f11.x+d,z:f11.z}),d>200?3:1);
 // Approach each threshold at cruise speed in a single accelerated frame.
-for(const [distance,limit] of [[3*nm,20],[2*nm,5],[nm,1]]){
+for(const [distance,limit] of [[3*nm,20],[2*nm,5],[nm,3]]){
  const s=openSea();s.throttle=100;s.u=8;
  s.plot={points:[{x:s.x,z:s.z+distance+1}]};
  S.step(s,.5);

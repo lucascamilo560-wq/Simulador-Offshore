@@ -2411,7 +2411,7 @@ function station(s,id=current(s)[4]){
   ready:inside&&aligned&&stable(s)&&!s.grounded};
 }
 function approachDistance(s,id=current(s)[4]){let p=unitCenter(id);return p?dist(s,p):Infinity}
-const mooringRange=1000,radioRange=2*NM;
+const mooringRange=50,radioRange=2*NM;
 function radioInRange(s,id){return approachDistance(s,id)<=radioRange+1e-7}
 function outsideZone(s,id){return approachDistance(s,id)>=approachRadius}
 function missionOffshore(s){if(s.voyage&&current(s)[3]==='exit')return null;let id=current(s)[4];return id!=='port'&&s.stage<13&&ports[id]?id:null}
@@ -2515,7 +2515,7 @@ function startMooring(s,mode,practice=false){
  if(deckClosed(s))return {ok:false,msg:'Convés fechado · aguarde a melhora do tempo.'};
  if(s.grounded)return {ok:false,msg:propulsionBlock(s)};
  if(s.mooringOp)return {ok:false,msg:'Manobra de cabos em andamento.'};
- if(mode==='tie'&&dist(s,target(s))>mooringRange)return {ok:false,msg:'Amarração disponível a até 1.000 m do cais.'};
+ if(mode==='tie'&&dist(s,target(s))>mooringRange)return {ok:false,msg:'Aproxime-se a até 50 m do ponto de amarração.'};
  if(mode==='tie'){let why=s.berthId?berthCheck(s):s.slipId?slipAssessment(s):reason(s);if((!s.berthId&&!s.slipId&&current(s)[3]!=='dock')||why||s.moored)return {ok:false,msg:why||'Aproxime-se do cais.'}}
  else if(!s.moored)return {ok:false,msg:'Embarcação não amarrada.'};
  let lateral=s.thrusters.slice();stop(s);s.u=s.w=s.yaw=0;s.dp=false;s.groundVX=s.groundVZ=0;
@@ -3124,7 +3124,7 @@ function recordWake(s){
 }
 function dp(s){if(s.grounded||s.mooringOp||s.moored||s.anchor==='fundeado'||!s.engines.every(Boolean)||!s.thrusterAvailable.every(Boolean))return false;if(s.dp){dropDP(s);zeroThrusters(s);return true}zeroAz(s);zeroThrusters(s);cancelAuto(s);s.dp=true;s.dpX=s.x;s.dpZ=s.z;s.dpH=s.h;s.throttle=0;dpForces(s,environmentalFlow(s));return true}
 function failure(s,i){s.engines[i]=!s.engines[i];if(!s.engines.every(Boolean)){dropDP(s);cancelAuto(s);s.power[i]=0;s.incidents++}}
-const timeScales=[1,5,20,60,120,600,1200,1800];
+const timeScales=[1,3,5,20,60,120,600,1200,1800];
 function obstacleClearance({x,z},range){
  let nearest=Infinity;
  for(const q of solidTerrain){
@@ -3133,27 +3133,35 @@ function obstacleClearance({x,z},range){
  }
  return nearest;
 }
-// Spatial limits apply even to a previously selected x5, at every physics
-// substep. Include the approach faces outside the coastal map (T1).
+// A waypoint, a breakwater and a final manoeuvre have different limits.
+// In a port cluster the designated berth takes precedence over adjacent faces.
 function proximityLimit(s){
+ const eps=1e-7;
  let d=Infinity;
- if(s.plot?.points)for(const waypoint of s.plot.points)d=Math.min(d,dist(s,waypoint));
  for(const u of allUnits)d=Math.min(d,dist(s,u));
- if(d<=NM)return 1;
+ if(d<=1000+eps)return 1;
+ if(s.plot?.points)for(const point of s.plot.points)d=Math.min(d,dist(s,point));
  if(inMap(geo,s.x,s.z,4*NM)||inMap(macae,s.x,s.z,4*NM)){
-  d=Math.min(d,dist(s,portEntry),dist(s,port));
-  for(const b of berths)d=Math.min(d,Math.hypot(s.x-b.wallX,s.z-b.wallZ));
-  for(const z of Object.values(anchorage))d=Math.min(d,z.p.length===1?dist(s,z):-signedPolygon(s.x,s.z,z.p));
-  if(d<=NM)return 1;
-  d=Math.min(d,obstacleClearance(s,3*NM));
+  const assigned=berthById(s.berthId)||slipById(s.slipId);
+  if(assigned&&dist(s,target(s))<=200+eps)return 1;
+  if(!assigned&&dist(s,port)<=200+eps)return 1;
+  for(const b of berths){
+   const range=Math.hypot(s.x-b.wallX,s.z-b.wallZ);
+   if(!assigned&&range<=200+eps)return 1;
+   d=Math.min(d,range);
+  }
+  for(const z of Object.values(anchorage)){
+   const range=z.p.length===1?dist(s,z):-signedPolygon(s.x,s.z,z.p);
+   if(!assigned&&range<=200+eps)return 1;
+   d=Math.min(d,range);
+  }
+  if(localMap(s.x,s.z))return 3;
+  d=Math.min(d,dist(s,portEntry),obstacleClearance(s,3*NM));
  }
- if(d<=NM)return 1;
  for(const t of nearbyTraffic(s,3*NM))d=Math.min(d,dist(s,t));
- // Projected coordinates can differ by a few ulps on the boundary.
- d-=1e-7;
- if(d<=NM)return 1;
- if(d<=2*NM)return 5;
- return d<=3*NM||localMap(s.x,s.z)?20:1800;
+ if(d<=NM+eps)return 3;
+ if(d<=2*NM+eps)return 5;
+ return d<=3*NM+eps?20:1800;
 }
 function serviceClock(s){
  return !s.rescue&&!s.grounded&&!s.mooringOp&&!s.liftActive&&!s.contact&&!s.trafficContact&&
@@ -5045,7 +5053,12 @@ function port(){
  // Convert berth coordinates to the legacy yard origin used by portXYZ.
  const X=x=>x-70,mid=(q.start+q.end)/2+100,len=q.end-q.start,w=q.wall-q.back;
  g.box(X(q.wall-w/2),1,mid,w,5,len,'#677678');
- g.box(X(q.wall-w/2),3.6,mid,w,.35,len,'#aaa79a');
+ g.box(X(q.wall-w/2),3.6,mid,w,.35,len,'#666e71');
+ paving(g,X(q.wall-w/2),3.786,mid,w,len,'#949c9e',9);
+ cargoApron(g,pierPlans.bport,X(q.wall),mid);
+ paintFloor(g,-106.5,3.799,mid,8.6,len,'#596366');
+ for(let z=mid-len/2+4;z<mid+len/2-3;z+=8)paintFloor(g,-106.5,3.815,z,.17,4,'#e8e5d3');
+ for(const x of [-110.5,-102.5])paintFloor(g,x,3.816,mid,.15,len,'#efc251');
  g.box(X(q.wall-1.15),3.85,mid,2.3,.4,len,C.yellow);
  for(let along=q.padStart;along<q.end;along+=q.padSpacing){
   const z=along+100,face=X(q.face),wall=X(q.wall);
@@ -5064,21 +5077,37 @@ for(let z=20;z<200;z+=30)for(let x=-173;x<-115;x+=6){g.append(container(['#9e4c3
 
 const moved=(id,p)=>{let o=Offshore.worldOffset(id);return [p[0]+o.x,p[1],p[2]+o.z]};
 const portXYZ=(x,y,z)=>{let q=Offshore.dockLocal(x+70,z-100);return[q.x,y,q.z]};
-const craneBases={port:portXYZ(-92,4,90)};
-for(const b of Offshore.berths.filter(b=>b.kind==='supply'||b.kind==='imbetiba'&&b.id.endsWith('a'))){
- const p=Offshore.pierPoint(b,-8,-15);craneBases[b.id]=[p.x,b.height,p.z];
+// Both faces at Imbetiba share one apron and one crawler. Its track centre,
+// painted storage bays, resting loads and moving hook use the same pier frame.
+const pierPlans={},craneBases={};
+for(const b of Offshore.berths){
+ const mac=b.kind==='imbetiba';
+ if(!(b.legacy||b.kind==='supply'||mac&&b.id.endsWith('a')))continue;
+ const opposite=mac&&Offshore.berthById(b.id.slice(0,-1)+'b');
+ const width=mac?-Offshore.pierFrame(b,{x:opposite.wallX,z:opposite.wallZ}).x:17.8;
+ const x=-width/2,spacing=mac?2.58:3.1;
+ const center=Offshore.pierPoint(b,x,0);
+ const key=b.legacy?'port':b.id;
+ const base=[center.x,b.height,center.z];
+ // Leave the central cross aisle free for the counterweight and the crew.
+ const bays=Array.from({length:16},(_,i)=>({
+  x:x+(i%2?-spacing:spacing),z:(i%4<2?-1:1)*(11+9.15*Math.floor(i/4))
+ }));
+ pierPlans[b.id]={b,x,width,base,bays};
+ craneBases[key]=base;
 }
+function workApron(s){return pierPlans[workingPier(s)]||pierPlans.bport}
 for(let id of Object.keys(Offshore.missionIds))for(let side of ['leste','oeste'])for(let crane of ['vante','ré']){let c=Offshore.unitCenter(id),sign=side==='leste'?1:-1;craneBases[id+'-'+side+'-'+crane]=[c.x+sign*18,workLevel(Offshore.isFPSO(id)),c.z+(crane==='vante'?1:-1)*socketZ(Offshore.isFPSO(id))]}
 function workingPier(s){return s.berthId?.startsWith('im')?s.berthId.slice(0,-1)+'a':s.berthId}
 function craneKey(anim){if(anim.unit==='interno'||anim.unit==='port')return anim.unit;return anim.load&&!anim.voyage?'port':anim.unit+'-'+(anim.side||'oeste')+'-'+(anim.crane||'vante')}
 function shoreYaw(unit,s){
- return unit==='port'?(Offshore.berthById(s.berthId)?.h??Offshore.dockHeading):0;
+ return unit==='port'?workApron(s).b.h:0;
 }
 function shoreCargo(i,unit,s,item){
  if(unit==='port'){
-  const b=Offshore.berthById(s.berthId||'bport');
-  const p=Offshore.pierPoint(b,-7.2-5.8*(i%2),(b.kind==='imbetiba'||s.rotation?-29:3)+Math.floor(i/2)*9);
-  return [p.x,b.height+.035,p.z];
+  const {b,bays}=workApron(s),bay=bays[i];
+  const p=Offshore.pierPoint(b,bay.x,bay.z);
+  return [p.x,b.height+.045,p.z];
  }
  const u=Offshore.unitCenter(unit),d=s.approachPlans?.[unit]?.unitSide==='leste'?1:-1;
  const slot=(item?.direction==='volta'?s.voyage?.out.length||0:0)+i;
@@ -5100,8 +5129,9 @@ function stagedCargo(s,anim){
    const key=e.unit+'-'+e.i;
    if(seen.has(key)||anim?.service&&anim.unit===e.unit&&anim.i===e.i)return false;
    seen.add(key);
-   return e.item.id!==anim?.item?.id&&Offshore.dist(s,Offshore.unitCenter(e.unit))<360;
-  }).map(e=>({...e,pos:shoreCargo(e.i,e.unit,s,e.item),heading:0}));
+   const ref=e.unit==='port'&&s.berthId?Offshore.berthTarget(s.berthId,s.berthSide):Offshore.unitCenter(e.unit);
+   return e.item.id!==anim?.item?.id&&Offshore.dist(s,ref)<360;
+  }).map(e=>({...e,pos:shoreCargo(e.i,e.unit,s,e.item),heading:shoreYaw(e.unit,s)}));
  }
  const resume=s.rotation?.resume;
  const index=resume?.index??v.index;
@@ -5117,6 +5147,7 @@ function stagedCargo(s,anim){
  if(k==='take')batch(v.out,'port',i=>i>=n);
  if(k==='landOld')batch(v.initial,'port',i=>i<n);
  if(k==='land')batch(v.back,'port',i=>i<n);
+ if(index===16&&s.moored&&!s.rotation?.repair)batch(v.back,'port',()=>true);
  if(index>=10&&index<=14){
   batch(v.out,v.unit,i=>index>11||k==='give'&&i<n);
   batch(v.back,v.unit,i=>index<12||k==='collect'&&i>=n);
@@ -5647,7 +5678,15 @@ function liftPose(s,anim,t,local,positions){
  const p=Offshore.clamp((t-anim.start)/LIFT_DURATION,0,1),high=Math.max(from[1],to[1])+8;
  const swing=ramp(p,.445,.63),height=ramp(p,.326,.445)-ramp(p,.63,.749);
  const pos=interpolate(from,to,swing);pos[1]+=(high-pos[1])*height;
- const shoreAngle=unit==='port'?(Offshore.berthById(s.berthId)?.h??Offshore.dockHeading):0;
+ if(unit==='port'&&swing>0&&swing<1){
+  // Luff and slew around the turntable instead of cutting a chord through it.
+  const [cx,,cz]=workApron(s).base;
+  const az=P=>Math.atan2(P[0]-cx,P[2]-cz),radius=P=>Math.hypot(P[0]-cx,P[2]-cz);
+  const a=az(from)+Offshore.angle(az(to)-az(from))*swing;
+  const r=radius(from)*(1-swing)+radius(to)*swing;
+  pos[0]=cx+r*Math.sin(a);pos[2]=cz+r*Math.cos(a);
+ }
+ const shoreAngle=shoreYaw(unit,s);
  const heading=shoreAngle+Offshore.angle(s.h-shoreAngle)*(anim.load?swing:1-swing);
  const side=x>0?-1:1,spec=tackleSpec(anim.item,anim.i,side);
  // The empty hook comes down beside the load, then goes up clear of the rim.
@@ -5687,13 +5726,11 @@ function rigCamera(s,anim,t,local,positions,aspect){
 function lifting(s,anim,t,local,positions){
  const q=liftPose(s,anim,t,local,positions);
  const {p,pos,heading,hook,link,spec,tension,worker,present,reach,approach,ring,aboard}=q;
- const b=craneKey(anim)==='port'&&Offshore.berthById(workingPier(s));
- const pier=b&&!b.legacy?Offshore.pierPoint(b,-8,-15):null;
- const base=pier?[pier.x,b.height,pier.z]:craneBases[craneKey(anim)],geo=new Geo();
- const shore=craneKey(anim)==='port';
+ const shore=craneKey(anim)==='port',apron=shore&&workApron(s);
+ const base=shore?apron.base:craneBases[craneKey(anim)],geo=new Geo();
  const dx=hook[0]-base[0],dz=hook[2]-base[2];
  if(shore){
-  const g=new Geo(),h=b?.h??Offshore.dockHeading;
+  const g=new Geo(),h=apron.b.h;
   crawlerBase(g,Math.atan2(dx,dz)-h,false);
   geo.append(poseGeo(g,base[0],base[1],base[2],h));
  }
@@ -5887,6 +5924,39 @@ function wakeGeo(s,t){
 // Original stylized 3D rendering from the static OSM geography, not Google models.
 function geoSurface(g,shape,y,k,ox=0,oz=0){for(let [a,b,c] of shape.t){let p=i=>[shape.p[i][0]-ox,y,shape.p[i][1]-oz];g.tri(p(a),p(c),p(b),k)}}
 function geoSolid(g,shape,base,top,wall,roof,ox=0,oz=0){geoSurface(g,shape,top,roof,ox,oz);let p=shape.p;for(let i=0;i<p.length;i++){let a=p[i],b=p[(i+1)%p.length];g.quad([a[0]-ox,base,a[1]-oz],[b[0]-ox,base,b[1]-oz],[b[0]-ox,top,b[1]-oz],[a[0]-ox,top,a[1]-oz],wall)}}
+// Flush markings use two triangles each, also visible in the software renderer.
+function paintFloor(g,x,y,z,w,l,color){
+ const a=x-w/2,b=x+w/2,c=z-l/2,d=z+l/2;
+ g.quad([a,y,c],[a,y,d],[b,y,d],[b,y,c],color);
+}
+function paving(g,x,y,z,w,l,color='#939fa2',size=7.5){
+ const nx=Math.ceil(w/size),nz=Math.ceil(l/size),dx=w/nx,dz=l/nz;
+ for(let a=0;a<nx;a++)for(let b=0;b<nz;b++){
+  const v=seed(181*a+13*b+x+z);
+  paintFloor(g,x-w/2+(a+.5)*dx,y,z-l/2+(b+.5)*dz,dx-.063,dz-.063,tint(color,.914+.157*v));
+ }
+}
+function cargoApron(g,plan,ox=0,oz=0){
+ const y=plan.b.height+.029,center=ox+plan.x,white='#ebe8d1',amber='#edb631';
+ for(const bay of plan.bays){
+  const x=ox+bay.x,z=oz+bay.z;
+  // Short L marks remain visible under an occupied 20-foot container.
+  for(const d of [-1,1])for(const k of [-1,1]){
+   paintFloor(g,x+1.67*d,y,z+3.57*k,.12,1.14,white);
+   paintFloor(g,x+1.23*d,y+.001,z+4.08*k,.98,.12,white);
+  }
+ }
+ // Central exclusion zone and striped crossing at the ends of the tracks.
+ for(const d of [-1,1]){
+  paintFloor(g,center,y,oz+d*6.2,11.5,.16,amber);
+  paintFloor(g,center+d*5.75,y,oz,.16,12.55,amber);
+  for(let j=-5;j<=5;j++){
+   const x=center+j,z=oz+d*5.35;
+   g.quad([x-.51,y,z-.56],[x+.04,y,z+.56],[x+.54,y,z+.56],[x-.01,y,z-.56],amber);
+  }
+  for(let j=0;j<4;j++)paintFloor(g,center,y,oz+d*(11+j*9.15),.13,3.4,white);
+ }
+}
 function dockGeometry(){let result=new Geo(),raw=port();
  for(const along of new Set(Offshore.lineStations.flatMap(l=>[l[4],-l[4]]))){let x=-87,z=along+100;raw.box(x,3.99,z,2.1,.18,1.9,'#d9ac41');raw.cyl(x,4.32,z,.48,.82,'#263237');raw.cyl(x,4.72,z,.72,.24,'#18272b');}
  for(let z=10;z<226;z+=6){raw.box(-85.2,4.088,z,1.2,.028,2.6,z%12===4?'#293940':'#dcb33e');raw.box(-83.3,2.2,z,.22,2.1,.12,'#4e5b5c');}
@@ -5915,7 +5985,7 @@ function buildingFeatures(g,b,ox,oz){
 // coordinates match the actual navigable cuts in the game geography.
 function dockMesh(g){let out=new Geo(),h=Offshore.dockHeading,c=Math.cos(h),si=Math.sin(h);for(let i=0;i<g.d.length;i+=9){let [x,y,z,nx,ny,nz,r,gg,b]=g.d.slice(i,i+9),p=Offshore.dockLocal(x,z);out.d.push(p.x,y,p.z,c*nx+si*nz,ny,-si*nx+c*nz,r,gg,b)}return out}
 function poseGeo(geo,x,y,z,a){let out=new Geo(),c=Math.cos(a),s=Math.sin(a);for(let i=0;i<geo.d.length;i+=9){let [u,v,w,nx,ny,nz,r,gg,b]=geo.d.slice(i,i+9);out.d.push(x+u*c+w*s,y+v,z-u*s+w*c,nx*c+nz*s,ny,-nx*s+nz*c,r,gg,b)}return out}
-const portRoof='#c2c5c1',portSteel='#809096',portConcrete='#a5aaa1';
+const portRoof='#c2c5c1',portSteel='#809096',portConcrete='#889599';
 // A crawler undercarriage, revolving upperworks, A-frame and lattice boom.
 // Local Z follows the crawler track. The upperworks turn independently.
 function crawlerBase(g,angle=0,detail=true){
@@ -6035,8 +6105,10 @@ function pierEquipment(g,b){
  for(let u=-z+6;u<z;u+=23)g.box(-.5,H+.048,u,.9,.095,2.5,ink);
  if(b.kind==='imbetiba'&&b.id.endsWith('b'))return;
  const mac=b.kind==='imbetiba',off=b.group==='T1';
- for(let u=-z+12;u<z;u+=57){
-  const x=mac?-6:-12;
+ const work=mac||b.kind==='supply';
+ const poles=work?[-z+1.4,z-1.4]:Array.from({length:Math.max(0,Math.ceil((2*z-12)/57))},(_,i)=>-z+12+i*57);
+ for(const u of poles){
+  const x=mac?-6:work?-16:-12;
   g.cyl(x,H+6.5,u,.17,13,steel,6);
   g.box(x+.98,H+13,u,2.14,.16,.19,steel);
   g.box(x+1.83,H+12.79,u,1.4,.25,.98,'#ffefba');
@@ -6107,11 +6179,11 @@ function pierEquipment(g,b){
    g.cyl(-26,8.1,u,2.27,9.6,white,12);
    g.cyl(-26,11.7,u,2.29,.47,blue,12);
   }
- }else{
+ }else if(!work){
   for(let i=0;i<5;i++){
-   const x=mac?-8:-18,u=(i-2)*8+11;
+   const x=-18,u=(i-2)*8+11;
    g.box(x,H+1.28,u,2.5,2.56,6.12,[steel,'#b2603f',white,'#47758a',gold][i]);
-   if(!mac)g.box(x-4,H+1.28,u,2.5,2.56,6.12,'#4c676f');
+   g.box(x-4,H+1.28,u,2.5,2.56,6.12,'#4c676f');
   }
  }
 }
@@ -6181,7 +6253,8 @@ function floatingDock(){
 function imbetibaApron(){
  // The yard shares the centre pier frame. Leave the OSM tanks and sheds clear.
  const b=Offshore.berthById('im2b'),g=new Geo(),H=3.29;
- g.box(24,H-.51,-114,233,1.02,136,'#aea995');
+ g.box(24,H-.51,-114,233,1.02,136,'#686e70');
+ paving(g,24,H+.012,-114,233,136,'#a6a6a0',10);
  const low=poseGeo(g,0,0,0,b.h);
  for(const z of [-58,-100,-142]){
   g.box(24,H+.02,z,232,.04,9,'#656967');
@@ -6217,16 +6290,47 @@ function imbetibaApron(){
  g.beam([71,H+2,-150],[131,H+2,-150],.56,'#b55d3a',8);
  return {x:b.wallX,z:b.wallZ,geo:poseGeo(g,0,0,0,b.h),low,range:3300};
 }
+function northYard(g,b){
+ // Retaining curb between the concrete working face, service road and
+ // compacted sand. Keep every prop landward of the lifting bays.
+ const H=b.height,L=b.length;
+ g.box(-44,H-.78,0,50,1.48,L,'#8e8068');
+ paintFloor(g,-24,H-.033,0,10,L,'#4d575d');
+ for(const x of [-19.5,-28.5])paintFloor(g,x,H-.015,0,.18,L,'#d2b358');
+ for(let z=-L/2+4;z<L/2;z+=8)paintFloor(g,-24,H-.014,z,.17,4.1,'#e4e0c7');
+ for(let j=-3;j<=3;j++)paintFloor(g,-24,H-.009,j*.74,7.6,.39,'#d6d4bd');
+ g.box(-29.25,H+.02,0,.48,.21,L,'#9b9789');
+ paintFloor(g,-49,H-.031,0,39.45,L,'#c09967');
+ for(let i=0;i<13;i++){
+  const z=(seed(i+5)-.5)*(L-25),x=-33-seed(i+1)*30;
+  for(const d of [-1,1])paintFloor(g,x+d,H-.014,z,.35,8+seed(i)*16,'#b18d61');
+ }
+ for(const z of [-38,37]){
+  const y=H+.01;
+  paintFloor(g,-54,y,z,21,27,'#767f81');
+  paving(g,-54,y+.009,z,21,27,'#929b99',7);
+  for(let j=-2;j<=2;j++)for(const k of [-1,1]){
+   if(seed(j+z*k)<.27)continue;
+   const x=-54+3.45*j,u=z+5.8*k;
+   g.box(x,y+1.32,u,2.53,2.63,6.13,['#3b7378','#9e4c38','#cc9446','#465d71','#ede6d7'][j+2]);
+   g.box(x,y+2.65,u,2.56,.08,6.14,'#bdc2b6');
+  }
+ }
+}
 function portObjects(){
  const items=[floatingDock(),imbetibaApron()],cranes=trackedCrane(),supports=launchModel(true),taxi=launchModel(false);
  for(const b of Offshore.berths){
   if(b.legacy)continue;
   const g=new Geo(),H=b.height,z=b.length/2,w=b.group==='T1'?12:b.kind==='imbetiba'?3:19;
   g.box(-w/2,H-1.38,0,w,2.73,b.length,'#687679');
-  g.box(-w/2,H-.181,0,w,.36,b.length,'#b8b5a7');
+  g.box(-w/2,H-.181,0,w,.36,b.length,'#727a7c');
   g.box(-.54,H+.026,0,1.07,.055,b.length,'#e6b23b');
   if(b.kind==='ore')g.box(-8,H+7,0,3.65,2,b.length,'#6a6a68');
   const low=poseGeo(g,0,0,0,b.h);
+  if(b.kind!=='imbetiba')paving(g,-w/2,H+.01,0,w,b.length,b.kind==='supply'?'#969fa1':'#a6a69d',9);
+  else if(pierPlans[b.id])paving(g,pierPlans[b.id].x,H+.014,0,pierPlans[b.id].width-.65,b.length-3,'#a2a5a3');
+  if(pierPlans[b.id])cargoApron(g,pierPlans[b.id]);
+  if(b.kind==='supply')northYard(g,b);
   pierEquipment(g,b);
   if(['repair','yard','anchors','reels'].includes(b.kind)){
    g.append(cranes,b.kind==='imbetiba'?-8.34:-8,H,b.kind==='imbetiba'?-17:-15);
@@ -6273,7 +6377,8 @@ function portYard(){
  let g=new Geo();
  // Visible open paved logistics yards, low industrial buildings and cargo stacks.
  for(let [cx,cz,w,l] of [[-225,-329,142,260],[-226,295,142,330],[-177,3,93,286]]){
-  g.box(cx,2.39,cz,w,.10,l,'#96988e');
+  g.box(cx,2.39,cz,w,.10,l,'#767e7d');
+  paving(g,cx,2.451,cz,w,l,'#999e9b',14);
   for(let z=cz-l/2+11;z<cz+l/2-10;z+=23)g.box(cx,2.46,z,w-10,.035,.2,'#ccc6a9');
   for(let z=cz-l/2+30;z<cz+l/2-20;z+=42)for(let x=cx-w/2+13;x<cx+w/2-10;x+=11){if(seed(x+z)>.24){let k=['#98714a','#9b4c36','#627b78','#cbc7a8'][Math.floor(seed(x*2+z)*4)];g.box(x,3.77,z,2.5,2.6,6.1,k);g.box(x,3.77,z+3.06,2.29,2.4,.07,tint(k,.82));if(seed(x-z)>.66)g.box(x,6.37,z,2.5,2.6,6.1,k);}}
  }
@@ -6297,7 +6402,13 @@ function quayEdges(){
   if(loc<45&&loc>-155&&along>-510&&along<565)continue;
   let dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len,rx=-dz,rz=dx;
   // land polygon CCW: inward left; use a top ribbon on the land side.
-  let w=loc>180&&loc<370?7:5;g.quad([a[0],2.30,a[1]],[b[0],2.30,b[1]],[b[0]+rx*w,2.31,b[1]+rz*w],[a[0]+rx*w,2.31,a[1]+rz*w],'#bcbaa2');
+  const rock=loc>180&&loc<460&&Math.abs(along)<1700;
+  if(Offshore.berths.some(q=>Math.hypot(mx-q.wallX,mz-q.wallZ)<q.length*.52+12))continue;
+  const w=rock?7:9+seed(i+51)*9;
+  const strip=(u,v,y,k)=>g.quad([a[0]+rx*u,y,a[1]+rz*u],[a[0]+rx*v,y,a[1]+rz*v],
+   [b[0]+rx*v,y,b[1]+rz*v],[b[0]+rx*u,y,b[1]+rz*u],k);
+  strip(0,w,2.353,rock?'#827f72':tint('#dbb77f',.93+.12*seed(i)));
+  if(!rock)strip(0,w*.24,2.366,'#b19067');
   if(loc>180&&loc<460&&Math.abs(along)<1700){for(let j=0;j<len;j+=8){let x=a[0]+dx*j+rx*2.5,z=a[1]+dz*j+rz*2.5;oval(g,x,2.20,z,2.8,.68,2.4,tint('#9a9d90',.78+.32*seed(i+j)),6,3)}}
  }return g
 }
@@ -6383,10 +6494,10 @@ function acuObjects(data=Offshore.geo){
   continue;
  }
  if(f.type==='pier'){
-  geoSolid(ground,f,-1,3.4,'#6f7e7b','#b1ae99');
+  geoSolid(ground,f,-1,3.4,'#586467','#808b90');
   // Imbetiba uses the same surveyed edges for equipment and collision.
   continue;
- }let pal={port:'#b0afa0',water:'#42899c',wetland:'#668b6c',sand:'#d7c79a',wood:'#618a63',tank:'#9a9c85'}[f.type]||'#789471';geoSurface(ground,f,2.32,pal);let [x,z]=center(f.p),t=tile(x,z),g=t.geo,lx=x-t.x,lz=z-t.z;
+ }let pal={port:'#929a9b',water:'#42899c',wetland:'#668b6c',sand:'#dcb77e',wood:'#618a63',tank:'#9a9c85'}[f.type]||'#789471';geoSurface(ground,f,f.type==='sand'?2.345:2.32,pal);let [x,z]=center(f.p),t=tile(x,z),g=t.geo,lx=x-t.x,lz=z-t.z;
  if(f.type==='tank'){let radius=Math.max(4,Math.min(28,Math.sqrt(Math.abs(f.p.reduce((s,a,i)=>{let b=f.p[(i+1)%f.p.length];return s+a[0]*b[1]-a[1]*b[0]},0))/Math.PI/2)));g.cyl(lx,10,lz,radius,15,'#d2d5cb',16);g.cyl(lx,17.8,lz,radius*.96,.5,'#a1b0ac',16)}
  if(f.type==='port'&&f.name&&f.name!=='Terminal B-Port'){ // fictional warehouses and logistics yards on mapped industrial sites
   let e=f.p.map(p=>Math.hypot(p[0]-x,p[1]-z)),radius=Math.min(90,Math.max(15,Math.min(...e)*.45));
@@ -7262,6 +7373,11 @@ vec3 n=normalize(vN),sun=uSun,view=normalize(uEye-vP);
  }
  float dirt=grain(p*vec3(.55,.18,.55));float detail=grain(p*9.);
  vec3 base=vC*(.88+.24*dirt+(detail-.5)*.17*closeup);
+ bool aggregate=abs(n.y)>.96&&vC.r-vC.b>.19&&vC.g-vC.b>.10&&vC.r-vC.g>.08&&vC.r-vC.g<.19;
+ if(aggregate&&((vP.y>2.335&&vP.y<2.38)||abs(vP.y-3.689)<.023)){
+  float dune=grain(vec3(p.x*.075,1.,p.z*.11));
+  base*=.83+.28*dune+.18*(detail-.5)*closeup;
+ }
  float up=abs(n.y),brown=smoothstep(.0,.08,vC.r-vC.b)*(1.-smoothstep(.36,.55,vC.r))*smoothstep(.75,.94,up);
  float green=smoothstep(.015,.095,vC.g-vC.r)*smoothstep(.025,.19,vC.g-vC.b)*up;
  float steel=smoothstep(.08,.32,vC.r-vC.g)*(1.-smoothstep(.47,.72,vC.g))*(1.-brown);
@@ -7278,6 +7394,10 @@ vec3 n=normalize(vN),sun=uSun,view=normalize(uEye-vP);
  float glass=(1.-smoothstep(.12,.24,vC.r))*smoothstep(.015,.12,vC.b-vC.g)*(1.-up);
  float metal=1.-smoothstep(.06,.26,abs(vC.r-vC.b));float reflected=pow(max(dot(reflect(-sun,n),view),0.),mix(24.,52.,glass));
  float gloss=reflected*(.08+.20*metal+.26*glass+.23*brown*wet);
+ if(up>.98&&vP.y>=2.3&&vP.y<3.86&&abs(vC.r-vC.b)<.10&&vC.r>.24){
+  base=vC*(.87+.13*dirt+.055*(detail-.5)*closeup);
+  gloss*=.1;
+ }
  vec3 c=base*(.63+d*.62)+gloss*vec3(1.,.93,.78);c+=base*vec3(.08,.10,.13)*max(0.,n.y);
  c*=mix(vec3(.19,.28,.45),vec3(1.),uDay);c+=uDusk*base*vec3(.10,.012,-.018);
  // Two stern-facing area projectors in floating-origin world space.
@@ -9659,8 +9779,9 @@ function commitService(a){
  if(idx<0)return {ok:false,msg:'Manifesto alterado.'};
  list.splice(idx,1);
  if(a.load){s.stowage.push(a.item);o.collected++}
- else if(a.unit!=='port'){
-  o.delivered++;(o.landed??=[]).push({item:a.item,i:a.i,unit:a.unit});
+ else{
+  if(a.unit!=='port')o.delivered++;
+  (o.landed??=[]).push({item:a.item,i:a.i,unit:a.unit});
  }
  return {ok:true,msg:a.load?'Backload recebido na baia '+a.item.bay:'Carga entregue.'};
 }
@@ -9670,6 +9791,7 @@ function finishHoist(){
   s.task.progress=1;s.task.ready=true;
  }
  anim=null;s.liftActive=false;deckFollow=false;
+ if(s.serviceOrder?.discharge&&cam===2)switchCamera(0);
  toast(done.msg);save();update();
 }
 function rigPractice(load=false,unit='a',night=false){
@@ -9698,21 +9820,45 @@ function startService(kind='mixed',near=false){if(s.mooringOp||anim){toast('Agua
   Object.assign(s,S.berthTarget('bport'),{berthId:'bport',berthSide:'BB',moored:true,mooringLines:Array(4).fill(true),anchor:'pronto'});
   s.bulk=S.parcel('cement','bport',o.units[0]);o.phase='load';s.stage=2;
  }else if(near||o.kind==='wait'){let u=S.unitCenter(o.units[0]);s.x=u.x-1450;s.z=u.z;s.h=Math.PI/2;mapMode=0;if(o.kind==='wait')s.anchor='pronto';}cam=0;orbit=-Math.PI/2;pitch=.38;zoom=115;S.stop(s);if(o.kind!=='wait'&&o.kind!=='cement')plotTo(o.units[0]);close();update();toast('Nova ordem · '+o.title)}
-function serviceMenu(){popup('Ordens de serviço','<p>Missões independentes da campanha. Cada ordem tem destino, quantidade e manifesto diferentes. O convés respeita dimensões e corredor central; não é cálculo de estabilidade.</p><div class="list"><button data-service="mixed">Receber chamada aleatória</button>'+Object.entries(S.serviceKinds).map(([k,v])=>'<button data-service="'+k+'">'+v+'</button>').join('')+'</div>','service');document.querySelectorAll('[data-service]').forEach(b=>b.onclick=()=>startService(b.dataset.service))}
+function dischargePractice(){
+ if(s.mooringOp||anim){toast('Aguarde o fim da operação.');return}
+ togglePractice('route');practiceMode='service';
+ const {order}=S.generateService('backload',()=>0);
+ const stowage=[];
+ for(const type of ['container','reefer','pipes','basket','tree','container','skid','basket','container','pipes']){
+  stowage.push(S.packStowage(stowage,type,'g','retorno','B'+(stowage.length+1)));
+ }
+ Object.assign(order,{title:'B-Port · Cais Norte 1',phase:'return',units:['g'],pickups:[],collected:10,total:10,discharge:true});
+ Object.assign(s,S.berthTarget('norte1'),{berthId:'norte1',berthSide:'BB',stage:2,moored:true,mooringLines:Array(4).fill(true),
+  anchor:'pronto',sky:'calmo',seconds:16300,role:11,stowage,serviceOrder:order});
+ S.stop(s);missionExpanded=false;switchCamera(0);orbit=Math.PI/2-s.h;pitch=.98;zoom=globalThis.innerWidth<globalThis.innerHeight?117:97;mapMode=4;
+ $('map').hidden=true;active('mapToggle',false);update();
+ toast('Cais Norte 1 · dez lingadas a bordo');
+}
+function serviceMenu(){popup('Ordens de serviço','<p>Missões independentes da campanha. Cada ordem tem destino, quantidade e manifesto diferentes. O convés respeita dimensões e corredor central; não é cálculo de estabilidade.</p><div class="list"><button data-service="descarga">Açu · descarregar 10 lingadas</button><button data-service="mixed">Receber chamada aleatória</button>'+Object.entries(S.serviceKinds).map(([k,v])=>'<button data-service="'+k+'">'+v+'</button>').join('')+'</div>','service');document.querySelectorAll('[data-service]').forEach(b=>b.onclick=()=>{if(b.dataset.service==='descarga'){close();dischargePractice()}else startService(b.dataset.service)})}
 function serviceManifest(){let o=s.serviceOrder,area=s.stowage.reduce((n,c)=>n+c.w*c.l,0),weight=s.stowage.reduce((n,c)=>n+c.weight,0);popup('Manifesto · ordem variável','<p>'+o.title+' · '+o.units.map(u=>S.ports[u].name).join(' → ')+'</p><div class="item"><div>Volumes a bordo<small>'+area.toFixed(1)+' m² de ocupação geométrica · '+weight+' t ilustrativas</small></div><strong>'+s.stowage.length+'</strong></div>'+s.stowage.map(c=>'<div class="item"><div>'+c.id+' · '+c.name+'<small>Baia '+c.bay+' · '+(c.x<0?'BB':'BE')+' · '+c.w.toFixed(1)+' × '+c.l.toFixed(1)+' m · '+c.weight+' t · '+(c.direction==='ida'?S.ports[c.unit].name:'Açu · backload')+'</small></div><strong>'+ (c.direction==='ida'?'Ida':'Retorno')+'</strong></div>').join('')+(o.pickups.length?'<h3>Backload a receber</h3>'+o.pickups.map(c=>'<div class="item">'+S.stowTypes[c.type][0]+'<small>'+S.ports[c.unit].name+'</small></div>').join(''):'')+parcelText(s.bulk)+'<p>Dimensões e massas fictícias. Não serve para plano de carga real.</p>','manifest')}
 function endService(){let o=s.serviceOrder;o.phase='complete';s.xp+=50;o.bulkRunning=false;s.pump=false;toast('Ordem concluída · nova chamada disponível.');update()}
 function serviceAction(){if(anim)return;
  if(s.serviceOrder.phase==='sail'){beginMooring(S.startMooring(s,'release',true));return}
  if(s.bulk&&['supplyIn','supplyOut'].includes(S.current(s)[3])){toast(S.action(s).msg);update();return}
  let o=s.serviceOrder,u=o.units[o.index];if(o.phase==='complete'){startService('mixed');return}if(o.phase==='wait'){if(s.anchor!=='fundeado'){anchor();return}if(o.waitStart===null||s.seconds-o.waitStart<o.waitDuration){toast('Aguardando chamada do apoio. Acelere o tempo se desejar.');return}endService();return}
- if(o.phase==='return'){if(!s.moored){if(s.anchor!=='pronto'){s.anchor='pronto';toast('Ferro pronto.');update();return}beginMooring(S.startMooring(s,'tie',true));return}if(s.stowage.length){serviceLift(s.stowage[0],false,'port',0);return}endService();return}
+ if(o.phase==='return'){if(o.discharge&&!s.stowage.length){togglePractice();return}if(!s.moored){if(s.anchor!=='pronto'){s.anchor='pronto';toast('Ferro pronto.');update();return}beginMooring(S.startMooring(s,'tie',true));return}if(s.stowage.length){serviceLift(s.stowage[0],false,'port',(o.landed||[]).filter(q=>q.unit==='port').length);return}endService();return}
  let why=S.reason(s);if(why){toast(why);return}if(o.phase==='approach'){o.phase='work';toast('Posição confirmada · operação liberada no jogo.');update();return}
  let i=s.stowage.findIndex(c=>c.direction==='ida'&&c.unit===u);if(i>=0){serviceLift(s.stowage[i],false,u,(o.landed||[]).filter(q=>q.unit===u).length%10);return}
  i=o.pickups.findIndex(c=>c.unit===u);if(i>=0){let c=o.pickups[i],p=S.packStowage(s.stowage,c.type,c.unit,'retorno',c.id);if(!p){toast('Sem espaço para esse volume. Replaneje a ordem.');return}serviceLift(p,true,u,9-o.collected%10);return}
  
  S.stop(s);s.dp=false;s.plot=null;if(o.index+1<o.units.length){o.index++;o.phase='approach';plotTo(o.units[o.index]);toast('Próxima unidade · '+S.ports[o.units[o.index]].name)}else{o.phase='return';s.stage=2;plotTo('port');toast('Retorno ao Açu · manobra manual.')}update()}
 function serviceTick(before){let o=s.serviceOrder;if(!o)return;if(o.phase==='wait'){if(s.anchor==='fundeado'){if(o.waitStart===null)o.waitStart=s.seconds}else o.waitStart=null} }
-function serviceHUD(){let o=s.serviceOrder;if(!o)return;txt('number','OS · '+(o.index+1)+'/'+o.units.length);txt('title',o.phase==='complete'?'Ordem concluída':o.phase==='return'?'Retorno ao Açu':o.title);txt('desc',o.phase==='wait'?'Fundeio de espera · permaneça fundeado pelo tempo da ordem.':o.phase==='complete'?'O apoio pode emitir uma nova ordem diferente.':o.phase==='return'?'Atracar e descarregar o backload no terminal.':S.ports[o.units[o.index]].name+' · '+s.stowage.length+' volumes a bordo · destino e proa sob seu comando.');txt('extra',o.kind==='cement'?'Cimento: '+o.bulkSent.toFixed(1)+' / '+o.bulkTotal+' t · vazão de jogo '+o.bulkRate+' t/h':o.kind==='wait'?'Espera: '+formatDuration(o.waitStart===null?o.waitDuration:Math.max(0,o.waitDuration-(s.seconds-o.waitStart)))+' restantes':o.delivered+' entregues · '+o.collected+' backloads recebidos');let fraction=o.phase==='complete'?1:o.kind==='cement'?o.bulkSent/o.bulkTotal:o.kind==='wait'?Math.min(1,o.waitStart===null?0:(s.seconds-o.waitStart)/o.waitDuration):o.total?(o.delivered+o.collected)/o.total:0;$('progress').style.width=(fraction*100)+'%';if(s.mooringOp)return;let label=o.phase==='complete'?'Próxima ordem':o.phase==='wait'?(s.anchor!=='fundeado'?'Ferro / fundeio':'Confirmar chamada'):o.phase==='return'?(s.moored?(s.stowage.length?'Descarregar volume':'Encerrar ordem'):s.anchor!=='pronto'?'Preparar ferro':'Amarrar'):o.phase==='approach'?(s.clearance[o.units[o.index]]?'Confirmar posição':'VHF · deriva'):s.stowage.some(c=>c.direction==='ida'&&c.unit===o.units[o.index])?'Entregar volume':o.pickups.some(c=>c.unit===o.units[o.index])?'Receber backload':o.bulkTotal&&o.bulkSent<o.bulkTotal?(o.bulkRunning?'Pausar cimento':'Transferir cimento'):'Liberar posição';txt('action',label);if(o.phase==='wait'||o.phase==='complete'||s.moored&&o.phase==='return')txt('msg','');if(o.phase==='wait'||o.phase==='complete')txt('distance','');}
+function serviceHUD(){let o=s.serviceOrder;if(!o)return;
+ if(o.discharge&&!anim){
+  const n=o.total-s.stowage.length;
+  txt('title',o.title);txt('number','TREINO');
+  txt('desc','Descarregue as dez lingadas no cais e confira a área de giro do guindaste.');
+  txt('distance',n+' / '+o.total+' em terra');txt('extra','');txt('msg','');
+  txt('action',s.stowage.length?'Descarregar volume':'Retomar viagem');
+  $('progress').style.width=n/o.total*100+'%';return;
+ }
+txt('number','OS · '+(o.index+1)+'/'+o.units.length);txt('title',o.phase==='complete'?'Ordem concluída':o.phase==='return'?'Retorno ao Açu':o.title);txt('desc',o.phase==='wait'?'Fundeio de espera · permaneça fundeado pelo tempo da ordem.':o.phase==='complete'?'O apoio pode emitir uma nova ordem diferente.':o.phase==='return'?'Atracar e descarregar o backload no terminal.':S.ports[o.units[o.index]].name+' · '+s.stowage.length+' volumes a bordo · destino e proa sob seu comando.');txt('extra',o.kind==='cement'?'Cimento: '+o.bulkSent.toFixed(1)+' / '+o.bulkTotal+' t · vazão de jogo '+o.bulkRate+' t/h':o.kind==='wait'?'Espera: '+formatDuration(o.waitStart===null?o.waitDuration:Math.max(0,o.waitDuration-(s.seconds-o.waitStart)))+' restantes':o.delivered+' entregues · '+o.collected+' backloads recebidos');let fraction=o.phase==='complete'?1:o.kind==='cement'?o.bulkSent/o.bulkTotal:o.kind==='wait'?Math.min(1,o.waitStart===null?0:(s.seconds-o.waitStart)/o.waitDuration):o.total?(o.delivered+o.collected)/o.total:0;$('progress').style.width=(fraction*100)+'%';if(s.mooringOp)return;let label=o.phase==='complete'?'Próxima ordem':o.phase==='wait'?(s.anchor!=='fundeado'?'Ferro / fundeio':'Confirmar chamada'):o.phase==='return'?(s.moored?(s.stowage.length?'Descarregar volume':'Encerrar ordem'):s.anchor!=='pronto'?'Preparar ferro':'Amarrar'):o.phase==='approach'?(s.clearance[o.units[o.index]]?'Confirmar posição':'VHF · deriva'):s.stowage.some(c=>c.direction==='ida'&&c.unit===o.units[o.index])?'Entregar volume':o.pickups.some(c=>c.unit===o.units[o.index])?'Receber backload':o.bulkTotal&&o.bulkSent<o.bulkTotal?(o.bulkRunning?'Pausar cimento':'Transferir cimento'):'Liberar posição';txt('action',label);if(o.phase==='wait'||o.phase==='complete'||s.moored&&o.phase==='return')txt('msg','');if(o.phase==='wait'||o.phase==='complete')txt('distance','');}
 function action(){
  if(s.rescue){rescueInput();return}
  const phase=S.current(s)[3];
@@ -10000,7 +10146,7 @@ function setTime(f){
 function timeMenu(){
  const limit=S.clockLimit(s);
  const options=S.timeScales.map(f=>'<button data-time="'+f+'" '+(f>limit?'disabled ':'')+'class="'+(s.factor===f?'active':'')+'"><strong>'+(f===1?'×1 · Real':'×'+f)+'</strong><small>10 MN a 16 nós · '+formatDuration(2250/f)+'</small></button>').join('');
- popup('Velocidade do tempo','<div class="item"><span id="timeStatus"></span><strong id="timeReading"></strong></div><div class="time-grid">'+options+'</div><p>Na aproximação, o limite cai para ×20 a 3 MN, ×5 a 2 MN e ×1 a 1 MN. A aceleração só volta se você escolher. A velocidade em nós não muda.</p><p>Amarrado, fundeado ou em transferência por mangote no DP, é possível acelerar só o serviço.</p>','time');
+ popup('Velocidade do tempo','<div class="item"><span id="timeStatus"></span><strong id="timeReading"></strong></div><div class="time-grid">'+options+'</div><p>Limite de ×20 a 3 MN, ×5 a 2 MN e ×3 a 1 MN ou nos canais. Tempo real nos últimos 1.000 m da plataforma e 200 m do berço ou fundeio. Para acelerar de novo, escolha o tempo desejado.</p><p>Amarrado, fundeado ou em transferência por mangote no DP, é possível acelerar só o serviço.</p>','time');
  for(const b of document.querySelectorAll('[data-time]'))b.onclick=()=>{setTime(+b.dataset.time);close()};
  refreshTimeMenu();
 }
@@ -10097,7 +10243,7 @@ function seaTrial(knots,from){
  if(clearView)$('viewToggle').onclick();
  update();toast('Treino · '+knots+' nós de '+degrees(from)+' · ondas de '+metres(seaWeather(s).height));
 }
-function settings(){popup('Configurações · Alpha 0.9.25','<p>Simulador 3D original e local. Sem pagamentos reais ou cadastro.</p><button id="audioSettings">Som a bordo · volumes</button><div class="item"><label for="gfx">Qualidade gráfica</label><select id="gfx">'+[["auto","Automática"],["economy","Econômica"],["balanced","Equilibrada"],["high","Alta"]].map(([mode,label])=>'<option value="'+mode+'" '+(quality===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div><div class="item"><label for="sky">Tempo e mar</label><select id="sky">'+Object.entries(skyModes).map(([mode,label])=>'<option value="'+mode+'" '+((s.sky||'variavel')===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div>'+seaSettings()+'<div class="item"><label for="factor">Tempo</label><select id="factor">'+S.timeScales.map(x=>'<option value="'+x+'" '+(x>S.clockLimit(s)?'disabled ':'')+(x===s.factor?'selected':'')+'>×'+x+'</option>').join('')+'</select></div><div class="item"><label for="plan">Plano de demonstração</label><select id="plan"><option value="free" '+(s.plan==='free'?'selected':'')+'>Gratuito</option><option value="pro" '+(s.plan==='pro'?'selected':'')+'>Pro teste</option></select></div><div class="item"><label for="weather">Corrente</label><select id="weather" '+(s.plan==='free'?'disabled':'')+'><option value="normal" '+(!s.rough?'selected':'')+'>Normal</option><option value="rough" '+(s.rough?'selected':'')+'>Corrente forte</option></select></div><p>Gratuito: campanha completa. Pro teste: corrente forte e exercício independente de avaria.</p><div class="list"><button id="free">'+(campaign?'Voltar à viagem':'Treino de manobra (sem afetar a viagem)')+'</button><button id="portPractice">Treinar entrada do Porto do Açu T2</button><button id="berthPractice">Treinar atracação no Açu (junto ao cais)</button><button id="berthBoreste">Treinar berço convencional · boreste</button><button id="pierPractice">Portos e berços · Açu e Macaé</button><button id="slipPractice">Treinar entrada em gaveta (Slip)</button><button id="portOverview">Vista aérea do terminal B-Port</button><button id="inspectPSV">PSV em navegação · entardecer</button><button id="deckDay">Inspecionar convés · dia</button><button id="deckNight">Inspecionar convés · noite</button><button id="plantPractice">Conhecer a praça de máquinas</button><button id="walkPractice">Explorar a embarcação a pé</button><button id="sideNight">Inspecionar corredor BE · noite</button><button id="rescueNight">Inspecionar salvatagem · noite</button><button id="approachPractice">Treinar aproximação offshore</button><button id="failure" '+(s.plan==='free'?'disabled':'')+'>Exercício Pro: perda de propulsor</button><button id="restart">Nova viagem (mantém XP)</button><button id="save">Salvar e continuar</button><button id="anchorMenu">Ferro e fundeio</button><button id="engineMenu">Praça de máquinas</button><button id="onboardMenu">A bordo / manifesto</button></div><p style="margin-top:12px">Teclado: W/S propulsão, A/D guinada, Q/E lateral, espaço neutro, C câmera. Arraste o cenário para orbitar. Não é treinamento homologado ou carta náutica.</p>','settings');$('audioSettings').onclick=soundMenu;$('gfx').onchange=e=>{setGraphics(e.target.value);toast('Qualidade gráfica ajustada.')};$('inspectPSV').onclick=()=>{close();inspectPSV(s.sky)};$('deckDay').onclick=()=>{close();inspectDeck(false)};$('deckNight').onclick=()=>{close();inspectDeck(true)};$('plantPractice').onclick=()=>{close();inspectDeck(false);beginWalk(-1)};$('walkPractice').onclick=()=>{close();inspectDeck(false);beginWalk(0)};$('sideNight').onclick=()=>{close();inspectDeck(true,8)};$('rescueNight').onclick=()=>{close();inspectDeck(true,9)};$('factor').onchange=e=>setTime(+e.target.value);$('plan').onchange=e=>{s.plan=e.target.value;if(s.plan==='free')s.rough=false;save();settings()};$('weather').onchange=e=>{s.rough=e.target.value==='rough';save()};bindSeaSettings();$('restart').onclick=()=>{close();reset()};$('free').onclick=()=>{close();togglePractice()};$('berthBoreste').onclick=()=>{close();conventionalBE()};$('pierPractice').onclick=()=>portCatalogue();$('slipPractice').onclick=slipMenu;$('portOverview').onclick=()=>{close();portOverview()};$('approachPractice').onclick=()=>{close();togglePractice(true)};$('portPractice').onclick=()=>{close();togglePractice('port')};$('berthPractice').onclick=()=>{close();togglePractice('berth')};$('failure').onclick=()=>{if(s.hose||anim||s.mooringOp){toast('Finalize a operação primeiro.');return}togglePractice(true);s.stage=5;s.x=S.ports.a.x-130;s.z=S.ports.a.z-200;s.h=0;s.u=s.w=s.throttle=0;s.moored=s.dp=s.guide=false;s.anchor='peado';s.engines=[true,true];S.failure(s,1);close();save();update();toast('Avaria de boreste simulada.')};$('save').onclick=()=>{save();close();toast('Progresso salvo neste aparelho.')};$('anchorMenu').onclick=anchor;$('engineMenu').onclick=engine;$('onboardMenu').onclick=onboard}
+function settings(){popup('Configurações · Alpha 0.9.26','<p>Simulador 3D original e local. Sem pagamentos reais ou cadastro.</p><button id="audioSettings">Som a bordo · volumes</button><div class="item"><label for="gfx">Qualidade gráfica</label><select id="gfx">'+[["auto","Automática"],["economy","Econômica"],["balanced","Equilibrada"],["high","Alta"]].map(([mode,label])=>'<option value="'+mode+'" '+(quality===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div><div class="item"><label for="sky">Tempo e mar</label><select id="sky">'+Object.entries(skyModes).map(([mode,label])=>'<option value="'+mode+'" '+((s.sky||'variavel')===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div>'+seaSettings()+'<div class="item"><label for="factor">Tempo</label><select id="factor">'+S.timeScales.map(x=>'<option value="'+x+'" '+(x>S.clockLimit(s)?'disabled ':'')+(x===s.factor?'selected':'')+'>×'+x+'</option>').join('')+'</select></div><div class="item"><label for="plan">Plano de demonstração</label><select id="plan"><option value="free" '+(s.plan==='free'?'selected':'')+'>Gratuito</option><option value="pro" '+(s.plan==='pro'?'selected':'')+'>Pro teste</option></select></div><div class="item"><label for="weather">Corrente</label><select id="weather" '+(s.plan==='free'?'disabled':'')+'><option value="normal" '+(!s.rough?'selected':'')+'>Normal</option><option value="rough" '+(s.rough?'selected':'')+'>Corrente forte</option></select></div><p>Gratuito: campanha completa. Pro teste: corrente forte e exercício independente de avaria.</p><div class="list"><button id="free">'+(campaign?'Voltar à viagem':'Treino de manobra (sem afetar a viagem)')+'</button><button id="portPractice">Treinar entrada do Porto do Açu T2</button><button id="berthPractice">Treinar atracação no Açu (junto ao cais)</button><button id="berthBoreste">Treinar berço convencional · boreste</button><button id="pierPractice">Portos e berços · Açu e Macaé</button><button id="slipPractice">Treinar entrada em gaveta (Slip)</button><button id="portOverview">Vista aérea do terminal B-Port</button><button id="inspectPSV">PSV em navegação · entardecer</button><button id="deckDay">Inspecionar convés · dia</button><button id="deckNight">Inspecionar convés · noite</button><button id="plantPractice">Conhecer a praça de máquinas</button><button id="walkPractice">Explorar a embarcação a pé</button><button id="sideNight">Inspecionar corredor BE · noite</button><button id="rescueNight">Inspecionar salvatagem · noite</button><button id="approachPractice">Treinar aproximação offshore</button><button id="failure" '+(s.plan==='free'?'disabled':'')+'>Exercício Pro: perda de propulsor</button><button id="restart">Nova viagem (mantém XP)</button><button id="save">Salvar e continuar</button><button id="anchorMenu">Ferro e fundeio</button><button id="engineMenu">Praça de máquinas</button><button id="onboardMenu">A bordo / manifesto</button></div><p style="margin-top:12px">Teclado: W/S propulsão, A/D guinada, Q/E lateral, espaço neutro, C câmera. Arraste o cenário para orbitar. Não é treinamento homologado ou carta náutica.</p>','settings');$('audioSettings').onclick=soundMenu;$('gfx').onchange=e=>{setGraphics(e.target.value);toast('Qualidade gráfica ajustada.')};$('inspectPSV').onclick=()=>{close();inspectPSV(s.sky)};$('deckDay').onclick=()=>{close();inspectDeck(false)};$('deckNight').onclick=()=>{close();inspectDeck(true)};$('plantPractice').onclick=()=>{close();inspectDeck(false);beginWalk(-1)};$('walkPractice').onclick=()=>{close();inspectDeck(false);beginWalk(0)};$('sideNight').onclick=()=>{close();inspectDeck(true,8)};$('rescueNight').onclick=()=>{close();inspectDeck(true,9)};$('factor').onchange=e=>setTime(+e.target.value);$('plan').onchange=e=>{s.plan=e.target.value;if(s.plan==='free')s.rough=false;save();settings()};$('weather').onchange=e=>{s.rough=e.target.value==='rough';save()};bindSeaSettings();$('restart').onclick=()=>{close();reset()};$('free').onclick=()=>{close();togglePractice()};$('berthBoreste').onclick=()=>{close();conventionalBE()};$('pierPractice').onclick=()=>portCatalogue();$('slipPractice').onclick=slipMenu;$('portOverview').onclick=()=>{close();portOverview()};$('approachPractice').onclick=()=>{close();togglePractice(true)};$('portPractice').onclick=()=>{close();togglePractice('port')};$('berthPractice').onclick=()=>{close();togglePractice('berth')};$('failure').onclick=()=>{if(s.hose||anim||s.mooringOp){toast('Finalize a operação primeiro.');return}togglePractice(true);s.stage=5;s.x=S.ports.a.x-130;s.z=S.ports.a.z-200;s.h=0;s.u=s.w=s.throttle=0;s.moored=s.dp=s.guide=false;s.anchor='peado';s.engines=[true,true];S.failure(s,1);close();save();update();toast('Avaria de boreste simulada.')};$('save').onclick=()=>{save();close();toast('Progresso salvo neste aparelho.')};$('anchorMenu').onclick=anchor;$('engineMenu').onclick=engine;$('onboardMenu').onclick=onboard}
 $('action').onclick=()=>{
  if(!campaign&&!s.mooringOp&&!s.moored&&!s.grounded&&S.current(s)[3]==='dock'&&s.anchor!=='pronto'&&!missionExpanded){anchor();return}
  action();
@@ -10226,9 +10372,7 @@ function compactOrder(st){
  if(s.mooringOp){txt('distance','Cabo '+(s.mooringOp.index+1)+' / 4');return}
  if(atPier){
   if(s.anchor!=='pronto'&&!campaign)txt('action','Preparar ferro');
-  if(S.dist(s,S.target(s))>=160){
-   txt('distance',(s.berthSide?s.berthSide+' · ':'')+formatDistance(S.dist(s,S.target(s)))+' do cais');
-  }else if(s.berthId){
+  if(s.berthId){
    const q=S.berthReading(s);
    txt('distance',s.berthSide+' · '+metres(Math.max(0,q.gap),1)+' · '+(S.berthCheck(s)?'Ajustar':'Alinhado'));
   }
@@ -10239,6 +10383,7 @@ function compactOrder(st){
   txt('distance',b.name+' · '+(k==='supplyIn'?b.loaded:b.sent).toFixed(1)+'/'+b.total+' '+b.measure);
   return;
  }
+ if(o?.discharge)return;
  if(work){txt('distance',S.missionIds[o.units[o.index]]+' · '+o.delivered+'/'+o.initial+' entregues');return}
  const lift=['give','collect','landOld','take','land','load','unload'].includes(k);
  if(lift){
@@ -10684,11 +10829,12 @@ if(modalMode==='career'&&s.task&&$('taskprogress')){$('taskprogress').firstEleme
 
  if(practiceMode==='rig'&&!anim){txt('action','Voltar à missão');txt('title','Treino de eslinga · '+S.ports[s.voyage.unit].name);txt('desc','Confira a carga ou volte à viagem salva.')}
  rigHUD();sonarHUD();dpTelemetry();stationHUD();refreshTimeMenu();
+ $('action').hidden=false;
  if(!anim&&!s.mooringOp&&!s.rescue&&!s.grounded&&!s.trial&&!s.balance?.loss){
   const tie=!s.moored&&(type==='dock'||campaign&&['pier','slip','port'].includes(practiceMode));
   if(tie&&S.dist(s,t)>S.mooringRange&&$('action').textContent!=='Preparar ferro'){
-   $('action').disabled=true;
-   txt('msg','Amarração disponível a até 1.000 m do cais.');
+   $('action').hidden=true;$('action').disabled=true;
+   txt('msg','Aproxime-se a até 50 m do ponto de amarração.');
   }else if(type==='dp'&&ru&&!inRange&&!s.clearance[ru]){
    $('action').disabled=true;
    txt('msg','VHF de deriva disponível a até 2 MN da plataforma.');
@@ -10787,6 +10933,7 @@ if(q.has('cais')||q.has('aves')){
 if(q.get('abandono')==='1')startTrial('naufragio');
 if(q.has('icamento'))rigPractice(q.get('icamento')==='receber',q.get('unidade')==='p54'?'d':q.get('unidade')==='p08'?'g':'a',q.get('noite')==='1');
 if(q.has('atlas'))atlasView(q.get('atlas'));
+if(q.get('descarga')==='10')dischargePractice();
 if(q.has('berco'))pierPractice(q.get('berco'),q.get('bordo')==='be'?'BE':'BB',q.get('junto')==='1');
 if(q.get('lanchas')==='1')boatView();
 if(q.has('portos'))portCatalogue(q.get('portos')==='macae'?'Macaé':q.get('portos')==='t1'?'T1':'T2');

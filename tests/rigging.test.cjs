@@ -78,3 +78,40 @@ for(const hand of [-1,1]){
  assert.ok(!R.liftPose(s,a,.5*R.LIFT_DURATION,m).present);
 }
 console.log('PASS — dupla de engate e iluminação das '+S.allUnits.length+' unidades');
+
+// Independent of hull side, the crawler must have clear space to slew even
+// while discharging the last load. Test the swept volume, not just endpoints.
+const apron=vm.runInContext('({workApron,shoreCargo})',c);
+for(const b of S.berths.filter(p=>['base','supply','imbetiba'].includes(p.kind)))for(const side of ['BB','BE']){
+ const s=S.newRotation({role:11,sky:'calmo'},()=>.43);
+ Object.assign(s,S.berthTarget(b.id,side),{berthId:b.id,berthSide:side,moored:true,anchor:'pronto',bulk:null});
+ s.rotation.to=b.id;s.stowage=[];
+ for(const type of ['container','reefer','pipes','basket','tree','container','skid','basket','container','pipes']){
+  s.stowage.push(S.packStowage(s.stowage,type,'g','volta','4-B'+(s.stowage.length+1)));
+ }
+ Object.assign(s.voyage,{index:15,unit:'g',handled:0,back:s.stowage.slice()});
+ const plan=apron.workApron(s),local=R.localFrame([s.x,0,s.z],s.h);
+ for(const [i,bay] of plan.bays.entries()){
+  assert.ok(Math.abs(bay.z)+3.85<plan.b.length/2);
+  assert.ok(Math.abs(bay.x-plan.x)+1.95<plan.width/2);
+  for(const other of plan.bays.slice(0,i))assert.ok(Math.abs(other.z-bay.z)>7.7||Math.abs(other.x-bay.x)>3.9);
+ }
+ for(let i=0;i<10;i++){
+  const pending=S.pendingLift(s);assert.ok(pending.ok,pending.msg);
+  const a={...pending.anim,start:0},item=a.item;
+  const radius=Math.hypot(item.w,item.l)/2;
+  const away=p=>Math.hypot(p[0]-plan.base[0],p[2]-plan.base[2]);
+  for(let t=0;t<=50;t++){
+   const pose=R.liftPose(s,a,t*R.LIFT_DURATION/50,local);
+   assert.ok(away(pose.pos)>5.5+radius,b.id+' '+side+' load '+i+' at '+t);
+   assert.ok(away(pose.hook)>5.5);
+  }
+  const end=R.liftPose(s,a,R.LIFT_DURATION,local);
+  assert.ok(S.completeLift(s,a).ok);
+  const landed=R.stagedCargo(s,null).filter(e=>e.unit==='port');
+  assert.equal(landed.length,i+1);
+  assert.ok(diff(end.pos,landed[i].pos)<1e-6);
+ }
+ assert.equal(s.stowage.length,0);assert.equal(s.voyage.index,16);
+}
+console.log('PASS — ten mixed lifts, rotating crane clearance and quay storage at Açu and Imbetiba');
