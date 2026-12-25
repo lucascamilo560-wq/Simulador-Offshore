@@ -1,4 +1,5 @@
 'use strict';
+const {installed,clear}=require('../tools/test-port.cjs');
 const S=require('../core.js'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const settle=s=>{for(let i=0;i<28;i++)S.step(s,.5);assert.equal(s.mooringOp,null)};
 assert.equal(S.berths.length,33);
@@ -29,7 +30,7 @@ for(const b of S.berths)for(const side of ['BB','BE']){
  assert.ok(S.startMooring(s,'tie',true).ok,key);
  settle(s);assert.ok(s.moored&&s.mooringLines.every(Boolean),key);
  assert.ok(S.pierGap(b,s)>=0&&S.pierGap(b,s)<.12,key+' contact '+S.pierGap(b,s));
- assert.ok(S.startMooring(s,'release',true).ok,key);settle(s);
+ clear(s);assert.ok(S.startMooring(s,'release',true).ok,key);settle(s);
  assert.ok(!s.moored&&!s.mooringLines.some(Boolean),key);
 }
 assert.equal(S.slips.length,9);
@@ -58,7 +59,8 @@ for(const id of ['norte1','norte2','bport'])for(const side of ['BB','BE']){
  Object.assign(s,S.berthTarget(id,side));
  assert.ok(S.hailPort(s));assert.ok(S.authorize(s,"port",S.entryChecks.port.map(()=>true)));
  assert.ok(S.action(s).ok,id);settle(s);
- assert.equal(S.current(s)[3],'landOld');assert.ok(S.pendingLift(s).ok);
+ assert.equal(S.current(s)[3],'landOld');assert.ok(!S.pendingLift(s).ok);
+ installed(s);assert.ok(S.pendingLift(s).ok);assert.ok(!S.portCommand(s).ok);
 }
 const ctx=vm.createContext({Offshore:S});
 vm.runInContext(fs.readFileSync(require.resolve('../render.js'),'utf8'),ctx);

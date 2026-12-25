@@ -409,3 +409,13 @@ A versão offline inclui os áudios. A geração foi feita localmente com Piper 
 - [Faber](https://huggingface.co/rhasspy/piper-voices/blob/main/pt/pt_BR/faber/medium/MODEL_CARD) interpreta a plataforma.
 
 Para gerar as falas novamente, instale FFmpeg e piper-tts 1.9.2, coloque os arquivos .onnx e .onnx.json das três vozes medium em uma pasta e execute `python tools/build-vhf.py PASTA`. Em seguida, execute `node tools/build-offline.cjs` e `node tests/vhf.test.cjs`.
+
+### Alpha 0.9.30
+
+Treine a saída no [Açu por bombordo](https://simulador-offshore.vercel.app/?barreira=1) ou em [Imbetiba por boreste](https://simulador-offshore.vercel.app/?barreira=macae&cais=be). Pelo menu, abra **Bordo → Portos e berços**, escolha o cais e toque em **Treino de saída · barreira e VHF**. O treino começa com os quatro cabos passados e preserva a campanha. Toque na cena para ativar o som no navegador.
+
+- O bote do porto passa a barreira pelo lado da água. A carga e as transferências aguardam o fechamento. A barreira permanece até terminar o serviço no cais.
+- Ao receber o aviso do porto, toque em **Chamar bote**. Aguarde o recolhimento e a confirmação de bote safo. Use **Ligar motores** para chamar a praça de máquinas e aguarde a partida dos dois motores.
+- Use **Chamar porto** para consultar o tráfego e pedir saída. Em caso de conflito, aguarde amarrado e consulte de novo. A autorização libera **Desamarrar**. O DP assume ao largar o último cabo, se disponível.
+- O tráfego simulado é conferido na autorização e antes do primeiro cabo. O jogo considera contatos a menos de 180 m ou com aproximação prevista a menos de 220 m nos próximos três minutos, dentro de 1.600 m. Os valores e tempos de animação são parâmetros fictícios.
+- São 48 falas em português brasileiro. As 13 novas incluem respostas do bote e da praça de máquinas com a mesma voz sintética do porto. A campanha salva a fase da barreira. Partidas antigas já amarradas retomam com a barreira instalada.

@@ -44,8 +44,18 @@ vm.runInContext("if(campaign)togglePractice();togglePractice('port')",c);assert.
 console.log('PASS — mapa local georreferenciado, modo de treino isolado, modelos 3D e atribuição');
 vm.runInContext("togglePractice('berth')",c);assert.equal(nodes.mapScale.textContent,'Manobra 1 km');assert.equal(nodes.action.textContent,'Amarrar');assert.equal(vm.runInContext("Offshore.terrainDepth(s.x,s.z,s.h)",c),0);
 vm.runInContext("s.x=Offshore.ports.port.x;s.z=Offshore.ports.port.z;s.h=Offshore.dockHeading;s.u=s.w=0;update()",c);
+function portWait(seconds){
+ vm.runInContext('for(let i=0;i<'+(seconds*2)+';i++)S.step(s,.5);update()',c);
+}
+function portDeparture(){
+ for(const [label,time] of [['Chamar bote',32],['Ligar motores',7],['Chamar porto',10]]){
+  assert.equal(nodes.action.textContent,label);assert.equal(nodes.action.disabled,false);
+  nodes.action.onclick();assert.equal(nodes.action.disabled,true);portWait(time);
+ }
+ assert.equal(nodes.action.textContent,'Desamarrar');
+}
 nodes.action.onclick();assert.equal(nodes.action.textContent,'Aguarde…');assert.equal(nodes.action.disabled,true);
-vm.runInContext("for(let i=0;i<160;i++)Offshore.step(s,.1);update()",c);assert.equal(nodes.action.textContent,'Desamarrar');assert.equal(vm.runInContext("s.mooringLines.every(Boolean)",c),true);nodes.action.onclick();vm.runInContext("for(let i=0;i<160;i++)Offshore.step(s,.1);update()",c);assert.equal(nodes.action.textContent,'Amarrar');
+vm.runInContext("for(let i=0;i<160;i++)Offshore.step(s,.1);update()",c);assert.equal(nodes.action.textContent,'Aguarde');portWait(32);portDeparture();assert.equal(vm.runInContext("s.mooringLines.every(Boolean)",c),true);nodes.action.onclick();vm.runInContext("for(let i=0;i<160;i++)Offshore.step(s,.1);update()",c);assert.equal(nodes.action.textContent,'Amarrar');
 console.log('PASS — exercício junto ao cais, amarração e desamarração independentes da campanha');
 vm.runInContext("togglePractice('mooring');s.role=1;update()",c);
 nodes.action.onclick();assert.equal(nodes.action.textContent,'Passar cabo');assert.equal(nodes.camera.textContent,'◉ Convés');assert.match(nodes.opStatus.textContent,/sua vez/);
@@ -172,7 +182,7 @@ vm.runInContext("campaign=null;s=Offshore.fresh();s.xp=123;startService('emergen
 vm.runInContext(`(()=>{let u=s.serviceOrder.units[0];s.driftReports[u]={x:.15,z:.12,speed:.37,heading:51,elapsed:60};Offshore.reportDrift(s,u);Offshore.authorize(s,u,Offshore.entryChecks.offshore.map(()=>true));let p=Offshore.workPoint(s,u);s.x=p.x;s.z=p.z;s.h=s.approachPlans[u].h;Offshore.dp(s);s.dpError=0;for(let i=0;i<100;i++)Offshore.step(s,.1);update()})()`,c); 
 vm.runInContext("serviceAction();advanceHoist(anim,LIFT_DURATION);finishHoist();for(let i=0;i<5&&s.serviceOrder.phase==='work';i++){serviceAction();if(anim){advanceHoist(anim,LIFT_DURATION);finishHoist()}}",c);
 assert.equal(vm.runInContext('s.serviceOrder.phase',c),'return');
-vm.runInContext("s.x=Offshore.ports.port.x;s.z=Offshore.ports.port.z;s.h=Offshore.dockHeading;s.u=s.w=0;s.contact=false;s.trafficContact=null;s.anchor='pronto';s.moored=true;serviceAction()",c);assert.match(nodes.title.textContent,/Ordem concluída/);
+vm.runInContext("s.x=Offshore.ports.port.x;s.z=Offshore.ports.port.z;s.h=Offshore.dockHeading;s.u=s.w=0;s.contact=false;s.trafficContact=null;s.anchor='pronto';s.moored=true;S.installBoom(s,false,true);update()",c);portDeparture();nodes.action.onclick();portWait(15);assert.match(nodes.title.textContent,/Ordem concluída/);
 vm.runInContext("startService('wait',true);s.anchor='fundeado';serviceTick(s.seconds);s.seconds+=1800;serviceTick(s.seconds);serviceAction()",c);assert.equal(vm.runInContext('s.serviceOrder.phase',c),'complete');
 console.log('PASS — estiva variável sem sobreposição, manifesto, entrega urgente, retorno e espera fundeado');
 const model090=vm.runInContext(`(()=>{
@@ -576,6 +586,7 @@ console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à 
   assert.equal(run('stagedCargo(s,null).length'),i+1);
   assert.equal(run('cam'),0);
  }
+ portDeparture();nodes.action.onclick();portWait(15);
  assert.equal(nodes.action.textContent,'Retomar viagem');
  nodes.action.onclick();
  assert.equal(run('JSON.stringify(s.voyage)'),saved);

@@ -1,4 +1,5 @@
 'use strict';
+const {installed,clear}=require('../tools/test-port.cjs');
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),S=require('../core');
 const ctx=vm.createContext({Offshore:S});
 vm.runInContext(fs.readFileSync(require.resolve('../render.js'),'utf8'),ctx);
@@ -16,7 +17,7 @@ function checkFrames(s,a){
 }
 for(const [id,side] of [['im1a','BB'],['norte1','BE']]){
  let s=Object.assign(S.fresh(),S.berthTarget(id,side),{role:11,berthId:id,berthSide:side,moored:true,mooringLines:Array(4).fill(true),sky:'calmo',anchor:'pronto'});
- assert.ok(S.startMooring(s,'release',true).ok);
+ S.installBoom(s,true,true);clear(s);assert.ok(S.startMooring(s,'release',true).ok);
  for(let n=0;n<27;n++)S.step(s,.5);
  assert.ok(s.moored&&!s.dp&&s.mooringLines.filter(Boolean).length===1);
  S.step(s,.5);

@@ -1,14 +1,18 @@
 'use strict';
+const {installed,clear}=require('../tools/test-port.cjs');
 const S=require('../core'),assert=require('node:assert/strict');
 let s=S.newRotation({role:11,sky:'calmo'},()=>.62);
 const step=seconds=>{for(let t=0;t<seconds;t+=.5)S.step(s,Math.min(.5,seconds-t))};
 const phase=()=>S.current(s)[3];
 const run=()=>{
  if(phase()==='dock'){assert.ok(S.hailPort(s));assert.ok(S.authorize(s,'port',S.entryChecks.port.map(()=>true)))}
+ if(phase()==='vts'){clear(s);return}
+ if(['depart','repair'].includes(phase())&&s.boom?.phase==='secured')clear(s);
  const p=S.pendingLift(s);
  const a=p?.ok?S.completeLift(s,p.anim):S.action(s);
  assert.ok(a.ok,phase()+' '+a.msg);
  if(s.mooringOp)step(14);
+ installed(s);
  if(s.dpHandover){assert.ok(s.dp);assert.ok(S.dp(s));s.u=s.w=0}
 };
 const steady=()=>{

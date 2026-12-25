@@ -48,7 +48,7 @@ const ShipSound=(()=>{
   for(let i=0;i<2;i++){
    const side=i?1:-1,power=demand[i],rpm=clamp((s.shafts?.[i]?.rpm||0)/134);
    const rev=.7*rpm+.3*Math.sqrt(power);
-   point('diesel'+i,side*3.63,.06,-6.38,s.engines[i] ? .42+.44*rev+.21*power:0,
+   point('diesel'+i,side*3.63,.06,-6.38,Offshore.mainRunning(s,i) ? .42+.44*rev+.21*power:0,
     (.69+.56*rev)*(i?1.008:.996),outside?24:8);
    const effort=Math.abs(s.thrusterActual[i]);
    point('tunnel'+i,0,-1.8,i?-36:20.72,.83*Math.sqrt(effort),.54+.69*Math.sqrt(effort),

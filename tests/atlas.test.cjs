@@ -1,7 +1,9 @@
 'use strict';
+const {installed,clear}=require('../tools/test-port.cjs');
 const S=require('../core'),assert=require('node:assert/strict');
 const tick=(s,seconds)=>{for(let j=0;j<seconds*2;j++)S.step(s,.5)};
 const command=s=>{
+ if(s.moored&&!S.dockCycle(s)&&s.boom?.phase!=='yard'&&['repair','depart'].includes(phase(s)))clear(s);
  if(S.portCall(s)){assert.ok(S.hailPort(s));assert.ok(S.authorize(s,'port',S.entryChecks.port.map(()=>true)))}
  const a=S.action(s);assert.ok(a.ok,a.msg)};
 const phase=s=>S.current(s)[3];
@@ -26,7 +28,7 @@ for(const planned of [false,'Empresa','Contratante']){
   assert.ok(S.requestRepair(s));
  }
  assert.equal(s.berthId,'navship');
- position(s,'navship');command(s);tick(s,14);
+ position(s,'navship');command(s);tick(s,14);clear(s);
  assert.equal(phase(s),'repair');
  const start=s.seconds,origin=[s.x,s.z],saved=JSON.stringify(s.voyage),hours=s.rotation.repair.hours;
  command(s);tick(s,10);

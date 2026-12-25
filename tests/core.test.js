@@ -1,4 +1,6 @@
-const assert=require('node:assert/strict'),S=require('../core');let s=S.fresh();function act(){let a=S.action(s);assert.equal(a.ok,true,a.msg);if(['references','hose'].includes(a.anim?.k))assert.ok(S.completeLift(s,a.anim).ok);for(let i=0;s.mooringOp&&i<200;i++)S.step(s,.1);assert.equal(s.mooringOp,null)}function positioningFixture(t){s.x=t.x;s.z=t.z;s.h=t===S.ports.port?S.dockHeading:0;s.u=s.w=s.throttle=0;s.dp=false;
+'use strict';
+const {installed,clear}=require('../tools/test-port.cjs');
+const assert=require('node:assert/strict'),S=require('../core');let s=S.fresh();function act(){installed(s);if(S.portTask(s)?.phase==='secured')clear(s);let a=S.action(s);assert.equal(a.ok,true,a.msg);if(['references','hose'].includes(a.anim?.k))assert.ok(S.completeLift(s,a.anim).ok);for(let i=0;s.mooringOp&&i<200;i++)S.step(s,.1);assert.equal(s.mooringOp,null)}function positioningFixture(t){s.x=t.x;s.z=t.z;s.h=t===S.ports.port?S.dockHeading:0;s.u=s.w=s.throttle=0;s.dp=false;
  if(t!==S.ports.port){let id=Object.keys(S.ports).find(id=>S.ports[id]===t),u=S.unitCenter(id);s.x=u.x-650;s.z=u.z;s.factor=5;
  assert.equal(S.authorize(s,id),false);let test=S.startDrift(s,id);assert.ok(test.ok,test.msg);for(let i=0;i<610&&s.driftTest.status==='running';i++)S.step(s,.1);
  assert.equal(s.driftTest.status,'ready',s.driftTest.msg);assert.ok(s.driftReports[id].speed>0);assert.ok(S.reportDrift(s,id));assert.ok(S.authorize(s,id,S.entryChecks.offshore.map(()=>true)));
@@ -113,7 +115,7 @@ assert.equal(m.mooringOp.manual,true);assert.ok(m.mooringOp.waiting);assert.equa
 for(let i=0;i<60;i++)S.step(m,.1);assert.equal(m.mooringOp.index,0);
 for(let j=0;j<4;j++){assert.ok(S.mooringCommand(m).ok);for(let i=0;i<36;i++)S.step(m,.1);assert.equal(m.mooringLines.filter(Boolean).length,j+1);if(j<3)assert.equal(m.moored,false)}
 assert.equal(m.stage,3);assert.equal(m.moored,true);assert.ok(S.migrate(m).mooringLines.every(Boolean));assert.equal(S.setThrottle(m,100),false);
-for(let i=0;i<5;i++)assert.ok(S.action(m).ok);assert.equal(m.stage,4);assert.ok(S.completeLift(m,S.action(m).anim).ok);assert.ok(S.action(m).ok);assert.equal(m.factor,1);m.factor=1800;for(let j=0;j<26;j++)S.step(m,.5);assert.equal(m.bulk.stock,600);assert.ok(S.completeLift(m,S.action(m).anim).ok);assert.ok(S.action(m).ok);
+installed(m);for(let i=0;i<5;i++)assert.ok(S.action(m).ok);assert.equal(m.stage,4);assert.ok(S.completeLift(m,S.action(m).anim).ok);assert.ok(S.action(m).ok);assert.equal(m.factor,1);m.factor=1800;for(let j=0;j<26;j++)S.step(m,.5);assert.equal(m.bulk.stock,600);assert.ok(S.completeLift(m,S.action(m).anim).ok);clear(m);assert.ok(S.action(m).ok);
 for(let j=0;j<4;j++){assert.ok(S.mooringCommand(m).ok);for(let i=0;i<36;i++)S.step(m,.1);assert.equal(m.mooringLines.filter(Boolean).length,3-j);if(j<3)assert.equal(m.moored,true)}
 assert.equal(m.stage,5);assert.equal(m.moored,false);assert.ok(m.dp&&m.dpHandover);
 assert.equal(S.setThrottle(m,30),false);assert.ok(S.dp(m));assert.ok(S.setThrottle(m,30));
@@ -189,7 +191,7 @@ for(let id of [6,8]){
  assert.equal(q.side,id===6?'BB':'BE');
  assert.ok(S.mooringStations(ss).every(line=>Math.sign(line[0])===(q.side==='BB'?-1:1)));
  assert.ok(S.startMooring(ss,'tie',true).ok);for(let i=0;i<160;i++)S.step(ss,.1);assert.ok(ss.moored);assert.ok(ss.mooringLines.every(Boolean));assert.equal(ss.stage,13);assert.equal(S.dist(ss,q),0);
- assert.ok(S.startMooring(ss,'release',true).ok);for(let i=0;i<160;i++)S.step(ss,.1);assert.ok(!ss.moored);assert.ok(ss.mooringLines.every(v=>!v));
+ clear(ss);assert.ok(S.startMooring(ss,'release',true).ok);for(let i=0;i<160;i++)S.step(ss,.1);assert.ok(!ss.moored);assert.ok(ss.mooringLines.every(v=>!v));
 }
 let be={...S.fresh(),...S.ports.port,stage:2,berthSide:'BE',anchor:'pronto',role:11};be.h=S.berthHeading(be);assert.equal(S.reason(be),'');assert.ok(S.mooringStations(be).every(l=>l[0]>0));assert.ok(S.startMooring(be,'tie',true).ok);for(let i=0;i<160;i++)S.step(be,.1);assert.ok(be.moored);
 console.log('PASS — ordem do cais BB/BE, quatro cabos no slip, desamarração e berço convencional BE');

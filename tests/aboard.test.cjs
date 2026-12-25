@@ -1,4 +1,5 @@
 'use strict';
+const {installed,clear}=require('../tools/test-port.cjs');
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),S=require('../core.js');
 const s={...S.fresh(),sky:'calmo'},c=vm.createContext({Offshore:S,console,walker:{level:0}});
 vm.runInContext(fs.readFileSync('render.js','utf8'),c);
@@ -34,7 +35,7 @@ assert.equal(S.pendingLift(v).ok,false);
 assert.equal(S.completeLift(v,a.anim).ok,false);
 assert.equal(R.launchScene(v,null,0).d.length,0);
 assert.equal(S.pendingLift({...s,sky:'temporal',stage:0}),null);
-s.moored=true;assert.ok(S.startMooring(s,'release').ok);
+s.moored=true;S.installBoom(s,true,true);clear(s);assert.ok(S.startMooring(s,'release').ok);
 s.sky='temporal';
 const elapsed=s.mooringOp.elapsed;
 S.step(s,.3);

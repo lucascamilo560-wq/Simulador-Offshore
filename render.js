@@ -2020,6 +2020,89 @@ function crewCycle(t,s){
  return Offshore.crewRoutine(s).filter(m=>m.station==='deck').map(m=>routes[m.position]);
 }
 function crewMeshes(){return Array.from({length:8},(_,i)=>{let g=new Geo();deckWorker(g,[0,0,0],0,0,i*Math.PI/4);return g})}
+// The quay closes one side of the enclosure. Follow the water side from
+// the stern attachment around the bow, reversing the path for recovery.
+function boomPath(s){
+ const slip=Offshore.slipById(s.slipId),b=Offshore.berthById(s.berthId||'bport');
+ const d=(slip?.side||s.berthSide)==='BE'?-1:1;
+ const x=slip?11.6:14.5,aft=slip?-52.6:-55.7,wall=slip?9.91:Math.max(9.65,Offshore.pierFrame(b,s).x-.35);
+ const short=b?.kind==='imbetiba',aftEye=short?-48.3:aft,foreEye=short?31.2:39;
+ const nodes=[[ -wall,aftEye],[-6.2,aft],[6.8,aft],[x-1.4,aft+1.2],[x,-49],[x,19],[x-1,28],[x-3.7,34],[6,38],[1,39.4],[-5,39]];
+ if(slip)nodes.push([-9.6,34],[-wall,14]);
+ else nodes.push([-wall,foreEye]);
+ let total=0;
+ for(let i=0;i<nodes.length;i++){
+  const p=nodes[i],prev=nodes[i-1];p[0]*=d;
+  if(prev)total+=Math.hypot(p[0]-prev[0],p[1]-prev[1]);
+  p.push(total);
+ }
+ function at(f){
+  const l=Offshore.clamp(f,0,1)*total;
+  let i=1;while(i<nodes.length-1&&nodes[i][2]<l)i++;
+  const a=nodes[i-1],b=nodes[i],v=(l-a[2])/(b[2]-a[2]);
+  return [a[0]+v*(b[0]-a[0]),a[1]+v*(b[1]-a[1])];
+ }
+ return {at,total,d,slip};
+}
+function boomBoat(s){
+ const b=s.boom;
+ if(!s.moored||!b||!['deploy','recover'].includes(b.phase))return null;
+ const path=boomPath(s),f=Offshore.boomFraction(s),sign=b.phase==='recover'?-1:1;
+ // Keep the launch clear of the quay and connect the end with a short painter.
+ const p=Offshore.clamp(f,.04,path.slip ? .82 : .96),[x,z]=path.at(p);
+ const A=path.at(p-.016),B=path.at(p+.016);
+ const a=Math.atan2(sign*(B[0]-A[0]),sign*(B[1]-A[1]));
+ const out=1-smooth(Math.min(b.elapsed,32-b.elapsed)/2.24);
+ const side=path.d*(path.slip?1.05:1.56);
+ // Approach and leave along open water, never through the hull or the quay.
+ const stern=p<.5,along=path.slip&&stern;
+ const dx=along?path.d*9*out:0,dz=along?0:(stern?-1:1)*11*out;
+ const heading=Math.atan2(dx,dz)+(b.elapsed<16?Math.PI:0);
+ const turn=Math.atan2(Math.sin(heading-a),Math.cos(heading-a));
+ return {x:x+side+dx,z:z+dz+(z<-50?-.23:z>34?1.12:0),a:a+turn*out,attached:out<.1&&Math.abs(f-p)*path.total<7,advance:.4,approach:out};
+}
+function boomSkiff(time){
+ const g=new Geo(),tube='#303b42',white='#eeeede',safety='#ff8e26';
+ const p=[[-1.03,-2.31],[1.03,-2.31],[1.04,1.28],[.73,2.11],[0,2.55],[-.73,2.11],[-1.04,1.28]];
+ g.poly(p,.47,'#707f7d');
+ for(let i=0;i<p.length;i++){
+  const [x,z]=p[i],[u,v]=p[(i+1)%p.length];
+  g.quad([x,-.15,z],[u,-.15,v],[u,.51,v],[x,.51,z],tube);
+  g.beam([x,.61,z],[u,.61,v],.20,tube,8);
+  g.beam([x,.79,z],[u,.79,v],.038,safety,5);
+ }
+ g.box(0,.5,-2.51,.55,1.15,.51,tube);g.box(0,.82,-2.52,.58,.1,.54,white);
+ g.box(.21,.92,.55,.83,.83,.56,white);g.box(.21,1.46,.75,.8,.46,.05,'#447285');
+ g.beam([-.75,.65,-1.7],[-.75,2.64,-1.7],.045,white);
+ g.cyl(-.75,2.67,-1.7,.099,.18,Math.sin(time*6)>.1?'#fff7b5':safety,7);
+ for(let i=0;i<4;i++)g.box(0,.57+i*.13,-1.73,1.42,.115,.48,i%2?safety:'#db5020');
+ deckWorker(g,[.3,.49,-.22],0,.5,0,[.22,1.33,.34],3);
+ deckWorker(g,[-.44,.49,-1],-2.44,.32,.12*Math.sin(time*4),[-.73,1.17,-1.52],4);
+ return g;
+}
+function containmentGeo(s,time){
+ const f=Offshore.boomFraction(s),boat=boomBoat(s);
+ if(!f&&!boat)return null;
+ const g=new Geo(),path=boomPath(s),count=Math.ceil(path.total/2.45);
+ function point(p){
+  const [x,z]=path.at(p);
+  return [x,.23+.068*Math.sin(time*1.61+.25*z+.33*x),z];
+ }
+ for(let j=0;j<count&&j/count<f;j++){
+  const a=point(j/count),b=point(Math.min(f,(j+1)/count));
+  if(Math.hypot(a[0]-b[0],a[2]-b[2])<.006)continue;
+  g.quad(a,b,V.add(b,[0,-.97,0]),V.add(a,[0,-.97,0]),'#a43719');
+  g.beam(a,b,.288,j%2?'#f45c17':'#ff8020',8);
+  g.beam(a,interpolate(a,b,.088),.303,j%3?'#ffd44b':'#fff3ce',7);
+  if(j%5===0)g.cyl(a[0],a[1]+.24,a[2],.12,.32,'#fff9dd',7);
+ }
+ if(boat){
+  const q=boomSkiff(time),y=.02+.08*Math.sin(time*2.39);
+  g.append(poseGeo(q,boat.x,y,boat.z,boat.a));
+  if(boat.attached)g.beam(point(f),[boat.x,y+.89,boat.z],.045,'#ead4a1',5);
+ }
+ return g;
+}
 function mooringGeo(s,t,local){
  if(Offshore.dockCycle(s))return null;
  if(!s.mooringOp&&!s.mooringLines?.some(Boolean))return null;
@@ -4502,7 +4585,7 @@ if(anim&&anim.k!=='hose'&&anim.unit!=='interno'){let lift=lifting(s,anim,t,local
   this.activeMesh=this.mesh(voyageCargo(anim.item));this.activeLoad=anim.item;
  }
  this.draw(this.activeMesh,M.pose(...lift.pos,lift.heading));
- }else this.draw(this.cargo[anim.i],M.pose(...lift.pos,lift.heading));this.drawTransient(shiftGeo(lift.geo,s.x,s.z),M.pose(s.x,0,s.z))}let ropes=mooringGeo(s,t,local);if(ropes){this.drawTransient(shiftGeo(ropes,s.x,s.z),M.pose(s.x,0,s.z))}
+ }else this.draw(this.cargo[anim.i],M.pose(...lift.pos,lift.heading));this.drawTransient(shiftGeo(lift.geo,s.x,s.z),M.pose(s.x,0,s.z))}const barrier=containmentGeo(s,t);if(barrier)this.drawTransient(barrier,M.pose(s.x,0,s.z,s.h));let ropes=mooringGeo(s,t,local);if(ropes){this.drawTransient(shiftGeo(ropes,s.x,s.z),M.pose(s.x,0,s.z))}
  if(cam===0||cam===3||s.anchor==='fundeado')this.drawTransient(anchorAssembly(s,anchorAge,motion,false),M.pose(s.x,0,s.z));
  if(lightingNow.day<.99){
   const lamps=lightSprites(s,realEye,motion,t,lightingNow.day,forward,right,up,c.clientHeight);
@@ -4751,7 +4834,7 @@ const local=motion.point;
  // Always composite the ship and quay already projected, even if a later
  // dynamic model fails. Let the frame handler report the original error.
  try{
- if(cam===10&&eye[1]<7){aboard(machinery());if(s.balance?.tons)aboard(floodedRooms(s));for(const z of doorFrames)aboard(pressureDoor(),leafPose(s,z))}if(exteriorGlazing(s,eye,cam))aboard(this.glazing);let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){this.lashGeo=s.stowage?stowageGeo(s,anim):cargoLashings(s,anim?.i);this.lashKey=lashKey}aboard(this.lashGeo);if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])aboard(bridgeInstruments(s,time,cam===6,true));aboard(accommodations(s,time,cam));if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(time,s))aboard(this.crew[walkFrame(ph)],M.pose(x,3.32,z,a));mesh(wildlifeGeo(s,time),s.x,0,s.z);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){
+ if(cam===10&&eye[1]<7){aboard(machinery());if(s.balance?.tons)aboard(floodedRooms(s));for(const z of doorFrames)aboard(pressureDoor(),leafPose(s,z))}if(exteriorGlazing(s,eye,cam))aboard(this.glazing);let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){this.lashGeo=s.stowage?stowageGeo(s,anim):cargoLashings(s,anim?.i);this.lashKey=lashKey}aboard(this.lashGeo);if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])aboard(bridgeInstruments(s,time,cam===6,true));aboard(accommodations(s,time,cam));if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(time,s))aboard(this.crew[walkFrame(ph)],M.pose(x,3.32,z,a));mesh(wildlifeGeo(s,time),s.x,0,s.z);const barrier=containmentGeo(s,time);if(barrier)mesh(barrier,s.x,0,s.z,s.h);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){
   if(anim?.i===i||s.cargo[i]!==1)continue;
   const [x,z]=this.pos[i];aboard(this.cargo[i],M.pose(x,3.3,z));
  }

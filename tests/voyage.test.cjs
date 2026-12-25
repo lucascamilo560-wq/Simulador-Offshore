@@ -1,4 +1,5 @@
 'use strict';
+const {installed,clear}=require('../tools/test-port.cjs');
 const S=require('../core.js'),assert=require('node:assert/strict');
 const run=(s,t)=>{for(let i=0;i<2*t;i++)S.step(s,.5)};
 function ok(a){assert.ok(a.ok,a.msg)}
@@ -17,8 +18,9 @@ function transfer(s,n){
  }
 }
 function cables(s,tie){
+ if(!tie&&s.boom.phase!=='cleared')clear(s);
  ok(S.action(s));assert.ok(s.mooringOp);
- run(s,15);assert.equal(s.moored,tie);assert.equal(s.mooringOp,null);
+ run(s,15);if(tie)installed(s);assert.equal(s.moored,tie);assert.equal(s.mooringOp,null);
  if(!tie){assert.ok(s.dp);assert.ok(S.dp(s));s.u=s.w=0}
 }
 function route(s,id){
@@ -49,7 +51,7 @@ for(const [j,zone] of ['externo','alfa','delta','alfa'].entries()){
  assert.ok(S.hailPort(s));assert.ok(S.authorize(s,'port',S.entryChecks.port.map(()=>true)));cables(s,true)}
  atPort();transfer(s,2);assert.equal(s.stowage.length,0);
  transfer(s,v.out.length);assert.equal(s.stowage.length,v.out.length);
- assert.equal(S.current(s)[3],'vts');ok(S.action(s));cables(s,false);
+ assert.equal(S.current(s)[3],'vts');clear(s);cables(s,false);
  assert.equal(S.action(s).ok,false);route(s,u);
  Object.assign(s,S.portEntry);ok(S.action(s));assert.equal(S.action(s).ok,false);
  const center=S.unitCenter(u);
