@@ -84,3 +84,18 @@ for(const change of [{dp:true},{grounded:true},{rescue:{}},{hose:true},{engines:
 const initial=returning('norte1','BB');initial.voyage.index=4;
 assert.equal(S.jumpTarget(initial),null);assert.equal(S.seaJump(initial,5).ok,false);
 console.log('PASS — 5/10 NM return legs, clock, route, reload, BB/BE, guards and manifest');
+{
+ const u=S.unitCenter('g'),s={...openSea(),x:u.x-2.5*nm,z:u.z,factor:1800};
+ S.step(s,.1);assert.equal(s.factor,20);
+ S.selectTime(s,1800);S.step(s,.005);assert.equal(s.factor,1800);
+ s.x=u.x-1.5*nm;S.step(s,.02);assert.equal(s.factor,5);
+ S.selectTime(s,120);S.step(s,.03);assert.equal(S.timeFactor(s),120);
+ s.x=u.x-800;S.step(s,.02);assert.equal(s.factor,1);
+ S.selectTime(s,60);S.step(s,.03);assert.equal(s.factor,60);
+ s.x=u.x-4*nm;S.step(s,.02);assert.equal(s.factor,60);
+ s.x=u.x-800;S.step(s,.02);assert.equal(s.factor,1);
+ const port={...openSea(),...S.portEntry};
+ S.step(port,.1);assert.equal(port.factor,3);
+ S.selectTime(port,1200);S.step(port,.01);assert.equal(S.timeFactor(port),1200);
+}
+console.log('PASS — redução por faixa, aceleração manual e nova aproximação');

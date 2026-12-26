@@ -15,7 +15,7 @@ assert.deepEqual(camTest.a,camTest.b);assert.ok(Math.abs(camTest.d.eye[0]-camTes
 // Verify the time button opens a direct picker, and displays effective acceleration.
 nodes.modal.showModal=function(){this.open=true};nodes.modal.close=function(){this.open=false};nodes.timeTop.onclick();
 assert.equal(nodes.modaltitle.textContent,'Velocidade do tempo');assert.match(nodes.modalbody.innerHTML,/data-time="1800"/);assert.match(nodes.modalbody.innerHTML,/10 MN a 16 nós/);
-vm.runInContext("setTime(120)",c);assert.equal(nodes.timeTop.textContent,"⏱ ×3");assert.match(nodes.clockMobile.textContent,/×3/);
+vm.runInContext("setTime(120)",c);assert.equal(nodes.timeTop.textContent,"⏱ ×120");assert.match(nodes.clockMobile.textContent,/×120/);vm.runInContext("setTime(1)",c);
 console.log('PASS — câmera fixa, direção do jato, seletor de tempo e relógio móvel');
 const deckTest=vm.runInContext(`(()=>{
  let q=Offshore.fresh(),A=deckCamera(q,.3,-.2),B=deckCamera(q,.3+Math.PI*2,-.2),C=deckCamera(q,.3+Math.PI,-.2);
@@ -159,7 +159,13 @@ const walk87=vm.runInContext(`(()=>{
   [3.85,2],[3.85,7.04],[0,7.04],[0,9],[0,7.04],[3.85,7.04],[3.85,2],[6.49,2],[6.49,6.7],[8.3,6.7],[8.3,10.6],[5.7,10.6]];
  stairs.forEach(v=>go(...v));
  const bridge={...p};
- [[8.3,10.6],[8.3,21.1],[-8.3,21.1],[-8.3,8.4],[-8.3,21.1],[8.3,21.1],[8.3,10.6]].forEach(v=>go(...v));
+ // Pass outboard of both uptakes, then use the inside passages on return.
+ for(const x of [-8.3,8.3]){
+  if(!walkCollision(walkDeckAt(x,13,walkLevels[3]),x,13,q))throw Error('Walk through funnel');
+ }
+ [[9.84,10.6],[9.84,15.32],[8.3,15.32],[8.3,21.1],[-8.3,21.1],[-8.3,15.32],
+  [-9.84,15.32],[-9.84,10.6],[-8.3,10.6],[-8.3,8.4],[-6.97,8.4],[-6.97,21.1],
+  [6.97,21.1],[6.97,10.6],[8.3,10.6]].forEach(v=>go(...v));
  stairs.reverse().forEach(v=>go(...v));go(0,2.65);
  if(p.level!==0||Math.abs(p.y-walkLevels[0])>.01)throw Error('Descida incompleta');
  for(let z=1;z<7.5;z+=.1)if(walkDeckAt(0,z,walkLevels[3]))throw Error('Passarela indevida a ré');
@@ -255,6 +261,27 @@ for(const side of [-1,1]){
 }
 console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à estação de ré');
 
+{
+ const run=code=>vm.runInContext(code,c);
+ for(const camera of [1,6]){
+  run('consoleView=true;switchCamera('+camera+')');
+  nodes.standUp.onclick();
+  assert.equal(run('cam'),10);
+  assert.equal(run('walker.level'),3);
+  assert.match(nodes.walkLevel.textContent,/Piloto/);
+  assert.match(nodes.walkExit.textContent,/Sentar/);
+  nodes.walkExit.onclick();
+  assert.equal(run('cam'),camera);
+  assert.ok(run('consoleView'));
+ }
+ assert.ok(run(`(()=>{
+  const sky=s.sky;s.sky='temporal';beginWalk(0);
+  const z=walker.z;walkAdvance({up:true},.15);
+  const free=walker.z<z&&walker.level===0&&cam===10;
+  s.sky=sky;switchCamera(6);return free
+ })()`));
+ console.log('PASS — levantar, sentar em cada posto e circular no temporal');
+}
 {
  const memory=new Map();
  c.localStorage={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)};

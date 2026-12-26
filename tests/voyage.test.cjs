@@ -57,10 +57,10 @@ for(const [j,zone] of ['externo','alfa','delta','alfa'].entries()){
  const center=S.unitCenter(u);
  Object.assign(s,{x:center.x-850,z:center.z,h:0});ok(S.startDrift(s,u));run(s,61);
  assert.ok(S.reportDrift(s,u)&&S.authorize(s,u,S.entryChecks.offshore.map(()=>true)));const pos=S.workPoint(s,u);
- Object.assign(s,{x:pos.x,z:pos.z,h:0});assert.ok(S.dp(s));run(s,3);const first=S.action(s);ok(first);assert.equal(first.anim.k,'references');transfer(s,1);
+ Object.assign(s,{x:pos.x,z:pos.z,h:s.approachPlans[u].h});assert.ok(S.dp(s));run(s,3);const first=S.action(s);ok(first);assert.equal(first.anim.k,'references');transfer(s,1);
  S.dp(s);assert.equal(S.pendingLift(s).ok,false);S.dp(s);
  transfer(s,v.out.length);transfer(s,v.back.length);s=resume(s);
- assert.equal(s.stowage.length,v.back.length);ok(S.action(s));assert.ok(s.dp);assert.ok(S.dp(s));route(s,'port');
+ assert.equal(s.stowage.length,v.back.length);assert.equal(S.current(s)[3],"recoverBag");transfer(s,1);ok(S.action(s));assert.ok(s.dp);assert.ok(S.dp(s));route(s,'port');
  atPort();transfer(s,v.back.length);assert.equal(s.stowage.length,0);
  assert.equal(S.action(s,'bravo').ok,false);ok(S.action(s,zone));route(s,zone);cables(s,false);
  ok(S.setAnchor(s,'pronto'));assert.equal(S.setAnchor(s,'fundeado').ok,false);

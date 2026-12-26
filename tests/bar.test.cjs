@@ -1,0 +1,37 @@
+'use strict';
+const assert=require('node:assert/strict'),S=require('../core');
+const checks=S.entryChecks.port.map(()=>true);
+for(const [id,zone] of [['im1a','alfa'],['im3b','alfa'],['norte1','externo'],['bport','externo']]){
+ const s=S.newRotation({role:11},()=>.4);
+ s.voyage.index=14;
+ const point=S.anchorage[zone];
+ Object.assign(s,{x:point.x+1900,z:point.z,h:0,berthId:id,berthSide:'BB',moored:false,anchor:'pronto',sky:'temporal'});
+ assert.ok(S.hailPort(s),id);
+ assert.equal(S.portCall(s).wait,zone);
+ assert.equal(s.plot?.points.at(-1).id,zone);
+ assert.equal(S.authorize(s,'port',checks),false);
+ assert.match(S.entryBlock(s,'port'),/Barra fechada/);
+ assert.equal(S.setAnchor(s,'fundeado').ok,false);
+ s.x=point.x;
+ assert.ok(S.setAnchor(s,'fundeado').ok);
+ const a=S.migrate(JSON.parse(JSON.stringify(s)));
+ assert.equal(S.portCall(a).wait,zone);
+ assert.equal(a.voyage.index,14);
+ S.selectTime(a,1800);a.sky='calmo';S.step(a,.1);
+ assert.equal(a.factor,1);
+ assert.ok(!S.portCall(a).cleared);
+ assert.ok(S.authorize(a,'port',checks));
+ assert.equal(a.plot?.points.at(-1).id,'port');
+ assert.equal(a.berthId,id);
+ assert.ok(S.setAnchor(a,'pronto').ok);
+ a.sky='temporal';S.step(a,.1);
+ assert.equal(S.portCall(a).wait,zone);
+ assert.ok(!S.portCall(a).cleared);
+ a.sky='calmo';assert.ok(S.authorize(a,'port',checks));
+ Object.assign(a,S.berthTarget(id,'BB'),{sky:'temporal',u:0,w:0,groundVX:0,groundVZ:0});
+ assert.ok(S.portCall(a).cleared);
+ const start=S.startMooring(a,'tie');assert.ok(start.ok,start.msg);
+ for(let i=0;i<32&&!a.moored;i++)S.step(a,.5);
+ assert.ok(a.moored&&a.mooringLines.every(Boolean));
+}
+console.log('PASS — barra fechada, espera, retomada, nova frente e amarração no cais');

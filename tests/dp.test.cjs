@@ -10,7 +10,7 @@ function approach(distance){
  assert.equal(S.station(s),null);
  assert.ok(S.authorize(s,id,S.entryChecks.offshore.map(()=>true)));
  const t=S.workPoint(s,id);
- s.x=t.x;s.z=t.z+distance;s.h=-3*Math.PI/180;
+ s.x=t.x;s.z=t.z+distance;s.h=s.approachPlans[id].h-3*Math.PI/180;
  assert.ok(S.dp(s));
  return s;
 }
@@ -85,7 +85,7 @@ console.log('PASS — seis berços de Imbetiba com 9 m e estruturas sólidas');
 assert.equal(S.crewSize,15);
 assert.equal(new Set(S.roster.map(m=>m.name)).size,15);
 for(const t of ['A','B']){
- assert.deepEqual(S.roster.filter(m=>m.watch===t).map(m=>m.name.split(' ')[0]),['Piloto','MNC','MNC','MNM']);
+ assert.deepEqual(S.roster.filter(m=>m.watch===t).map(m=>m.name.split(' ')[0]),[t==='A'?'Imediato':'Comandante','Piloto','MNC','MNC','MNM']);
 }
 const v=S.newVoyage();
 for(const [hour,watch] of [[6.5,'A'],[11.99,'A'],[12,'B'],[23.99,'B'],[24,'A']]){

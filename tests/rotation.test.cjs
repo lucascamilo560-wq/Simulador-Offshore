@@ -5,7 +5,7 @@ let s=S.newRotation({role:11,sky:'calmo'},()=>.62);
 const step=seconds=>{for(let t=0;t<seconds;t+=.5)S.step(s,Math.min(.5,seconds-t))};
 const phase=()=>S.current(s)[3];
 const run=()=>{
- if(phase()==='dock'){assert.ok(S.hailPort(s));assert.ok(S.authorize(s,'port',S.entryChecks.port.map(()=>true)))}
+ if(phase()==='dock'){assert.ok(S.hailPort(s));if(S.portCall(s).wait){s.seconds=S.portCall(s).ready;step(.5)}assert.ok(S.authorize(s,'port',S.entryChecks.port.map(()=>true)))}
  if(phase()==='vts'){clear(s);return}
  if(['depart','repair'].includes(phase())&&s.boom?.phase==='secured')clear(s);
  const p=S.pendingLift(s);

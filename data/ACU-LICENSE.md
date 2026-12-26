@@ -19,3 +19,7 @@ The version 3 overlay in `tools/add-acu-slips.py` replaces the split groups with
 - [B-Port, equipment](https://bport.com.br/servicos/), [Navship, Açu branch](https://navship.com.br/grupo-chouest/) and [Portos e Navios, ATLAS dimensions](https://www.portosenavios.com.br/noticias/ind-naval-e-offshore/b-port-recebe-dique-flutuante-atlas)
 - [DOME, five berths](https://dome.services/dome-expande-o-cais-e-passa-a-operar-com-cinco-bercos/) and [TLA](https://dome.services/dome-tla/)
 - [Petrobras, Imbetiba piers](https://petrobras.com.br/pt/quem-somos/porto-de-macae)
+
+### Macaé to Porto do Açu
+
+The connected coastline in `../macae-map.js` (`MacaeMap.coast`) is a derivative database distributed under ODbL 1.0, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The way IDs and coordinate processing are in `../tools/build-coast.py`. The script reads public OSM coastline ways, projects their coordinates, stitches them to the local harbour geometry and triangulates the result. Run it from the repository root after regenerating the local maps and before rebuilding the offline HTML.

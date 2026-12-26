@@ -16,6 +16,9 @@ from piper_tts import PiperVoice, SynthesisConfig
 
 texts={
 'cadu':{
+'hourOut':'Plataforma, aqui embarcação de apoio. Informo uma hora fora. Câmbio.',
+'hour65':'Pê sessenta e cinco, aqui embarcação de apoio. Informo uma hora fora. Câmbio.',
+'email':'Plataforma, lista de verificação enviada por e-mail. Aguardamos autorização.',
 'boatCall':'Bote de apoio, aqui pê ésse vê. Solicito retirada da barreira de contenção.',
 'startMain':'Praça de máquinas, aqui passadiço. Pode dar partida nos motores principais.',
 'requestAcu':'Açu, vê tê ésse, aqui pê ésse vê. Máquinas prontas. Como está o tráfego? Solicito saída.',
@@ -34,6 +37,8 @@ texts={
 'back':'Operação concluída. Iniciando retorno à base.',
 },
 'jeff':{
+'queue':'Embarcação de apoio, siga para o fundeio indicado e aguarde nossa chamada.',
+'turn':'Embarcação de apoio, é a sua vez. Confirme a lista de entrada pelo rádio.',
 'deploy':'Embarcação amarrada. O bote vai passar a barreira de contenção.',
 'secured':'Barreira instalada. Pode iniciar a operação no cais.',
 'finished':'Atenção, pê ésse vê. Operação encerrada. Chame o bote para retirar a barreira.',
@@ -54,6 +59,10 @@ texts={
 'demo':'Embarcação de apoio, aqui Açu. Teste de rádio. Como me recebe?',
 },
 'faber':{
+'hourAck':'Compreendido. Quando estiver próximo, faça o teste de deriva e informe o resultado.',
+'review':'E-mail recebido. Aguarde a conferência fora dos quinhentos metros.',
+'busy':'Há outra embarcação operando nesse bordo. Aguarde nossa chamada fora dos quinhentos metros.',
+'gearBack':'Vamos devolver o prisma e o Ráda escã no bégue. Atenção no convés.',
 'unit':'Embarcação de apoio, aqui plataforma. Informe sua chegada. Câmbio.',
 'standby':'Ciente. Mantenha-se fora dos quinhentos metros e informe o resultado.',
 'unitCheck':'Deriva recebida. Confirme a lista de verificação antes da entrada.',
@@ -72,7 +81,7 @@ texts={
 
 def caption(line):
     for origin, display in [('pê ésse vê', 'PSV'), ('vê tê ésse', 'VTS'),
-                            ('bégue', 'bag'), ('Bégue', 'Bag'), ('manifôlde', 'manifold')]:
+                            ('bégue', 'bag'), ('Bégue', 'Bag'), ('manifôlde', 'manifold'), ('Ráda escã', 'RadaScan'), ('Pê sessenta e cinco','P-65')]:
         line = line.replace(origin, display)
     return line
 

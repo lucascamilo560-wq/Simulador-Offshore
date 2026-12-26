@@ -3,17 +3,20 @@ const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('nod
 const S=require('../core');
 const ctx=vm.createContext({Offshore:S});
 vm.runInContext(fs.readFileSync(require.resolve('../render.js'),'utf8'),ctx);
-const R=vm.runInContext('({boomBoat,boomSkiff,containmentGeo,launchCamera,faces,bridgeHalf,windowEdge,screenPoint,panelAt,walkLevels,bridgeY,stations,consoles,monitorY})',ctx);
+const R=vm.runInContext('({boomBoat,boomSkiff,containmentGeo,launchCamera,faces,bridgeHalf,windowEdge,screenPoint,panelAt,walkLevels,bridgeY,stations,consoles,monitorY,frontScreens,aftScreens,pilotSeat,seatZ,monitorPoint})',ctx);
 for(const [index,face] of R.faces.entries()){
  const {f}=face,low=R.windowEdge(face,R.bridgeHalf,face.sill),high=R.windowEdge(face,R.bridgeHalf,12.77);
  assert.ok(f*(high[2]-low[2])>.6&&high[0]>low[0]&&high[0]<7);
  const z=R.stations[index].z;
  assert.ok(f*(R.screenPoint(f,z,0,11)[2]-R.screenPoint(f,z,0,10)[2])>0);
  // Aim at each monitor centre from the operator's eye on both bridges.
- const depth=Math.abs(z-(index?12.92:17.38))-.031;
- for(const [i,x] of R.consoles.entries()){
-  const pitch=Math.atan2(R.bridgeY(R.monitorY)-R.walkLevels[3]-1.72,Math.hypot(x,depth));
-  assert.equal(R.panelAt(200,420,400,840,!!index,Math.atan2(x,depth),pitch),i);
+ const aft=index===1;
+ for(const m of aft?R.aftScreens:R.frontScreens){
+  const [wx,y,wz]=R.monitorPoint(f,m,.5,.5);
+  const depth=f*(wz-R.seatZ(aft))-R.pilotSeat.face;
+  const x=f*(wx+R.pilotSeat.spacing),dy=R.bridgeY(y)-R.walkLevels[3]-R.pilotSeat.height;
+  const pitch=Math.atan2(dy,Math.hypot(x,depth));
+  assert.equal(R.panelAt(200,420,400,840,aft,Math.atan2(x,depth),pitch),m.i);
  }
 }
 const hull=R.boomSkiff().d;

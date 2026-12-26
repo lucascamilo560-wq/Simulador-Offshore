@@ -61,7 +61,7 @@ for(const [product,id,dir] of [['water','a',-1],['cement','b',1],['diesel','g',-
  order.phase='approach';
  s.driftReports[id]={x:.16*dir,z:.11,speed:.4,heading:70,elapsed:60};
  assert.ok(S.reportDrift(s,id));assert.ok(S.authorize(s,id,S.entryChecks.offshore.map(()=>true)));
- Object.assign(s,S.workPoint(s,id),{h:0});assert.ok(S.dp(s));
+ Object.assign(s,S.workPoint(s,id),{h:s.approachPlans[id].h});assert.ok(S.dp(s));
  const bag=S.pendingLift(s).anim;
  assert.equal(bag.k,'references');assert.equal(S.hoseJob(s),null);
  checkFrames(s,bag);
@@ -79,6 +79,10 @@ for(const [product,id,dir] of [['water','a',-1],['cement','b',1],['diesel','g',-
  assert.equal(s.bulk.sent,s.bulk.total);
  const back=S.action(s).anim;assert.ok(!back.load&&s.hose&&!s.pump);
  checkFrames(s,back);assert.ok(S.completeLift(s,back).ok);
- assert.ok(s.bulk.delivered&&!s.hose&&s.dp&&s.dpHandover&&s.factor===1);
+ assert.equal(S.current(s)[3],"recoverBag");
+ const ref=S.action(s).anim;assert.ok(ref.load&&ref.k==="references");checkFrames(s,ref);
+ assert.equal(R.cargoAtRest(s,ref).some(q=>q.item?.reference),false);
+ assert.ok(S.completeLift(s,ref).ok);assert.ok(!S.completeLift(s,ref).ok);
+ assert.ok(!s.referenceDelivery&&s.referencesAboard&&s.bulk.delivered&&!s.hose&&s.dp&&s.dpHandover&&s.factor===1);
 }
 console.log('PASS — DP, relógio, clima, bag e mangotes nos dois sentidos');
