@@ -416,13 +416,99 @@ function horn(){
 }
 // Speak only live exchanges. Never restore a transmission from a previous ship.
 let radioShip=s,radioPreview=false,radioSpeaking=false,radioRequest=0;
+// Short, alternating calls on the ship's internal circuit. Use an installed
+// Portuguese voice only. The display remains live even without speech support.
+let deckSpeech=null,reportKey='',nextCall=0,nextPost=0,reported=[],estimates=[];
+function stopDeckSpeech(){
+ if(!deckSpeech)return;
+ deckSpeech=null;
+ window.speechSynthesis?.cancel();
+}
+// A visual estimate, never a tape measure. A dead band at each change
+// keeps slight sway from alternately calling two adjacent distances.
+function estimateGap(n,previous){
+ if(n==null)return null;
+ if(previous!=null){
+  const pad=previous>=25?3:previous>=2?.62:previous===1?.4:.28;
+  if(Math.abs(n-previous)<pad)return previous;
+ }
+ if(n<.25)return 0;
+ if(n<.75)return .5;
+ return n>=20?5*Math.round(n/5):Math.round(n);
+}
+function spokenGap(n){
+ if(n===0)return 'quase encostando';
+ if(n===.5)return 'meio metro';
+ if(n===1)return 'cerca de um metro';
+ return 'uns '+n+' metros';
+}
+function reportChanged(last,post){
+ return !last||last.contact?.id!==post.contact?.id||last.gap!==post.gap||
+  last.end!==post.end||last.contact?.gap!==post.contact?.gap;
+}
+function voiceReports(rows){
+ const synth=window.speechSynthesis,now=performance.now();
+ if(!synth||!window.SpeechSynthesisUtterance||!rows.length||document.hidden||radioSpeaking||
+   audioCtx?.state!=='running'||soundPrefs.muted||!soundPrefs.master||!soundPrefs.voices||$('modal').open){
+  stopDeckSpeech();return;
+ }
+ if(now<nextCall||synth.speaking||synth.pending)return;
+ for(let k=0;k<2;k++){
+  const i=(nextPost+k)%2,p=rows[i],parts=[];
+  if(p.wait||!reportChanged(reported[i],p))continue;
+  if(p.gap!=null)parts.push('lateral '+spokenGap(p.gap));
+  if(p.end!=null)parts.push('fim do slip, '+spokenGap(p.end));
+  if(p.contact)parts.push('embarcação, '+spokenGap(p.contact.gap));
+  if(!parts.length)continue;
+  nextCall=now+3500;
+  try{
+   const voices=synth.getVoices().filter(v=>v.localService&&/^pt[-_]BR$/i.test(v.lang));
+   if(!voices.length)return;
+   const post=p.place.replace('BB','bombordo').replace('BE','boreste');
+   const u=new window.SpeechSynthesisUtterance(post+'. '+parts.join('. ')+'.');
+   u.voice=voices[i%voices.length];u.lang='pt-BR';u.rate=1.09;u.volume=soundPrefs.master*soundPrefs.voices/10000;
+   u.onend=u.onerror=()=>{if(deckSpeech===u)deckSpeech=null};
+   deckSpeech=u;synth.speak(u);
+   reported[i]=p;nextPost=1-i;
+  }catch{deckSpeech=null}
+  break;
+ }
+}
+function approachHUD(){
+ const w=anim?null:S.approachWatch(s),rows=S.approachReports(s,w);
+ const key=rows.length?[w.kind,w.slip?.id||w.b.id,w.side,S.dutyWatch(s)].join('/'):'';
+ if(key!==reportKey){
+  stopDeckSpeech();reportKey=key;reported=[];estimates=[];nextCall=nextPost=0;
+ }
+ $('mission').classList.toggle('reporting',!!key);
+ $('approachCalls').hidden=!key;
+ if(!key)return;
+ const format=n=>n===0?'perto':n===.5?'½ m':'~'+n+' m';
+ rows.forEach((p,i)=>{
+  const prev=estimates[i];
+  p.gap=estimateGap(p.gap,prev?.gap);
+  p.end=estimateGap(p.end,prev?.end);
+  if(p.contact)p.contact.gap=estimateGap(p.contact.gap,prev?.contact?.id===p.contact.id?prev.contact.gap:null);
+  estimates[i]=p;
+  const track=deckTracks.get(s)?.get(deckId(s,i));
+  p.wait=!!(track&&(!track.post||track.post!==p.place||track.path?.length));
+  const extra=p.end!=null?'Fim '+format(p.end):p.contact?'Navio '+format(p.contact.gap):'';
+  txt('post'+i,p.place);
+  txt('lateral'+i,p.wait?'A caminho':p.gap!=null?'Lat. '+format(p.gap):w.slip?'Fora':'—');
+  txt('end'+i,p.wait?'':extra);
+  $('post'+i).parentElement?.classList.toggle('closing',!p.wait&&[p.gap,p.end,p.contact?.gap].some(v=>v!=null&&v<1));
+ });
+ voiceReports(rows);
+}
 function stopVoices(){
+ stopDeckSpeech();reportKey='';
  radioRequest++;soundGraph?.radio.stop();radioPreview=false;radioSpeaking=false;
  if($('vhfStatus'))txt('vhfStatus','Escolha uma chamada para ouvir.');
 }
 function transmit(ids,preview=false){
  if(document.hidden||!preview&&(s.rescue||s.balance?.loss)||soundFailed||!audioCtx||!soundGraph||
   soundPrefs.muted||!soundPrefs.master||!soundPrefs.voices)return;
+ stopDeckSpeech();
  const request=++radioRequest;
  radioShip=s;radioPreview=preview;radioSpeaking=true;
  soundGraph.radio.speak(ids,soundPrefs.voices,id=>{
@@ -464,7 +550,7 @@ function soundMenu(){
   Object.entries(fields).map(([key,label])=>'<label class="soundRow" for="vol'+key+'">'+label+'<output id="read'+key+'">'+soundPrefs[key]+'%</output>'+
    '<input id="vol'+key+'" type="range" min="0" max="100" value="'+soundPrefs[key]+'"></label>').join('')+
   '<button id="testBird">Ouvir gaivotas</button><p>Gravações de Tony Phillips · <a href="https://commons.wikimedia.org/wiki/File:Larus_atricilla.ogg" target="_blank" rel="noopener">Larus atricilla</a> e <a href="https://commons.wikimedia.org/wiki/File:Chroicocephalus_philadelphia.ogg" target="_blank" rel="noopener">Chroicocephalus philadelphia</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. Áudio filtrado e convertido para MP3 com ajustes de volume e transições.</p>'+
-  '<p>Vozes sintéticas em português brasileiro · Piper · Cadu, Jeff e Faber. As falas de jogo ficam disponíveis offline.</p>'+
+  '<p>Vozes sintéticas em português brasileiro · Piper · Cadu, Jeff e Faber. As gravações ficam disponíveis offline. Os informes de atracação usam a voz local pt-BR do aparelho, quando instalada.</p>'+
   '<p>Preferências salvas neste aparelho. Os avisos visuais continuam ativos com o som desligado.</p>','sound');
  $('testPort').onclick=()=>previewVHF(['demo','copy']);
  $('testUnit').onclick=()=>previewVHF(['drift','standby']);
@@ -1036,6 +1122,7 @@ function finishHoist(){
   s.task.progress=1;s.task.ready=true;
  }
  anim=null;s.liftActive=false;deckFollow=false;
+ if(done.ok&&a.routes)standDown(s);
 
  if(a.k==='references')missionExpanded=false;
  toast(done.msg);save();update();
@@ -1302,6 +1389,7 @@ function pierChoice(id){
  popup(b.name,'<p>Escolha o bordo que ficará junto às defensas. O treino preserva a viagem salva.</p>'+
   (assign||afloat?'<h3>'+(assign?'Usar na viagem atual':'Manobrar da posição atual')+'</h3><div class="harbour-grid"><button data-stay="BB">Bombordo</button><button data-stay="BE">Boreste</button></div>':'')+
   '<h3>Iniciar treino de aproximação</h3><div class="harbour-grid">'+['BB','BE'].map(side=>'<button data-begin="'+side+'">'+(side==='BB'?'Bombordo':'Boreste')+'<small>Proa '+degrees(S.berthTarget(id,side).h*180/Math.PI)+'</small></button>').join('')+'</div>'+
+  (id==='bport'?'<button id="betweenShips">Treino entre dois PSVs</button>':'')+
   '<div class="list"><button id="pierVisit">Treino de saída · barreira e VHF</button><button id="pierList">Outros berços</button></div>','berths');
  document.querySelectorAll('[data-begin]').forEach(e=>e.onclick=()=>{close();pierPractice(id,e.dataset.begin)});
  document.querySelectorAll('[data-stay]').forEach(e=>e.onclick=()=>{
@@ -1309,18 +1397,28 @@ function pierChoice(id){
   if(!assign){practiceMode='pier';s.stage=13}
   save();update();toast(b.name+' · '+s.berthSide);
  });
+ if($('betweenShips'))$('betweenShips').onclick=()=>{close();pierPractice(id,'BB',false,true)};
  $('pierVisit').onclick=()=>{close();pierPractice(id,'BB',true)};
  $('pierList').onclick=()=>portCatalogue(b.group);
 }
-function pierPractice(id,side='BB',visit=false){
+function pierPractice(id,side='BB',visit=false,neighbours=false){
  const b=S.berthById(id);
  if(!b||s.mooringOp||anim){toast('Berço indisponível durante a operação.');return}
  togglePractice('berth');practiceMode='pier';
  const {x,z,h}=visit?S.berthTarget(id,side):S.berthStart(id,side);
  Object.assign(s,{x,z,h},
   {stage:13,berthId:id,berthSide:side,anchor:'pronto',moored:visit,mooringLines:Array(4).fill(visit),seconds:3*3600});
+ if(neighbours&&id==='bport'&&!visit){
+  const t=S.berthTarget(id,side);
+  Object.assign(s,S.pierPoint(b,b.pad+16,S.pierFrame(b,t).z),{practiceNeighbours:true});
+ }
  if(visit)S.installBoom(s,true);
- S.stop(s);cam=0;orbit=Math.PI/2-b.h+.47;pitch=visit?.33:.51;
+ S.stop(s);
+ if(s.practiceNeighbours){
+  S.dp(s);s.u=-s.dpDrive.along;s.w=-s.dpDrive.cross;
+  toast('Entre dois PSVs · saia do DP para assumir a manobra.');
+ }
+ cam=0;orbit=Math.PI/2-b.h+.47;pitch=visit?.33:.51;
  zoom=visit?106:b.kind==='imbetiba'?222:b.kind==='repair'?241:165;
  mapMode=3;missionExpanded=false;$('map').hidden=true;active('mapToggle',false);
  switchCamera(0);save();update();
@@ -1593,7 +1691,7 @@ function seaTrial(knots,from){
  if(clearView)$('viewToggle').onclick();
  update();toast('Treino · '+knots+' nós de '+degrees(from)+' · ondas de '+metres(seaWeather(s).height));
 }
-function settings(){popup('Configurações · Alpha 0.9.35','<p>Simulador 3D original e local. Sem pagamentos reais ou cadastro.</p><button id="audioSettings">Som a bordo · volumes</button><div class="item"><label for="gfx">Qualidade gráfica</label><select id="gfx">'+[["auto","Automática"],["economy","Econômica"],["balanced","Equilibrada"],["high","Alta"]].map(([mode,label])=>'<option value="'+mode+'" '+(quality===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div><div class="item"><label for="sky">Tempo e mar</label><select id="sky">'+Object.entries(skyModes).map(([mode,label])=>'<option value="'+mode+'" '+((s.sky||'variavel')===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div>'+seaSettings()+'<div class="item"><label for="factor">Tempo</label><select id="factor">'+S.timeScales.map(x=>'<option value="'+x+'" '+(x>S.clockLimit(s)?'disabled ':'')+(x===s.factor?'selected':'')+'>×'+x+'</option>').join('')+'</select></div><div class="item"><label for="plan">Plano de demonstração</label><select id="plan"><option value="free" '+(s.plan==='free'?'selected':'')+'>Gratuito</option><option value="pro" '+(s.plan==='pro'?'selected':'')+'>Pro teste</option></select></div><div class="item"><label for="weather">Corrente</label><select id="weather" '+(s.plan==='free'?'disabled':'')+'><option value="normal" '+(!s.rough?'selected':'')+'>Normal</option><option value="rough" '+(s.rough?'selected':'')+'>Corrente forte</option></select></div><p>Gratuito: campanha completa. Pro teste: corrente forte e exercício independente de avaria.</p><div class="list"><button id="free">'+(campaign?'Voltar à viagem':'Treino de manobra (sem afetar a viagem)')+'</button><button id="portPractice">Treinar entrada do Porto do Açu T2</button><button id="berthPractice">Treinar atracação no Açu (junto ao cais)</button><button id="berthBoreste">Treinar berço convencional · boreste</button><button id="pierPractice">Portos e berços · Açu e Macaé</button><button id="slipPractice">Treinar entrada em gaveta (Slip)</button><button id="portOverview">Vista aérea do terminal B-Port</button><button id="inspectPSV">PSV em navegação · entardecer</button><button id="deckDay">Inspecionar convés · dia</button><button id="deckNight">Inspecionar convés · noite</button><button id="plantPractice">Conhecer a praça de máquinas</button><button id="walkPractice">Explorar a embarcação a pé</button><button id="sideNight">Inspecionar corredor BE · noite</button><button id="rescueNight">Inspecionar salvatagem · noite</button><button id="approachPractice">Treinar aproximação offshore</button><button id="failure" '+(s.plan==='free'?'disabled':'')+'>Exercício Pro: perda de propulsor</button><button id="restart">Nova viagem (mantém XP)</button><button id="save">Salvar e continuar</button><button id="anchorMenu">Ferro e fundeio</button><button id="engineMenu">Praça de máquinas</button><button id="onboardMenu">A bordo / manifesto</button></div><p style="margin-top:12px">Teclado: W/S propulsão, A/D guinada, Q/E lateral, espaço neutro, C câmera. Arraste o cenário para orbitar. Não é treinamento homologado ou carta náutica.</p>','settings');$('audioSettings').onclick=soundMenu;$('gfx').onchange=e=>{setGraphics(e.target.value);toast('Qualidade gráfica ajustada.')};$('inspectPSV').onclick=()=>{close();inspectPSV(s.sky)};$('deckDay').onclick=()=>{close();inspectDeck(false)};$('deckNight').onclick=()=>{close();inspectDeck(true)};$('plantPractice').onclick=()=>{close();inspectDeck(false);beginWalk(-1)};$('walkPractice').onclick=()=>{close();inspectDeck(false);beginWalk(0)};$('sideNight').onclick=()=>{close();inspectDeck(true,8)};$('rescueNight').onclick=()=>{close();inspectDeck(true,9)};$('factor').onchange=e=>setTime(+e.target.value);$('plan').onchange=e=>{s.plan=e.target.value;if(s.plan==='free')s.rough=false;save();settings()};$('weather').onchange=e=>{s.rough=e.target.value==='rough';save()};bindSeaSettings();$('restart').onclick=()=>{close();reset()};$('free').onclick=()=>{close();togglePractice()};$('berthBoreste').onclick=()=>{close();conventionalBE()};$('pierPractice').onclick=()=>portCatalogue();$('slipPractice').onclick=slipMenu;$('portOverview').onclick=()=>{close();portOverview()};$('approachPractice').onclick=()=>{close();togglePractice(true)};$('portPractice').onclick=()=>{close();togglePractice('port')};$('berthPractice').onclick=()=>{close();togglePractice('berth')};$('failure').onclick=()=>{if(s.hose||anim||s.mooringOp){toast('Finalize a operação primeiro.');return}togglePractice(true);s.stage=5;s.x=S.ports.a.x-130;s.z=S.ports.a.z-200;s.h=0;s.u=s.w=s.throttle=0;s.moored=s.dp=s.guide=false;s.anchor='peado';s.engines=[true,true];S.failure(s,1);close();save();update();toast('Avaria de boreste simulada.')};$('save').onclick=()=>{save();close();toast('Progresso salvo neste aparelho.')};$('anchorMenu').onclick=anchor;$('engineMenu').onclick=engine;$('onboardMenu').onclick=onboard}
+function settings(){popup('Configurações · Alpha 0.9.36','<p>Simulador 3D original e local. Sem pagamentos reais ou cadastro.</p><button id="audioSettings">Som a bordo · volumes</button><div class="item"><label for="gfx">Qualidade gráfica</label><select id="gfx">'+[["auto","Automática"],["economy","Econômica"],["balanced","Equilibrada"],["high","Alta"]].map(([mode,label])=>'<option value="'+mode+'" '+(quality===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div><div class="item"><label for="sky">Tempo e mar</label><select id="sky">'+Object.entries(skyModes).map(([mode,label])=>'<option value="'+mode+'" '+((s.sky||'variavel')===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div>'+seaSettings()+'<div class="item"><label for="factor">Tempo</label><select id="factor">'+S.timeScales.map(x=>'<option value="'+x+'" '+(x>S.clockLimit(s)?'disabled ':'')+(x===s.factor?'selected':'')+'>×'+x+'</option>').join('')+'</select></div><div class="item"><label for="plan">Plano de demonstração</label><select id="plan"><option value="free" '+(s.plan==='free'?'selected':'')+'>Gratuito</option><option value="pro" '+(s.plan==='pro'?'selected':'')+'>Pro teste</option></select></div><div class="item"><label for="weather">Corrente</label><select id="weather" '+(s.plan==='free'?'disabled':'')+'><option value="normal" '+(!s.rough?'selected':'')+'>Normal</option><option value="rough" '+(s.rough?'selected':'')+'>Corrente forte</option></select></div><p>Gratuito: campanha completa. Pro teste: corrente forte e exercício independente de avaria.</p><div class="list"><button id="free">'+(campaign?'Voltar à viagem':'Treino de manobra (sem afetar a viagem)')+'</button><button id="portPractice">Treinar entrada do Porto do Açu T2</button><button id="berthPractice">Treinar atracação no Açu (junto ao cais)</button><button id="berthBoreste">Treinar berço convencional · boreste</button><button id="pierPractice">Portos e berços · Açu e Macaé</button><button id="slipPractice">Treinar entrada em gaveta (Slip)</button><button id="portOverview">Vista aérea do terminal B-Port</button><button id="inspectPSV">PSV em navegação · entardecer</button><button id="deckDay">Inspecionar convés · dia</button><button id="deckNight">Inspecionar convés · noite</button><button id="plantPractice">Conhecer a praça de máquinas</button><button id="walkPractice">Explorar a embarcação a pé</button><button id="sideNight">Inspecionar corredor BE · noite</button><button id="rescueNight">Inspecionar salvatagem · noite</button><button id="approachPractice">Treinar aproximação offshore</button><button id="failure" '+(s.plan==='free'?'disabled':'')+'>Exercício Pro: perda de propulsor</button><button id="restart">Nova viagem (mantém XP)</button><button id="save">Salvar e continuar</button><button id="anchorMenu">Ferro e fundeio</button><button id="engineMenu">Praça de máquinas</button><button id="onboardMenu">A bordo / manifesto</button></div><p style="margin-top:12px">Teclado: W/S propulsão, A/D guinada, Q/E lateral, espaço neutro, C câmera. Arraste o cenário para orbitar. Não é treinamento homologado ou carta náutica.</p>','settings');$('audioSettings').onclick=soundMenu;$('gfx').onchange=e=>{setGraphics(e.target.value);toast('Qualidade gráfica ajustada.')};$('inspectPSV').onclick=()=>{close();inspectPSV(s.sky)};$('deckDay').onclick=()=>{close();inspectDeck(false)};$('deckNight').onclick=()=>{close();inspectDeck(true)};$('plantPractice').onclick=()=>{close();inspectDeck(false);beginWalk(-1)};$('walkPractice').onclick=()=>{close();inspectDeck(false);beginWalk(0)};$('sideNight').onclick=()=>{close();inspectDeck(true,8)};$('rescueNight').onclick=()=>{close();inspectDeck(true,9)};$('factor').onchange=e=>setTime(+e.target.value);$('plan').onchange=e=>{s.plan=e.target.value;if(s.plan==='free')s.rough=false;save();settings()};$('weather').onchange=e=>{s.rough=e.target.value==='rough';save()};bindSeaSettings();$('restart').onclick=()=>{close();reset()};$('free').onclick=()=>{close();togglePractice()};$('berthBoreste').onclick=()=>{close();conventionalBE()};$('pierPractice').onclick=()=>portCatalogue();$('slipPractice').onclick=slipMenu;$('portOverview').onclick=()=>{close();portOverview()};$('approachPractice').onclick=()=>{close();togglePractice(true)};$('portPractice').onclick=()=>{close();togglePractice('port')};$('berthPractice').onclick=()=>{close();togglePractice('berth')};$('failure').onclick=()=>{if(s.hose||anim||s.mooringOp){toast('Finalize a operação primeiro.');return}togglePractice(true);s.stage=5;s.x=S.ports.a.x-130;s.z=S.ports.a.z-200;s.h=0;s.u=s.w=s.throttle=0;s.moored=s.dp=s.guide=false;s.anchor='peado';s.engines=[true,true];S.failure(s,1);close();save();update();toast('Avaria de boreste simulada.')};$('save').onclick=()=>{save();close();toast('Progresso salvo neste aparelho.')};$('anchorMenu').onclick=anchor;$('engineMenu').onclick=engine;$('onboardMenu').onclick=onboard}
 $('action').onclick=()=>{
  if(!campaign&&!s.mooringOp&&!s.moored&&!s.grounded&&S.portCall(s)?.cleared!==false&&S.current(s)[3]==='dock'&&s.anchor!=='pronto'&&!missionExpanded){anchor();return}
  action();
@@ -1742,7 +1840,7 @@ function compactOrder(st){
   if(s.anchor!=='pronto'&&!campaign)txt('action','Preparar ferro');
   if(s.berthId){
    const q=S.berthReading(s);
-   txt('distance',s.berthSide+' · '+metres(Math.max(0,q.gap),1)+' · '+(S.berthCheck(s)?'Ajustar':'Alinhado'));
+   txt('distance',s.berthSide+' · '+(S.berthCheck(s)?'Ajustar':'Alinhado'));
   }
   return;
  }
@@ -2485,7 +2583,7 @@ if(modalMode==='career'&&s.task&&$('taskprogress')){$('taskprogress').firstEleme
   $('action').hidden=false;$('action').disabled=!S.station(s,st[4])?.ready;
   $('mission').classList.toggle('has-task',!missionExpanded&&!$('action').disabled);
  }
- portHUD();
+ portHUD();approachHUD();
  if(!$('map').hidden)chart();else followPortChart()}
 function frame(now){let dt=Math.max(0,Math.min(.5,(now-last)/1000));last=now;if(!document.hidden){advanceShot(dt);let before=s.mooringOp,timeBefore=s.seconds;const lost=s.balance?.loss,previous=s.rescue,call=s.rotation?.recall,contact=s.rotation?.contact;
  const wasDocked=s.rotation?.repair?.phase==='cycle';
@@ -2633,7 +2731,7 @@ if(q.get('ccm')==='lastro'){
 if(q.has('icamento'))rigPractice(q.get('icamento')==='receber',q.get('unidade')==='p54'?'d':q.get('unidade')==='p08'?'g':'a',q.get('noite')==='1');
 if(q.has('atlas'))atlasView(q.get('atlas'));
 if(q.get('descarga')==='10')dischargePractice();
-if(q.has('berco'))pierPractice(q.get('berco'),q.get('bordo')==='be'?'BE':'BB',q.get('junto')==='1');
+if(q.has('berco'))pierPractice(q.get('berco'),q.get('bordo')==='be'?'BE':'BB',q.get('junto')==='1',q.get('vizinhos')==='1');
 if(q.get('lanchas')==='1')boatView();
 if(q.has('portos'))portCatalogue(q.get('portos')==='macae'?'Macaé':q.get('portos')==='t1'?'T1':'T2');
 if(q.has('ponte')&&!s.mooringOp){

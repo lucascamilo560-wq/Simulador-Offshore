@@ -534,7 +534,7 @@ function aisReport(s,t){
 function aisTargets(s,range=12*NM){
  return nearbyTraffic(s,range).map(t=>aisReport(s,t)).sort((a,b)=>b.risk-a.risk||(a.risk?a.tcpa-b.tcpa:a.range-b.range));
 }
-function nearbyTraffic(s,range=12000){const extra=transitContact(s);return (s.voyage?.encounter&&s.voyage.index===20?[0,1,2].map(i=>encounterPose(s,i)):trafficAt(s.navSeconds??s.seconds,s.trafficDelay).concat(extra?[extra]:[])).filter(t=>Math.hypot(t.x-s.x,t.z-s.z)<=range)}
+function nearbyTraffic(s,range=12000){const extra=transitContact(s);return (s.voyage?.encounter&&s.voyage.index===20?[0,1,2].map(i=>encounterPose(s,i)):trafficAt(s.navSeconds??s.seconds,s.trafficDelay).concat(extra?[extra]:[],s.practiceNeighbours?practiceNeighbours():[])).filter(t=>Math.hypot(t.x-s.x,t.z-s.z)<=range)}
 const cargo=[['Contêiner 20 pés','a',12],['Contêiner de ferramentas','a',8],['Cesta de tubos de perfuração','a',16],['Árvore de Natal','b',14],['Contêiner de suprimentos','b',10]];
 // Two 12 h watches. The seven remaining posts have no assumed watch hours.
 const roster=[
@@ -566,7 +566,102 @@ function dutyWatch(s){return shipMinutes(s)<720?'A':'B'}
 function roughWeather(s,w=seaWeather(s)){
  return s.sky==='temporal'||w.knots>=35||w.height>=5.5||w.rain>.82;
 }
+// Shipboard observations in metres. Only the selected berth can call the
+// watch away from normal duties. These are fictional game distances.
+function approachWatch(s){
+ if(s.moored||s.mooringOp||s.liftActive||s.rescue||s.balance?.loss||s.grounded||
+    s.anchor==='fundeado'||dockCycle(s)||roughWeather(s))return null;
+ const slip=slipById(s.slipId);
+ if(slip&&!slip.occupied&&dist(s,slip)<210)return {kind:'slip',slip,side:slip.side};
+ const b=berthById(s.berthId)||(!slip&&current(s)?.[3]==='dock'?berthById('bport'):null);
+ if(b&&Math.hypot(s.x-b.wallX,s.z-b.wallZ)<210){
+  const orientation=Math.cos(s.h-b.h);
+  return {kind:'pier',b,side:Math.abs(orientation)<.5?s.berthSide||'BB':orientation>0?'BB':'BE'};
+ }
+ // Alongside preparations and a stopped ship awaiting its first order
+ // do not constitute passage through the breakwaters.
+ if(current(s)?.[3]==='call'&&speed(s)<.1)return null;
+ // Both directions through the charted approaches, excluding the inner basin.
+ if((dist(s,portEntry)<1150||channelMargin(s.x,s.z,fairways[3])<100&&s.x>950&&s.x<4700)||
+   (s.x< -76000&&s.x> -77450&&[0,1].some(i=>channelMargin(s.x,s.z,fairways[i])<65)))
+  return {kind:'bar'};
+ return null;
+}
+function watchPosts(w){
+ const slip=w.kind==='slip',bar=w.kind==='bar';
+ return [0,1].map(i=>{
+  const bow=bar||!slip&&i===0,side=slip||bar?(i?'BE':'BB'):w.side;
+  return {bow,side,place:(bow?'Proa':'Popa')+' '+side};
+ });
+}
+// Minimum across the part of an edge projected onto a finite face.
+// Interpolating both clipping points also handles a corner entering a slip.
+function edgeMinimum(a,b,low,high){
+ if(a[1]>b[1])return edgeMinimum(b,a,low,high);
+ if(b[1]<low||a[1]>high)return Infinity;
+ if(b[1]===a[1])return Math.min(a[0],b[0]);
+ const z=b[0]<a[0]?Math.min(high,b[1]):Math.max(low,a[1]);
+ return a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1]);
+}
+function lateralGap(hull,side,bow,start,end,face){
+ const sign=side==='BB'?-1:1;
+ let gap=Infinity;
+ for(let i=0;i<hull.length;i++){
+  const j=(i+1)%hull.length;
+  const [x,z]=playerHull[i],[X,Z]=playerHull[j];
+  if(sign*(x+X)<=0)continue;
+  const split=bow?13.5:-45.5;
+  if(bow?Math.min(z,Z)<split:Math.max(z,Z)>split)continue;
+  gap=Math.min(gap,edgeMinimum(hull[i],hull[j],start,end)-face-quay.strake);
+ }
+ return Number.isFinite(gap)?Math.max(0,gap):null;
+}
+// Project each nearby contact onto the beam corridor. Report the nearest
+// hull beyond each end, never an AIS centre or a ship abeam.
+function endContacts(s,contacts){
+ const c=Math.cos(s.h),a=Math.sin(s.h),half=vesselSpec.beam/2;
+ const ends=[null,null];
+ for(const t of contacts){
+  const dx=t.x-s.x,dz=t.z-s.z;
+  if(Math.hypot(dx,dz)>250)continue;
+  const hull=footprint(t.launch?launchHull:trafficHull,dx*c-dz*a,dx*a+dz*c,t.h-s.h);
+  for(let i=0;i<2;i++){
+   const dir=i?-1:1,edge=i?vesselSpec.stern:vesselSpec.bow;
+   const points=hull.map(([x,z])=>[dir*(z-edge),x]);
+   let gap=Infinity;
+   for(let k=0;k<points.length;k++)gap=Math.min(gap,edgeMinimum(points[k],points[(k+1)%points.length],-half,half));
+   if(gap>=-1e-6&&gap<=150&&gap<(ends[i]?.gap??Infinity))ends[i]={id:t.id,gap:Math.max(0,gap)};
+  }
+ }
+ return ends;
+}
+function approachReports(s,w=approachWatch(s),contacts){
+ if(!w||w.kind==='bar')return [];
+ const posts=watchPosts(w);
+ if(w.kind==='slip'){
+  const q=w.slip,p=dockFrame(s.x,s.z);
+  const hull=footprint(playerHull,p.x,p.z-q.along,s.h-dockHeading);
+  return posts.map((post,i)=>{
+   const d=i?-1:1,[x,z]=hull[i];
+   const side=hull.map(([along,across])=>[-d*across,along]);
+   return {...post,gap:lateralGap(side,post.side,false,q.back,q.edge,-q.width/2+.34),
+    end:Math.abs(z)<=q.width/2?Math.max(0,x-q.back):null};
+  });
+ }
+ const b=w.b,p=pierFrame(b,s),hull=footprint(playerHull,p.x,p.z,s.h-b.h);
+ const ends=endContacts(s,contacts??nearbyTraffic(s,250).concat(parkedVessels,launches.map(t=>({...t,launch:true}))));
+ return posts.map((post,i)=>({...post,contact:ends[i],gap:p.x<b.pad||Math.abs(Math.cos(s.h-b.h))<.5?
+  null:lateralGap(hull,post.side,post.bow,-b.length/2,b.length/2,b.pad)}));
+}
+// Optional B-Port exercise. Stationary contacts share the normal traffic
+// geometry, renderer, AIS and collision checks, independent of the player.
+function practiceNeighbours(){
+ const b=berthById('bport');
+ return [1,-1].map(d=>({...pierPoint(b,b.pad+10.3,84*d-3),h:b.h,
+  id:d>0?'PSV Norte':'PSV Sul',kind:'support',speed:0,secured:true}));
+}
 function crewRoutine(s){
+ const watchPlan=approachWatch(s),posts=watchPlan&&watchPosts(watchPlan);
  const m=shipMinutes(s),duty=dutyWatch(s),closed=roughWeather(s);
  const slot=[360,690,1050,1410].map(a=>(m-a+1440)%1440).find(v=>v<60);
  const menu=m<60||m>=1410?'Ceia':m<600?'Café da manhã':m<900?'Almoço':'Jantar';
@@ -588,6 +683,10 @@ function crewRoutine(s){
   if(s.balance?.loss)return row('shelter','Emergência','Posto de reunião');
   if((s.mooringOp||s.liftActive&&!closed)&&on&&i>=4&&i<=7)
    return row('operation',s.mooringOp?'Cabos':'Operação de carga','Convés',i%2);
+  if(posts&&on&&i>=4&&i<=7){
+   const post=posts[i%2];
+   return {...row('approach',watchPlan.kind==='bar'?'Vigia de barra':watchPlan.kind==='slip'?'Informar lateral e fim do slip':'Informar lateral e embarcações',post.place,i%2),...post,watchKind:watchPlan.kind};
+  }
   const aligning=s.ballast?.phase==='aligning',running=s.ballast?.phase==='running';
   if((aligning||running||s.pump)&&on&&i>=11&&i<=12)
    return row('engine',aligning?'Alinhar válvulas de lastro':running?'Vigiar bomba de lastro':'Conferir linha de carga','Praça de bombas',3);
@@ -613,6 +712,8 @@ function crewRoutine(s){
   if(i<4)return row('pilot',papers?'Documentação de viagem':s.dp?'Controle de posição':'Quarto de navegação','Passadiço');
   if(i<8){
    if(closed)return i%2?row('rest','Revisão do serviço','Sala de convivência',i):row('shelter','Conferência de materiais','Paiol de serviço');
+   if(s.moored||s.dp||s.anchor==='fundeado'||(m+i%2*4)%60>=12)
+    return i%2?row('rest','Aguardar chamada','Sala de convivência',i):row('shelter','Organizar material de convés','Paiol de serviço');
    return row('deck',i%2?'Ronda de segurança':'Inspeção das peações','Convés',i%2);
   }
   if(i<10)return row('engine','Controle de máquinas','Centro de controle',0);
@@ -1974,6 +2075,7 @@ function portTask(s){
 }
 function portConflict(s,contacts=nearbyTraffic(s,1600)){
  for(const t of contacts){
+  if(t.secured)continue;
   const a=aisReport(s,t);
   if(a.range<180||a.tcpa!==null&&a.tcpa<=3&&a.cpa<220)return a.id;
  }
@@ -2965,7 +3067,7 @@ else if(s.contact){
 }
 s.groundVX=(s.x-startX)/p;s.groundVZ=(s.z-startZ)/p;bottomCheck(s);s.runMetres=(Number(s.runMetres)||0)+Math.hypot(s.x-startX,s.z-startZ);
 s.heldShips=null;
-for(let t of closeTraffic){let l=lanes.find(l=>l.id===t.id),next=l?lanePose(l,s.navSeconds??s.seconds,delays):t.transit?transitContact(s):encounterPose(s,t.exercise),before=hullDepth(s,t),after=hullDepth(s,next);
+for(let t of closeTraffic){let l=lanes.find(l=>l.id===t.id),next=t.secured?t:l?lanePose(l,s.navSeconds??s.seconds,delays):t.transit?transitContact(s):encounterPose(s,t.exercise),before=hullDepth(s,t),after=hullDepth(s,next);
  // Hold the other vessel after impact until there is a gap; otherwise
  // an approaching NPC could keep chasing a reversing player or trigger
  // repeated damage for the same continuous contact.
@@ -3009,5 +3111,5 @@ function task(s,i){
  s.task={name,progress:0,ready:false};return true;
 }
 function finishTask(s){if(!s.task?.ready)return false;s.xp+=25;s.tasks++;s.task=null;return true}
-return{logEvent,landingOptions,landItem,loadReport,actualDraft,ballastState,ballastOrder,ballastCommand,tankPlan,tankPair,setCargoLine,hourRange,hourCall,submitCheck,driftPlan,recoverReferences,selectTime,clockMaximum,barClosed,coast,coastCoverage,coastShapes,mainland,chartLand,chartRelief,alongCoast,boomDuration,installBoom,boomFraction,portTask,portCommand,portConflict,mainRunning,hoseFitting,hoseJob,referenceBag,handoverDP,oceanDepth,entryChecks,portCall,hailPort,entryBlock,aisReport,aisTargets,clockLimit,jumpTarget,radioRange,radioInRange,mooringRange,dockCycle,maintenanceDue,shipDate,berthReading,parcel,seaJump,supportDue,newRotation,rotationTime,rotationLength,seaDay,requestRepair,transitContact,abandon,rescueAction,atlas,berths,berthById,berthTarget,berthStart,pierPoint,pierFrame,pierGap,berthCheck,launches,harbourDepth,jobSuspended,roughWeather,crewRoutine,holds,arrangeTrial,damageControl,quay,quayGap,quayDepth,dockFrame,shellY,sternGear,dpLoads,dpPlant,seaWeather,environmentalFlow,tidalStream,hullFlow,crewSize,crewExchange,roster,dutyWatch,shipMinutes,station,dpRadius,driveOutput,bedAt,tideAt,keel,depthSettings,recoverGrounding,trainingBank,practiceStart,shoals,soundings,fairways,signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
+return{logEvent,landingOptions,landItem,loadReport,actualDraft,ballastState,ballastOrder,ballastCommand,tankPlan,tankPair,setCargoLine,hourRange,hourCall,submitCheck,driftPlan,recoverReferences,selectTime,clockMaximum,barClosed,coast,coastCoverage,coastShapes,mainland,chartLand,chartRelief,alongCoast,boomDuration,installBoom,boomFraction,portTask,portCommand,portConflict,mainRunning,hoseFitting,hoseJob,referenceBag,handoverDP,oceanDepth,entryChecks,portCall,hailPort,entryBlock,aisReport,aisTargets,clockLimit,jumpTarget,radioRange,radioInRange,mooringRange,dockCycle,maintenanceDue,shipDate,berthReading,parcel,seaJump,supportDue,newRotation,rotationTime,rotationLength,seaDay,requestRepair,transitContact,abandon,rescueAction,atlas,berths,berthById,berthTarget,berthStart,pierPoint,pierFrame,pierGap,berthCheck,launches,harbourDepth,jobSuspended,roughWeather,approachWatch,approachReports,crewRoutine,holds,arrangeTrial,damageControl,quay,quayGap,quayDepth,dockFrame,shellY,sternGear,dpLoads,dpPlant,seaWeather,environmentalFlow,tidalStream,hullFlow,crewSize,crewExchange,roster,dutyWatch,shipMinutes,station,dpRadius,driveOutput,bedAt,tideAt,keel,depthSettings,recoverGrounding,trainingBank,practiceStart,shoals,soundings,fairways,signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
 

@@ -460,3 +460,11 @@ Treine a saída no [Açu por bombordo](https://simulador-offshore.vercel.app/?ba
 - A dupla se afasta antes da tensão e aguarda a carga assentar e a eslinga folgar. A área isolada leva em conta a trajetória no cais. O acesso a pé ao restante do convés continua livre.
 - Rostos, macacões, ritmos de marcha, gestos e pausas individuais. Veja a [praça de máquinas](https://simulador-offshore.vercel.app/?bordo=mcp) e as [notas da modelagem](data/CREW.md).
 - Rode `node tests/rigging.test.cjs`, `node tests/continuity.test.cjs` e `node tests/ui.test.cjs` para verificar o percurso, a passagem da argola, as câmeras e a pontuação.
+
+### Alpha 0.9.36 — Informes do convés na atracação
+
+- Abra `?slip=2` para entrar de ré ou `?slip=8&dentro=1` para começar dentro da gaveta. Um marinheiro fica em cada alheta. “Lat.” indica a folga até a defensa daquele bordo e “Fim” indica quanto falta da quina da popa à parede de fundo. Antes de entrar, “Fora” indica que a lateral ainda não alcançou a face da gaveta.
+- Em **B-Port · Cais Sul**, escolha **Treino entre dois PSVs** ou abra `?berco=bport&vizinhos=1`. Saia do DP para manobrar. Um marinheiro informa da proa e outro da popa. “Navio” só aparece quando há uma embarcação no prolongamento do casco, até 150 m. Acrescente `&bordo=be` para inverter o bordo.
+- Os números são estimativas. Uma distância de 3,12 m aparece como “~3 m”. Perto do contato, a dupla usa “meio metro” ou “quase encostando”. O cálculo de colisões continua independente. O simulado usa uma voz local pt-BR, quando disponível, com o volume de vozes do rádio. O painel funciona também sem áudio.
+- Na passagem da barra, a dupla assume a proa. Durante a amarração os informes cessam e começa o trabalho com os cabos. Ao concluir a sequência de lingadas, a dupla volta pelo corredor central. As distâncias e rotinas são parâmetros de jogo.
+- Para conferir as medições, os deslocamentos e as chamadas, rode `node tests/approach.test.cjs`.
