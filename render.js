@@ -773,6 +773,34 @@ function machinery(){
  for(const z of [10.12,14.15]){
   cyl(-4,.32,z,.08,.64,steel);box(-4,.63,z,.68,.14,.66,dark);box(-3.68,1.03,z,.12,.85,.66,dark);block(-4,z,.75,.74);
  }
+ // Raised inspection gallery beside the starboard main engine.
+ for(let i=0;i<11;i++)box(1.50,(i+1)*.17-.05,-1.15-(i+.5)*.26,1.12,.10,.275,steel);
+ box(1.50,1.80,-7.405,1.12,.14,6.79,dark);
+ for(let i=0;i<49;i++)box(1.50,1.872,-4.07-i*.139,1.11,.014,.062,'#a8b6b8');
+ for(const x of [.94,2.06]){
+  for(let i=0;i<=6;i++){
+   const z=-1.15-i*1.43,y=Math.min(1.87,i*.935);
+   tube([x,y,z],[x,y+1.02,z],.036,yellow);
+  }
+  for(const y of [.53,1.02]){
+   tube([x,y,-1.15],[x,y+1.87,-4.01],.034,yellow);
+   tube([x,y+1.87,-4.01],[x,y+1.87,-10.80],.034,yellow);
+   tube([.94,y+1.87,-10.80],[2.06,y+1.87,-10.80],.036,yellow);
+  }
+  for(const z of [-4.1,-7.5,-10.74])box(x,.93,z,.078,1.9,.08,steel);
+ }
+ // Operator desk and annunciator above the tank mimic.
+ box(-5.48,2.30,12.12,.14,.60,7.4,dark);
+ for(let i=0;i<22;i++){
+  const z=8.7+i*.323;
+  box(-5.39,2.36,z,.04,.19,.27,i%6?'#288e82':'#d49842');
+  box(-5.38,2.16,z,.05,.034,.21,ivory);
+ }
+ for(let j=0;j<5;j++){
+  const z=9.43+j*1.35;
+  box(-5.14,1.05,z,.38,.035,.86,'#1a2732');
+  for(let n=0;n<8;n++)box(-5.11,1.08,z-.34+n*.097,.095,.03,.061,n===7?red:'#aad6cd');
+ }
  machineryModel=g;
  return g;
 }
@@ -854,6 +882,11 @@ for(let i=0;i<walkLevels.length;i++){
  if(i<3)walkSurfaces.push(walkStair(i));
 }
 function walkDeckAt(x,z,oldY){
+ if(oldY<1.1&&x>=.88&&x<=2.12&&z<-1.15&&z>=-10.8){
+  const y=walkLevels[-1]+Math.min(1.87,(-1.15-z)*1.87/2.86);
+  if(x<1.05||x>1.95||Math.abs(y-oldY)>.28)return null;
+  return {level:-1,y,name:z<-4.01?'Estrado superior · MCP BE':'Escada do estrado · MCP'};
+ }
  const flight=riserAt(x,z,oldY);
  if(flight)return flight;
  const possible=walkSurfaces.filter(r=>!r.inside&&within(r,x,z)&&!inOpening(r.level,x,z)).map(r=>({...r,y:r.stair?walkLevels[r.level]+(walkLevels[r.level+1]-walkLevels[r.level])*Math.max(0,Math.min(1,(z-r.from)/(r.to-r.from))):r.y})).filter(r=>Math.abs(r.y-oldY)<.32);possible.sort((a,b)=>Math.abs(a.y-oldY)-Math.abs(b.y-oldY));return possible[0]||null;}
@@ -1556,6 +1589,31 @@ function applyDents(renderer,s){
  }else renderer.ship=model;
  renderer.bridge=renderer.ship;renderer.damageKey=key;
 }
+// Both lines can be watched locally. The MNM and spokes share a phase.
+function valveTurns(b,i){
+ if(!b||b.phase==='idle'||i!==b.src&&i!==b.dst)return 0;
+ if(b.phase!=='aligning')return 1;
+ return ramp(b.elapsed,i===b.src?0:4.6,i===b.src?3.4:8);
+}
+function valvePlace(i){return -16.18-.92*i}
+function ccmDisplays(s){
+ const g=new Geo(),y=walkLevels[-1],b=s.ballast,levels=b?.levels||[60,60,60,60];
+ for(let i=0;i<4;i++){
+  const z=valvePlace(i),Y=y+1.30,turn=valveTurns(b,i);
+  const point=a=>[1.96,Y+.177*Math.sin(a),z-.177*Math.cos(a)];
+  g.beam([1.96,Y,z],[2.97,Y,z],.052,'#628689');
+  g.box(2.09,Y+.31,z,.08,.104,.26,turn===1?'#54ffbd':turn?'#efc837':'#b34233');
+  for(let j=0;j<16;j++)g.beam(point(j*Math.PI/8),point((j+1)*Math.PI/8),.019,'#ee592e',6);
+  for(let j=0;j<4;j++)g.beam([1.96,Y,z],point(j*Math.PI/2+turn*Math.PI*2),.016,j?'#c83b28':'#fff1a1',6);
+ }
+ const values=levels.map(v=>v/120).concat(Offshore.tankPair(s.bulk).map(v=>v/(Offshore.tankPlan[s.bulk?.type]?.capacity||1)),s.engines.map(Number),[Number(s.pump),Number(b?.phase==='running')]);
+ for(let i=0;i<10;i++){
+  const z=9.43+Math.floor(i/2)*1.35+(i%2?.24:-.24),v=values[i];
+  g.box(-5.295,y+1.55,z,.025,.52,.34,'#10262e');
+  if(v>0)g.box(-5.272,y+1.30+v*.25,z,.03,.50*v,.28,i<4?'#45e3e3':i<6?'#ffc35c':'#6ff5b4');
+ }
+ return g;
+}
 function floodedRooms(s){
  const g=new Geo();
  s.balance.water.forEach((mass,i)=>{
@@ -1889,16 +1947,16 @@ function shoreYaw(unit,s){
 }
 function shoreCargo(i,unit,s,item){
  if(unit==='port'){
-  const {b,bays}=workApron(s),bay=bays[i];
+  const {b,bays}=workApron(s),bay=bays[i%bays.length];
   const p=Offshore.pierPoint(b,bay.x,bay.z);
   return [p.x,b.height+.045,p.z];
  }
  const u=Offshore.unitCenter(unit),d=s.approachPlans?.[unit]?.unitSide==='leste'?1:-1;
  if(item?.reference)return [u.x+(item.side==='leste'?1:-1)*11.55,
   workLevel(Offshore.isFPSO(unit))+.069,u.z+(item.crane==='ré'?-24:24)];
- const slot=(item?.direction==='volta'?s.voyage?.out.length||0:0)+i;
+ const slot=s.voyage?((item?.direction==='volta'?5:0)+i%5):i%10;
  const {x,z}=padSlot(slot%10);
- return [u.x+(slot<10?d:-d)*x,workLevel(Offshore.isFPSO(unit))+.069,u.z+z];
+ return [u.x+d*x,workLevel(Offshore.isFPSO(unit))+.069,u.z+z];
 }
 // The cargo staged on a unit is derived from the same manifest and operation
 // counter as the ship. Exclude the moving item so there is no second copy.
@@ -1930,13 +1988,15 @@ function stagedCargo(s,anim){
    output.push({item,i,unit,pos:shoreCargo(i,unit,s,item),heading:shoreYaw(unit,s)});
   });
  }
- if(k==='take')batch(v.out,'port',i=>i>=n);
+ if(k==='take')batch(v.out,'port',i=>i>=n&&i<n+workApron(s).bays.length);
  if(k==='landOld')batch(v.initial,'port',i=>i<n);
  if(k==='land')batch(v.back,'port',i=>i<n);
  if(index===16&&s.moored&&!s.rotation?.repair)batch(v.back,'port',()=>true);
  if(index>=10&&index<=14){
-  batch(v.out,v.unit,i=>index>11||k==='give'&&i<n);
-  batch(v.back,v.unit,i=>index<12||k==='collect'&&i>=n);
+  // Platform logistics clear earlier lifts to storage before reusing the pad.
+  const landed=index>11?v.out.length:k==='give'?n:0;
+  batch(v.out,v.unit,i=>i<landed&&i>=landed+Number(anim?.k==='give')-5);
+  batch(v.back,v.unit,i=>index<12?i<5:k==='collect'&&i>=n&&i<n+5);
  }
  return output;
 }
@@ -2099,7 +2159,7 @@ function mariner(g,P,id,station,t,reach=0,grip=null,look=id){
    feed?[.069,Y+.328+q*.274,.498-q*.276]:
    stir?[.084+.08*Math.cos(t),Y+.388,.406+phase*.06]:
    [.173*k,Y+(sit?.304:work?.13:.028)+q*.05,sit?.432:work?.354:.263];
-  if(grip)hand=[grip[0]+k*.088,grip[1]-.03,grip[2]];
+  if(grip)hand=typeof grip==='function'?grip(k):[grip[0]+k*.088,grip[1]-.03,grip[2]];
   const delta=V.sub(hand,shoulder);
   hand=V.add(shoulder,V.mul(delta,Math.min(1,.638/(Math.hypot(...delta)||1))));
   const elbow=joint(shoulder,hand,[.53*k,-1,-.8],.32);
@@ -2183,7 +2243,13 @@ function accommodations(s,t,cam){
    if(k==='rest')actor(6.67,15.23+(id%2)*1.41,-1.57);
    if(k==='shelter'&&!s.balance?.loss)actor(5.92,19.91,0);
   }else if(level===-1&&k==='engine'){
-   actor(...[[-3.83,12.16,-1.57],[.39,-5.73,1.57],[-.33,1.41,-1.57]][p]);
+   if(p===3&&s.ballast?.phase==='aligning'){
+    const b=s.ballast,i=b.elapsed<4?b.src:b.dst;
+    const z=valvePlace(b.src)+(valvePlace(b.dst)-valvePlace(b.src))*ramp(b.elapsed,3.4,4.6);
+    const angle=valveTurns(b,i)*Math.PI*2;
+    const hands=(b.elapsed>3.4&&b.elapsed<4.6)?null:k=>[k*.177*Math.cos(angle),1.30+k*.177*Math.sin(angle),.465];
+    mariner(g,localFrame([1.495,y,z],Math.PI/2),id,'engine',t,.25,hands,s.rotation?.team[id]?.look);
+   }else actor(...[[-3.83,12.16,-1.57],[.39,-5.73,1.57],[-.33,1.41,-1.57],[1.46,-17.56,1.57],[-3.91,14.93,-1.57]][p]);
   }else if(k==='sleep'&&(level===1||level===2)){
    const senior=[0,1,8].indexOf(id);
    if((level===2)!==(senior>=0))continue;
@@ -2707,7 +2773,7 @@ function parkedSling(g,item,i,pos,a,side){
  sling(g,spec,masterLink(spec),0,localFrame(pos,a));
 }
 function liftPose(s,anim,t,local,positions){
- const [x,z]=anim.item?[anim.item.x,anim.item.z]:positions[anim.i];
+ const [x,z]=anim.landing?[anim.landing.x,anim.landing.z]:anim.item?[anim.item.x,anim.item.z]:positions[anim.i];
  const unit=anim.load&&!anim.voyage?'port':anim.unit,deck=local(x,3.30,z);
  const land=shoreCargo(anim.i,unit,s,anim.item),from=anim.load?land:deck,to=anim.load?deck:land;
  const p=Offshore.clamp((t-anim.start)/LIFT_DURATION,0,1),high=Math.max(from[1],to[1])+8;
@@ -2769,7 +2835,8 @@ function rigCamera(s,anim,t,local,positions,aspect){
  const eye=bag&&(anim.load?p>.5:p<.5)?F(d*1.52,2.22,-3.05*k):F(d*(spec.edge+2.58*k),1.69+.14*k,-.59*k);
  const unit=anim.unit==='port'||!anim.voyage&&anim.load?null:Offshore.unitCenter(anim.unit);
  const dir=unit?(s.x>unit.x?1:-1):1;
- const wide=[focus[0]+dir*13*k,focus[1]+10*k,focus[2]-7*k];
+ const awayFromPedestal=unit?(anim.crane==='ré'?1:-1): -1;
+ const wide=[focus[0]+dir*13*k,focus[1]+10*k,focus[2]+awayFromPedestal*7*k];
  return {eye:interpolate(wide,eye,close),look:interpolate(focus,near,close)};
 }
 function lifting(s,anim,t,local,positions){
@@ -5038,6 +5105,7 @@ g.depthMask(true);g.enable(g.DEPTH_TEST);g.useProgram(this.p);uniformLight(this.
   if(!this.machinery)this.machinery=this.mesh(machinery());
   const uniform=g.getUniformLocation(this.p,'uInside');
   g.uniform1f(uniform,1);this.draw(this.machinery,motion.matrix);
+  this.drawTransient(ccmDisplays(s),motion.matrix);
   if(s.balance?.tons)this.drawTransient(floodedRooms(s),motion.matrix);
   if(!this.door)this.door=this.mesh(pressureDoor());
   for(const z of doorFrames)this.draw(this.door,M.mul(motion.matrix,leafPose(s,z)));
@@ -5326,7 +5394,7 @@ const local=motion.point;
  // Always composite the ship and quay already projected, even if a later
  // dynamic model fails. Let the frame handler report the original error.
  try{
- if(cam===10&&eye[1]<7){aboard(machinery());if(s.balance?.tons)aboard(floodedRooms(s));for(const z of doorFrames)aboard(pressureDoor(),leafPose(s,z))}if(exteriorGlazing(s,eye,cam))aboard(this.glazing);let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){this.lashGeo=s.stowage?stowageGeo(s,anim):cargoLashings(s,anim?.i);this.lashKey=lashKey}aboard(this.lashGeo);if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])aboard(bridgeInstruments(s,time,cam===6,true));aboard(accommodations(s,time,cam));if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(time,s))aboard(this.crew[walkFrame(ph)],M.pose(x,3.32,z,a));mesh(wildlifeGeo(s,time),s.x,0,s.z);const barrier=containmentGeo(s,time);if(barrier)mesh(barrier,s.x,0,s.z,s.h);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){
+ if(cam===10&&eye[1]<7){aboard(machinery());aboard(ccmDisplays(s));if(s.balance?.tons)aboard(floodedRooms(s));for(const z of doorFrames)aboard(pressureDoor(),leafPose(s,z))}if(exteriorGlazing(s,eye,cam))aboard(this.glazing);let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){this.lashGeo=s.stowage?stowageGeo(s,anim):cargoLashings(s,anim?.i);this.lashKey=lashKey}aboard(this.lashGeo);if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])aboard(bridgeInstruments(s,time,cam===6,true));aboard(accommodations(s,time,cam));if(!anim&&!s.mooringOp)for(let [x,z,a,ph] of crewCycle(time,s))aboard(this.crew[walkFrame(ph)],M.pose(x,3.32,z,a));mesh(wildlifeGeo(s,time),s.x,0,s.z);const barrier=containmentGeo(s,time);if(barrier)mesh(barrier,s.x,0,s.z,s.h);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){
   if(anim?.i===i||s.cargo[i]!==1)continue;
   const [x,z]=this.pos[i];aboard(this.cargo[i],M.pose(x,3.3,z));
  }

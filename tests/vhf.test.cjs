@@ -7,8 +7,8 @@ const {clips,radioPlayer,preferences}=vm.runInNewContext(
 assert.equal(preferences({voices:-50}).voices,0);
 assert.equal(preferences({voices:135}).voices,100);
 assert.ok(preferences({master:65}).voices>0);
-assert.equal(Object.keys(clips).length,57);
-assert.equal(new Set(Object.values(clips).map(c=>c.role)).size,5);
+assert.equal(Object.keys(clips).length,132);
+assert.equal(new Set(Object.values(clips).map(c=>c.role)).size,8);
 for(const c of Object.values(clips)){
  assert.ok(c.text.length>5);
  const bytes=Buffer.from(c.audio,'base64');

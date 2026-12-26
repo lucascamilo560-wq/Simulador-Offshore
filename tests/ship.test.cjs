@@ -38,7 +38,7 @@ for(const side of ['BE','BB']){
 console.log('PASS — 1,10 m, quatro postos por bordo, marinheiro e batentes da estiva');
 const s={...S.fresh(),stowage:S.generateService('full',()=>.14).stowage};
 for(const item of s.stowage.filter(c=>c.type==='container'||c.type==='reefer')){
- assert.ok(Math.abs(Math.abs(item.x)+item.w/2-rail.inner)<1e-6);
+ assert.ok(Math.abs(Math.abs(item.x)+item.w/2-rail.inner)<1e-6||Math.abs(Math.abs(item.x)-item.w/2-1.64)<1e-6);
 }
 let p=plan.newWalker(-1);
 function go(x,z,level){

@@ -437,3 +437,11 @@ Treine a saída no [Açu por bombordo](https://simulador-offshore.vercel.app/?ba
 - Veja o [casario](https://simulador-offshore.vercel.app/?passadico=casario), caminhe pela [asa](https://simulador-offshore.vercel.app/?passadico=asa) ou assuma o [posto de ré](https://simulador-offshore.vercel.app/?passadico=piloto-re). Use **Levantar** e **Sentar**. O jogador ocupa a vaga do piloto de serviço. O imediato faz o quarto da meia-noite ao meio-dia e o comandante assume até a meia-noite.
 - Na [saída de Macaé](https://simulador-offshore.vercel.app/?litoral=macae), compare o traçado da carta com a costa em 3D. Veja os limites do modelo em [Batimetria](data/BATHYMETRY.md).
 - Para testar a seleção de bordo nas 12 unidades, a espera e a autorização, execute `node tests/offshore-watch.test.cjs`. Procedimentos, tempos e limites são regras fictícias do simulador. Não use o jogo para navegação nem para planejar operações reais.
+
+### Alpha 0.9.33 — Convés, tanques e central de controle de máquinas
+
+- [Carregar no Açu](https://simulador-offshore.vercel.app/?carga=1) ou [começar pela última das 28 lingadas](https://simulador-offshore.vercel.app/?carga=28). Quando o guindaste anunciar a carga, toque em **Mudar baia** no início da animação. O jogo pausa para a escolha. O convés confirma a posição e o passadiço acusa o recebimento.
+- [Receber backload na plataforma](https://simulador-offshore.vercel.app/?icamento=receber). O guindaste da plataforma anuncia o item que entra no PSV. Na entrega à plataforma o passadiço não repete a identificação da carga.
+- Nas ordens com mangote, escolha a linha antes de bombear. Acompanhe os níveis, o efeito da superfície livre, a banda e os calados em **CCM · Tanques e lastro**.
+- [Corrigir banda no CCM](https://simulador-offshore.vercel.app/?ccm=lastro). No exercício com carga a bombordo, solicite a transferência ao CCM, alinhe as válvulas pelo MNM, aguarde a confirmação e ligue a bomba. Compare as leituras antes e depois. [Visite as válvulas](https://simulador-offshore.vercel.app/?ccm=valvulas) e [o estrado superior](https://simulador-offshore.vercel.app/?bordo=estrado).
+- Veja o [plano de carga e estabilidade do PSV simulado](data/PSV-ESTABILIDADE.md) para conferir as hipóteses e limitações. Execute `node tests/ccm.test.cjs` para testar as operações.

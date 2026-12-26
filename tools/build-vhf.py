@@ -79,6 +79,24 @@ texts={
 'returnHose':'Ciente. Vamos recolher o mangote.',
 }}
 
+# Modular calls allow the current manifest number, cargo and landing bay
+# to be announced independently of the next random service order.
+for kind, name in [('container','contêiner'), ('reefer','contêiner refrigerado'),
+                   ('basket','cesta offshore'), ('tree','árvore de natal'),
+                   ('pipes','feixe de tubos'), ('skid','esquide')]:
+    texts['jeff']['dock_'+kind] = f'Passadiço e convés, aqui guindaste do cais. Segue {name}.'
+    texts['faber']['back_'+kind] = f'Convés, aqui guindaste da plataforma. Retornando {name}.'
+for number in range(1, 31):
+    texts['jeff'][f'item{number}'] = f'Item {number} do manifesto.'
+    if number <= 10:
+        texts['faber'][f'return{number}'] = f'Item {number} de retorno.'
+        for side, word in [('BB','bombordo'),('BE','boreste')]:
+            texts['cadu'][f'bay{side}{number}'] = f'Guindaste, convés. Baia {number}, a {word}.'
+texts['cadu']['bridgeDeck'] = 'Passadiço ciente. Convés, confirme o assentamento.'
+texts['jeff']['valves'] = 'Central, aqui máquinas. Válvulas alinhadas para transferência de lastro.'
+texts['jeff']['ballastDone'] = 'Passadiço, aqui central. Transferência de lastro concluída. Bomba parada.'
+
+
 def caption(line):
     for origin, display in [('pê ésse vê', 'PSV'), ('vê tê ésse', 'VTS'),
                             ('bégue', 'bag'), ('Bégue', 'Bag'), ('manifôlde', 'manifold'), ('Ráda escã', 'RadaScan'), ('Pê sessenta e cinco','P-65')]:
@@ -110,6 +128,14 @@ def build(models, cache):
                 render(voice, line, cache / 'voice.wav', mp3)
             role = ('Bote' if key in ('boatReply', 'boatDone', 'yardReady') else
                     'Máquinas' if key == 'mainReady' else roles[speaker])
+            if key.startswith(('dock_', 'item')):
+                role = 'Guindaste do cais'
+            elif key.startswith(('back_', 'return')) and key != 'returnHose':
+                role = 'Guindaste da plataforma'
+            elif key.startswith('bay'):
+                role = 'Convés'
+            elif key in ('valves','ballastDone'):
+                role = 'Máquinas'
             clips[key] = {'role': role, 'text': caption(line),
                           'audio': base64.b64encode(mp3.read_bytes()).decode()}
     path = Path(__file__).resolve().parents[1] / 'vhf.js'
