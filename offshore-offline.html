@@ -6478,30 +6478,35 @@ function mariner(g,frame,id,station,t,reach=0,grip=null,look=id,eyes=false){
   const d=V.sub(b,a),u=V.norm(d),p=V.norm(V.sub(pole,V.mul(u,V.dot(pole,u))));
   return V.add(interpolate(a,b,.5),V.mul(p,Math.sqrt(Math.max(0,len*len-V.dot(d,d)*.25))));
  }
- const w=.98+.018*(id%4);
- section([[0,-.123,0,.12,.09],[0,-.07,0,.184,.127],[0,.015,0,.187,.126],[0,.08,0,.167,.116],[0,.118,0,.173,.119],[0,.143,0,.167,.11],[0,.29,0,.204*w,.13],[0,.376,0,.229*w,.129],[0,.43,0,.214*w,.107],[0,.481,0,.091,.077]], [pants,pants,pants,navy,shirt,shirt,work?tape:shirt,shirt,shirt],H,16);
- section([[0,.436,0,.079,.073],[0,.51,0,.067,.069],[0,.566,.012,.063,.055]],skin,H);
- section([[0,.428,0,.119,.105],[0,.488,.005,.083,.082],[0,.495,.005,.079,.079]],tint(shirt,.71),H);
- line([0,.12,.118],[0,.425,.124],.006,tint(shirt,.51));
- if(work){
-  line([-.157,.146,.065],[-.11,.148,.097],.007,'#a5a29b');
-  line([.057,.232,.127],[.133,.232,.111],.013,'#eee9cf');
-  line([.062,.232,.14],[.124,.232,.125],.005,navy);
+ // First person renders the working arms only, clear of the collar and helmet.
+ if(!eyes){
+  const w=.98+.018*(id%4);
+  section([[0,-.123,0,.12,.09],[0,-.07,0,.184,.127],[0,.015,0,.187,.126],[0,.08,0,.167,.116],[0,.118,0,.173,.119],[0,.143,0,.167,.11],[0,.29,0,.204*w,.13],[0,.376,0,.229*w,.129],[0,.43,0,.214*w,.107],[0,.481,0,.091,.077]], [pants,pants,pants,navy,shirt,shirt,work?tape:shirt,shirt,shirt],H,16);
+  section([[0,.436,0,.079,.073],[0,.51,0,.067,.069],[0,.566,.012,.063,.055]],skin,H);
+  section([[0,.428,0,.119,.105],[0,.488,.005,.083,.082],[0,.495,.005,.079,.079]],tint(shirt,.71),H);
+  line([0,.12,.118],[0,.425,.124],.006,tint(shirt,.51));
+  if(work){
+   line([-.157,.146,.065],[-.11,.148,.097],.007,'#a5a29b');
+   line([.057,.232,.127],[.133,.232,.111],.013,'#eee9cf');
+   line([.062,.232,.14],[.124,.232,.125],.005,navy);
+  }
  }
 
  for(const k of [-1,1]){
-  const u=.1*k,f=Math.max(0,-k*Math.cos(t)),step=deck&&t!==0?.085*f*f:0;
-  const hip=[u,Y-.025,0],ankle=[u*1.19,.108+step,sit?.36:k*stride*.265-.018];
-  const knee=joint(hip,ankle,[.083*k,0,1],sit?.38:.388);
-  sleeve(hip,knee,[[0,.105],[.25,.109],[.57,.092],[.85,.082],[.94,.089],[1,.08]],pants);
-  ball(knee,.081,.085,.08,pants);
-  sleeve(knee,ankle,[[0,.083],[.18,.09],[.47,.083,work?tape:pants],[.61,.078],[.77,.07],[.86,.078],[1,.063]],pants);
-  const [x,y,z]=ankle;
-  section([[x,y-.105,z+.053,.083,.154],[x,y-.075,z+.053,.084,.153],[x,y-.029,z+.05,.079,.141],[x,y+.008,z+.022,.072,.105],[x,y+.066,z,.068,.078],[x,y+.089,z,.058,.066]],[boot,'#34404a',boot,boot,boot],P);
-  line([u*.55,.263,.13],[u*1.51,.263,.105],.009,tint(shirt,.67));
-  line([u*.55,.213,.13],[u*1.51,.213,.105],.006,tint(shirt,.78));
-  if(officer)line([u*.93,.467,.01],[u*1.95,.438,.008],.022,navy);
-  if(work)line([u*1.28,.343,.112],[u*1.48,.456,.059],.018,tape);
+  if(!eyes){
+   const u=.1*k,f=Math.max(0,-k*Math.cos(t)),step=deck&&t!==0?.085*f*f:0;
+   const hip=[u,Y-.025,0],ankle=[u*1.19,.108+step,sit?.36:k*stride*.265-.018];
+   const knee=joint(hip,ankle,[.083*k,0,1],sit?.38:.388);
+   sleeve(hip,knee,[[0,.105],[.25,.109],[.57,.092],[.85,.082],[.94,.089],[1,.08]],pants);
+   ball(knee,.081,.085,.08,pants);
+   sleeve(knee,ankle,[[0,.083],[.18,.09],[.47,.083,work?tape:pants],[.61,.078],[.77,.07],[.86,.078],[1,.063]],pants);
+   const [x,y,z]=ankle;
+   section([[x,y-.105,z+.053,.083,.154],[x,y-.075,z+.053,.084,.153],[x,y-.029,z+.05,.079,.141],[x,y+.008,z+.022,.072,.105],[x,y+.066,z,.068,.078],[x,y+.089,z,.058,.066]],[boot,'#34404a',boot,boot,boot],P);
+   line([u*.55,.263,.13],[u*1.51,.263,.105],.009,tint(shirt,.67));
+   line([u*.55,.213,.13],[u*1.51,.213,.105],.006,tint(shirt,.78));
+   if(officer)line([u*.93,.467,.01],[u*1.95,.438,.008],.022,navy);
+   if(work)line([u*1.28,.343,.112],[u*1.48,.456,.059],.018,tape);
+  }
   const shoulder=[.205*k,Y+.391,lean*.62-stride*k*.034];
   const q=(phase+1)*.5,feed=eat&&k>0,stir=cook&&k>0;
   let hand=deck?[.244*k,Y-.156+.392*reach,.10+.365*reach-stride*k*.234]:
