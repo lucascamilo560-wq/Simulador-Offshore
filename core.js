@@ -555,7 +555,7 @@ function crewExchange(p){
  const count=clamp(Math.floor(head-spacing+1+1e-8),0,crewSize),walkers=[];
  for(let i=0;i<crewSize;i++){
   const t=(head-i)/spacing;
-  if(t>=0&&t<1)walkers.push({t,u:inbound?t:1-t});
+  if(t>=0&&t<1)walkers.push({id:i,t,u:inbound?t:1-t});
  }
  return {inbound,walkers,embarked:inbound?count:crewSize,disembarked:inbound?0:count};
 }
@@ -1492,29 +1492,54 @@ function abandon(s){
  s.rescue={age:0,launch:[null,null,null],aboard:crewSize,water:0,safe:[0,0,0],stage:'order',elapsed:0};
  logEvent(s,'Comandante · ordem de abandono');return true;
 }
+// Identities stay with their original positions and assigned raft even as
+// the counts change. The same absolute clock drives swimming and boarding.
+function survivors(e){
+ if(!e.seats)e.seats=e.safe.map((n,i)=>Array.from({length:n},(_,j)=>j+e.safe.slice(0,i).reduce((a,b)=>a+b,0)));
+ if(e.water&&!e.swimmers){
+  const first=crewSize-e.water;
+  e.swimmers=Array.from({length:e.water},(_,j)=>({id:first+j,lane:j}));
+ }
+ return e;
+}
+function guideRaft(e,i){
+ survivors(e);
+ const free=8-e.safe[i];
+ const group=e.swimmers.filter(q=>!q.raft).sort((a,b)=>i===1?b.lane-a.lane:a.lane-b.lane).slice(0,free);
+ group.forEach((q,j)=>{
+  q.raft=i;q.seat=e.safe[i]+j;q.start=e.age;
+  q.finish=e.age+7.5+j*1.09;
+ });
+ e.next=i;e.guiding=true;
+}
 function rescueStep(s,dt){
  const b=s.balance;
  if(!s.rescue&&(b?.loss||(s.rotation||s.trial)&&(b?.tons>1000||Math.abs(b?.heel||0)>1.18)))abandon(s);
  const e=s.rescue;if(!e||e.stage==='done')return;
+ survivors(e);
  e.age+=dt;e.elapsed+=dt;
  if(b.loss&&e.aboard){
-  e.water+=e.aboard;e.aboard=0;e.fall=e.age;e.stage='swim';e.elapsed=0;
+  e.water+=e.aboard;e.aboard=0;e.fall=e.age;e.stage='swim';e.elapsed=0;survivors(e);
   // Float-free rafts rise after the casualty, even if the boat could not launch.
   for(let i=1;i<=2;i++)if(e.launch[i]===null)e.launch[i]=e.age+1+2*i;
  }
  if(e.stage==='muster'&&e.elapsed>=3){e.stage='boat';e.elapsed=0}
  if(e.stage==='boarding'&&e.elapsed>=4){
   const n=Math.min(e.aboard,e.next===0?3:6);
+  for(let j=0;j<n;j++)e.seats[e.next].push(crewSize-e.aboard+j);
   e.safe[e.next]+=n;e.aboard-=n;
   e.stage=e.aboard?'raft':'count';e.elapsed=0;
  }
  if(e.stage==='swim'&&e.guiding){
   const i=e.next;
-  if(e.elapsed>=.87){
-   e.elapsed=0;e.safe[i]++;e.water--;
-   if(!e.water)e.stage='count';
-   else if(e.safe[i]>=8)e.guiding=false;
+  // Also resume saves made before individual swimmer tracks existed.
+  if(!e.swimmers.some(q=>q.raft===i))guideRaft(e,i);
+  for(const q of e.swimmers)if(q.raft===i&&e.age>=q.finish){
+   e.seats[i].push(q.id);e.safe[i]++;e.water--;
   }
+  e.swimmers=e.swimmers.filter(q=>!q.raft||e.age<q.finish);
+  if(!e.water){e.stage='count';e.guiding=false}
+  else if(e.safe[i]>=8)e.guiding=false;
  }
 }
 function rescueAction(s){
@@ -1526,7 +1551,7 @@ function rescueAction(s){
  else if(e.stage==='swim'&&!e.guiding){
   const i=e.launch.findIndex((t,i)=>i>0&&t!==null&&e.age>=t+3&&e.safe[i]<8);
   if(i<0)return false;
-  e.next=i;e.guiding=true;
+  guideRaft(e,i);
  }else if(e.stage==='count'&&e.safe.reduce((a,b)=>a+b,0)===crewSize){
   e.stage='done';s.xp+=75;logEvent(s,'Abandono concluído · 15 resgatados');
  }else return false;

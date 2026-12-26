@@ -48,7 +48,7 @@ function visitPoint(id){
  if(walkCollision(floor,x,z,s)){toast('A passagem está ocupada.');return}
  if(cam!==10)switchCamera(10);
  walker={x,z,level,y,yaw,pitch:id==='estrado'?-.42:id==='fuga'?-.47:id==='encontro'?-.71:id==='vigia'?-.081:id==='refeitorio'?-.28:id==='ponte'?-.112:id==='cozinha'?-.24:id==='interna'||id==='saida'?.32:-.12,place:name};
- walkHeld={};walkHud();update();
+ resetWalk();walkHud();update();
 }
 function shipPlan(level=walker.level){
  machinery();
@@ -267,7 +267,13 @@ function dpTestMenu(){
 $('testEdit').onclick=dpTestMenu;
 $('testExit').onclick=()=>togglePractice();
 function watchPilot(){return S.crewRoutine(s).find(m=>m.station==='pilot')||{name:'Piloto'}}
-function switchCamera(i){let prev=cam;
+// Remember an explicit view until the player changes role or simulation.
+const cargoViews=new WeakMap();
+function switchCamera(i,eyes=false){
+ if(cam===10&&i!==10)resetWalk();
+ if(anim||s.liftActive||s.moored||s.dp)cargoViews.set(s,{role:s.role,cam:i,eyes});
+ if(anim){deckFollow=i===2;anim.eyes=!!(deckFollow&&eyes&&anim.routes)}
+ let prev=cam;
  if(prev===10&&(i===1||i===6))consoleView=true;
  if(i===11){focusGear(s.grounded?2:0);$('map').hidden=true;active('mapToggle',false);}if(i===10&&prev!==10){walkReturn=prev;walker=newWalker(prev===1||prev===6?3:prev>=7&&prev<=9||prev===5?1:0);if((prev===1||prev===6)&&wing){walker.x=wing*wingPlan.eye;walker.z=wingPlan.z;walker.yaw=wing*Math.PI/2; }else if(prev===1||prev===6){
   const aft=prev===6;
@@ -275,10 +281,50 @@ function switchCamera(i){let prev=cam;
  }else if(prev===7||prev===8){walker.x=prev===7?-8.38:8.38;walker.z=19.3;walker.yaw=Math.PI;}else if(prev===9){walker.x=-8.38;walker.z=12.0;walker.yaw=Math.PI;}else if(prev===5){walker.x=0;walker.z=23.1;walker.yaw=0;}else if(walker.level===0){walker.x=0;walker.z=-4.5;walker.yaw=Math.PI;}held={};walkHeld={};releaseJoy();azOpen=false;thrOpen=false;$('map').hidden=true;active('mapToggle',false);}
  cam=i;wing=0;if(i===1||i===6){bridgeLook=0;bridgePitch=consoleView?(i===6?-.35:-.185):i===6?-.42:-.24}if(i>=7&&i<=9){sideYaw=i===9?.67:Math.PI;sidePitch=i===9?-.08:-.12}walkHud();update()}
 function beginWalk(level=0){switchCamera(10);walker=newWalker(level);if(level===0){walker.z=-4.5;walker.yaw=Math.PI;}walkHud();}
-function walkAdvance(dir,dt){let f=(dir.up?1:0)-(dir.down?1:0),side=(dir.right?1:0)-(dir.left?1:0);walkStep(walker,f,side,dt,s);
- // Weather changes crew routines and operations, never pedestrian access.
+let walkingTouch=null;
+function resetWalk(){
+ walkingTouch=null;walkHeld={};
+ walker.forward=walker.strafe=walker.sway=0;
+ $('walkThumb').style.transform='';
 }
-
+function walkAdvance(dir,dt){
+ const w=walker;
+ if($('modal').open){resetWalk();return}
+ const axis=walkingTouch||{f:+!!dir.up-!!dir.down,x:+!!dir.right-!!dir.left};
+ const norm=Math.max(1,Math.hypot(axis.f,axis.x));
+ const duration=Math.min(.24,dt),n=Math.ceil(duration/.024);
+ // Integrate intent in small steps. Steering uses the view direction, so a
+ // second finger can turn the camera without lifting the movement thumb.
+ for(let i=0;i<n;i++){
+  const step=duration/n,blend=1-Math.exp(-step*(axis.f||axis.x?13:24));
+  const ease=(v,goal)=>Math.abs(goal-v)<.005?goal:v+(goal-v)*blend;
+  w.forward=ease(w.forward||0,axis.f/norm);
+  w.strafe=ease(w.strafe||0,axis.x/norm);
+  let f=w.forward,r=w.strafe;
+  if(!f&&!r&&!w.sway)break;
+  const a=Math.cos(w.yaw),b=Math.sin(w.yaw);
+  const dx=b*f+a*r,dz=a*f-b*r;
+  let guide=null;
+  // Only ease towards a real opening when nearly aligned and advancing.
+  if(Math.abs(dz)>.28&&Math.abs(dx)<.28){
+   if(w.level===-1&&Math.abs(w.x)<.94&&doorFrames.some(z=>!s.shutDoors?.[z]&&Math.abs(z-w.z)<1.28&&(z-w.z)*dz>0))guide=0;
+   const flight=stairways.find(q=>Math.abs(w.x-q.x)<.66&&(
+    w.level===q.level&&dz>0&&w.z>q.from-1.06&&w.z<q.to||
+    w.level===q.level+1&&dz<0&&w.z>q.to-.23&&w.z<q.to+1));
+   if(flight)guide=flight.x;
+   if(w.level===-1&&Math.abs(w.x-1.5)<.58&&w.z<-.25&&w.z>-10.81&&(w.z<-1.15||dz<0))guide=1.5;
+  }
+  if(guide!==null){
+   const adjust=S.clamp((guide-w.x)*2.1-dx,-.61,.61);
+   f+=b*adjust;r+=a*adjust;
+  }
+  const x=w.x,z=w.z;
+  walkStep(w,f,r,step,s);
+  const dist=Math.hypot(x-w.x,z-w.z);
+  w.stride=((w.stride||0)+dist*4.54)%(2*Math.PI);
+  w.sway=ease(w.sway||0,Math.min(1,dist/(2.05*step)));
+ }
+}
 function txt(id,t){if($(id).textContent!==String(t))$(id).textContent=t}function active(id,v){$(id).classList.toggle('active',!!v)}function save(){try{const state=campaign||s;localStorage.setItem(state.voyage?voyageKey:key,JSON.stringify({...state,wakeTrail:[],liftActive:false}));localStorage.setItem('offshore-active',state.voyage?'campaign':'classic')}catch{txt('offline','Não foi possível salvar')}}
 function toast(t){txt('toast',t);$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('on'),2800)}
 function popup(title,body,mode){releaseTouches();modalMode=mode;txt('modaltitle',title);$('modalbody').innerHTML=body;if(!$('modal').open)$('modal').showModal()}
@@ -811,7 +857,7 @@ function chooseLanding(){
   '<div class="slotGrid">'+list.map(({o,i})=>'<button data-slot="'+i+'" class="'+(o.x===(a.landing||a.item).x&&o.z===(a.landing||a.item).z?'picked':'')+'">Baia '+o.bay+' · '+(o.x<0?'BB':'BE')+'<small>'+(Math.abs(o.x)>4.6?'Junto ao espalha-cabo':'Fileira interna')+'</small></button>').join('')+'</div>','landing');
  document.querySelectorAll('[data-slot]').forEach(el=>el.onclick=()=>{
   if(anim!==a||a.elapsed>=.4*LIFT_DURATION){close();return}
-  a.landing=opts[+el.dataset.slot];close();announceLanding(a,true);update();
+  a.landing=opts[+el.dataset.slot];planRiggers(s,a,r.pos);close();announceLanding(a,true);update();
  });
 }
 $('landing').onclick=chooseLanding;
@@ -832,7 +878,20 @@ function cargoExercise(full){
 
 function startHoist(job){
  anim={...job,start:performance.now()/1000,elapsed:0,step:0,manual:s.role<=1};
- s.liftActive=true;cam=2;deckFollow=true;
+ s.liftActive=true;
+ planRiggers(s,anim,r.pos);
+ const selected=cargoViews.get(s);
+ const explicit=selected?.role===s.role&&selected.cam===cam;
+ const watch=S.roles[s.role]?.[1];
+ if(!explicit&&cam!==10){
+  if(job.k==='crew'||watch==='Convés'){cam=2;wing=0}
+  else if(watch==='Passadiço'&&cam!==6){
+   cam=6;wing=0;bridgeLook=0;bridgePitch=-.43;
+  }
+ }
+ deckFollow=cam===2;
+ anim.eyes=!!(deckFollow&&anim.routes&&(explicit?selected.eyes:watch==='Convés'&&practiceMode!=='rig'));
+ walkHud();
  const [x,z]=anim.item?[anim.item.x,anim.item.z]:r.pos[anim.i];
  deckYaw=Math.atan2(x+.8,z-6.2);deckPitch=-.12;releaseTouches();
  announceLanding(anim);
@@ -846,6 +905,12 @@ function startHoist(job){
 }
 function advanceHoist(a,dt){
  if(a.waiting||modalMode==='landing'&&$('modal').open)return;
+ // A long transit between bays can outlast the empty hook's approach.
+ if(a.walkTime<a.walkDelay&&a.elapsed<=(a.load?.804:.036)*LIFT_DURATION+1e-6){
+  const hold=(a.load?.804:.036)*LIFT_DURATION;
+  const wait=Math.min(a.walkDelay-a.walkTime,Math.max(0,a.elapsed+dt-hold));
+  a.walkTime+=wait;dt-=wait;
+ }
  a.elapsed+=dt;
  if(!rigging(a)||!a.manual)return;
  const step=(a.k==='hose'?(a.load?
@@ -863,7 +928,7 @@ function advanceHoist(a,dt){
 }
 function rigCommand(){
  if(!anim?.waiting||S.roughWeather(s))return;
- anim.step++;anim.waiting=null;deckFollow=true;cam=2;update();
+ anim.step++;anim.waiting=null;update();
 }
 function rigHUD(){
  const show=rigging(anim),c=deckCall(anim);
@@ -875,12 +940,19 @@ function rigHUD(){
  }
  if(!show&&modalMode==='landing')close();
  $('rigPanel').hidden=!show;
- document.body.classList.toggle('rigging',show&&cam===2);
+ document.body.classList.toggle('rigging',show&&cam!==10);
+ document.body.classList.toggle('walkLift',show&&cam===10);
+ txt('rigCam',cam===2&&deckFollow?'Ré':'Gato');
+ $('rigEyes').hidden=!anim?.routes;
+ txt('rigEyes',anim?.eyes?'Gato':'MNC');
+ $('rigEyes').title=anim?.eyes?'Acompanhar gato':'Visão do marinheiro de convés';
+ $('rigCam').title=cam===2&&deckFollow?'Ver do passadiço de ré':'Acompanhar gato';
  if(!show)return;
  const p=anim.elapsed/LIFT_DURATION;
  const local=anim.load?p>.5:p<.5;
  txt('rigStation',(local?'CONVÉS':anim.unit==='port'?'CAIS':anim.unit==='interno'?'LANCHA':'PLATAFORMA')+' · '+Math.round(p*100)+'%');
  txt('rigPhase',anim.waiting?'Sua vez no convés':anim.k==='references'&&p<.075?(anim.load?'Recolhendo RadaScan e prisma':'Guindaste da plataforma buscando o bag'):liftPhase(p));
+ if(anim.walkTime<anim.walkDelay&&anim.walkTime>0)txt('rigPhase','Marinheiros a caminho da baia');
  if(anim.k==='references')txt('rigStation','BAG DP · '+Math.round(p*100)+'%');
  if(anim.k==='hose'){
   txt('rigStation','MANIFOLD · '+Math.round(p*100)+'%');
@@ -892,7 +964,8 @@ function rigHUD(){
 }
 $('rigAct').onclick=rigCommand;
 $('rigCancel').onclick=()=>{if(rigging(anim))cancelLift()};
-$('rigCam').onclick=()=>{cam=2;deckFollow=true;update()};
+$('rigEyes').onclick=()=>switchCamera(2,!anim?.eyes);
+$('rigCam').onclick=()=>switchCamera(cam===2&&deckFollow?6:2);
 function serviceLift(item,load,unit,i){
  if(S.roughWeather(s)){toast('Operação suspensa pelo tempo.');return}
  const plan=s.approachPlans[unit];
@@ -920,13 +993,12 @@ function finishHoist(){
  if(done.ok&&a.k==='hose'){
   if(a.load)transmit(['connected']);
   if(s.serviceOrder?.phase==='return')plotTo('port');
-  switchCamera(0);
  }
  if(done.ok&&rigging(a)&&a.manual&&a.step===2&&!a.load&&s.task?.name===S.roles[1][2]){
   s.task.progress=1;s.task.ready=true;
  }
  anim=null;s.liftActive=false;deckFollow=false;
- if(s.serviceOrder?.discharge&&cam===2)switchCamera(0);
+
  if(a.k==='references')missionExpanded=false;
  toast(done.msg);save();update();
 }
@@ -1249,7 +1321,7 @@ function visitBridge(aft=false){
  Object.assign(walker,{x:-2.78,z:(aft?16.82:13.94)+bridgeOffset,yaw:aft?Math.PI-.54:.54,pitch:-.13});
  walkHud();update();
 }
-function cameraMenu(){popup('Câmeras','<p>Selecione A pé para caminhar. Arraste para olhar, use as setas para mover-se. Use Planta para localizar as escadas do casario e as duas saídas da praça de máquinas. No passadiço, contorne pela frente para ir à outra asa. A câmera externa acompanha a posição. Arraste a cena para mudar o ângulo. No passadiço, arraste para olhar ao redor. Use A pé para explorar corredores e convés. Toque no monitor ou em Telas para ampliar uma leitura. Use Janela para ver a manobra sem a bancada. As estações de vante e ré comandam a mesma embarcação.</p><div class="list">'+[1,6,0,11,10].map(i=>'<button data-camera="'+i+'" class="'+(cam===i?'active':'')+'">'+names[i]+'</button>').join('')+'<button data-tour="vante">Passadiço · visão de vante</button><button data-tour="re">Passadiço · visão de ré</button></div>','camera');
+function cameraMenu(){popup('Câmeras','<p>Selecione A pé para caminhar. Arraste para olhar, use o controle circular ou WASD para andar. Use Planta para localizar as escadas do casario e as duas saídas da praça de máquinas. No passadiço, contorne pela frente para ir à outra asa. A câmera externa acompanha a posição. Arraste a cena para mudar o ângulo. No passadiço, arraste para olhar ao redor. Use A pé para explorar corredores e convés. Toque no monitor ou em Telas para ampliar uma leitura. Use Janela para ver a manobra sem a bancada. As estações de vante e ré comandam a mesma embarcação.</p><div class="list">'+[1,6,0,11,10].map(i=>'<button data-camera="'+i+'" class="'+(cam===i?'active':'')+'">'+names[i]+'</button>').join('')+'<button data-tour="vante">Passadiço · visão de vante</button><button data-tour="re">Passadiço · visão de ré</button></div>','camera');
  document.querySelectorAll('[data-tour]').forEach(b=>b.onclick=()=>{close();visitBridge(b.dataset.tour==='re')});
  document.querySelectorAll('[data-camera]').forEach(b=>b.onclick=()=>{switchCamera(+b.dataset.camera);close()})}
 function crewList(){
@@ -1402,7 +1474,7 @@ function refreshTimeMenu(){
 }
 
 function dp(){releaseTouches();let ok=S.dp(s);if(ok)save();toast(!ok?'DP indisponível: confira máquinas, ferro e amarração.':s.dp?'DP de jogo ativado.':'DP desligado.');update()}
-function roles(){popup('Escolher função a bordo','<p>Troque de posto e execute ordens específicas. A carreira virtual é compartilhada nesta alpha.</p><div class="list">'+S.roles.map((a,i)=>'<button data-role="'+i+'" class="'+(i===s.role?'active':'')+'">'+a[0]+'<small>'+a[1]+' · '+a[2]+'</small></button>').join('')+'</div>','roles');document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{if(s.mooringOp){toast('Aguarde concluir os cabos antes de trocar de posto.');return}if(s.task){toast('Conclua a tarefa antes de trocar de função.');return}s.role=+b.dataset.role;cam=S.roles[s.role][1]==='Convés'?2:S.roles[s.role][1]==='Máquinas'?4:1;close();save();update();toast('Posto: '+S.roles[s.role][0])})}
+function roles(){popup('Escolher função a bordo','<p>Troque de posto e execute ordens específicas. A carreira virtual é compartilhada nesta alpha.</p><div class="list">'+S.roles.map((a,i)=>'<button data-role="'+i+'" class="'+(i===s.role?'active':'')+'">'+a[0]+'<small>'+a[1]+' · '+a[2]+'</small></button>').join('')+'</div>','roles');document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{if(s.mooringOp){toast('Aguarde concluir os cabos antes de trocar de posto.');return}if(s.task){toast('Conclua a tarefa antes de trocar de função.');return}s.role=+b.dataset.role;cargoViews.delete(s);cam=S.roles[s.role][1]==='Convés'?2:S.roles[s.role][1]==='Máquinas'?4:1;deckFollow=!!anim&&cam===2;if(anim)anim.eyes=!!(deckFollow&&anim.routes);walkHud();close();save();update();toast('Posto: '+S.roles[s.role][0])})}
 function manifest(){if(s.voyage){voyageManifest();return}if(s.serviceOrder){serviceManifest();return}popup('Manifesto · OS 001','<p>Origem: Porto do Açu · 60 t de carga seca. Destinos em sequência: P-25 e P-31 (manifesto fictício).</p>'+S.cargo.map((c,i)=>'<div class="item"><div>'+c[0]+'<small>'+S.ports[c[1]].name+' · '+c[2]+' t</small></div><strong>'+['No porto','A bordo','Entregue'][s.cargo[i]]+'</strong></div>').join('')+parcelText(s.bulk||S.parcel('diesel','bport','b'))+'<p style="margin-top:12px">Manifesto fictício de jogo.</p>','manifest')}
 function engine(){popup('Disponibilidade de máquinas','<button id="openCCM" class="primary">CCM · Tanques e lastro</button><p>Uma falha simulada reduz a propulsão, desativa DP e interrompe a transferência.</p>'+s.engines.map((a,i)=>'<div class="item"><div>Propulsor '+(i?'boreste':'bombordo')+'<small>'+(a?(S.mainRunning(s,i)?'Em funcionamento':'Parado no cais'):'Avaria simulada')+'</small></div><button data-engine="'+i+'">'+(a?'Simular falha':'Restabelecer')+'</button></div>').join('')+s.thrusterAvailable.map((a,i)=>'<div class="item"><div>'+(i?'Stern Thruster · popa':'Bow Thruster · proa')+'<small>'+(a?'Disponível':'Avaria simulada')+'</small></div><button data-thr-failure="'+i+'">'+(a?'Simular falha':'Restabelecer')+'</button></div>').join('')+'<p class="warning" style="margin-top:12px">Modelo de jogo, não lógica de instalação real.</p>','engine');$('openCCM').onclick=ccmPanel;document.querySelectorAll('[data-engine]').forEach(b=>b.onclick=()=>{S.failure(s,+b.dataset.engine);save();engine();update()});document.querySelectorAll('[data-thr-failure]').forEach(b=>b.onclick=()=>{S.thrusterFailure(s,+b.dataset.thrFailure);save();engine();update()})}
 function anchor(){
@@ -1483,7 +1555,7 @@ function seaTrial(knots,from){
  if(clearView)$('viewToggle').onclick();
  update();toast('Treino · '+knots+' nós de '+degrees(from)+' · ondas de '+metres(seaWeather(s).height));
 }
-function settings(){popup('Configurações · Alpha 0.9.33','<p>Simulador 3D original e local. Sem pagamentos reais ou cadastro.</p><button id="audioSettings">Som a bordo · volumes</button><div class="item"><label for="gfx">Qualidade gráfica</label><select id="gfx">'+[["auto","Automática"],["economy","Econômica"],["balanced","Equilibrada"],["high","Alta"]].map(([mode,label])=>'<option value="'+mode+'" '+(quality===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div><div class="item"><label for="sky">Tempo e mar</label><select id="sky">'+Object.entries(skyModes).map(([mode,label])=>'<option value="'+mode+'" '+((s.sky||'variavel')===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div>'+seaSettings()+'<div class="item"><label for="factor">Tempo</label><select id="factor">'+S.timeScales.map(x=>'<option value="'+x+'" '+(x>S.clockLimit(s)?'disabled ':'')+(x===s.factor?'selected':'')+'>×'+x+'</option>').join('')+'</select></div><div class="item"><label for="plan">Plano de demonstração</label><select id="plan"><option value="free" '+(s.plan==='free'?'selected':'')+'>Gratuito</option><option value="pro" '+(s.plan==='pro'?'selected':'')+'>Pro teste</option></select></div><div class="item"><label for="weather">Corrente</label><select id="weather" '+(s.plan==='free'?'disabled':'')+'><option value="normal" '+(!s.rough?'selected':'')+'>Normal</option><option value="rough" '+(s.rough?'selected':'')+'>Corrente forte</option></select></div><p>Gratuito: campanha completa. Pro teste: corrente forte e exercício independente de avaria.</p><div class="list"><button id="free">'+(campaign?'Voltar à viagem':'Treino de manobra (sem afetar a viagem)')+'</button><button id="portPractice">Treinar entrada do Porto do Açu T2</button><button id="berthPractice">Treinar atracação no Açu (junto ao cais)</button><button id="berthBoreste">Treinar berço convencional · boreste</button><button id="pierPractice">Portos e berços · Açu e Macaé</button><button id="slipPractice">Treinar entrada em gaveta (Slip)</button><button id="portOverview">Vista aérea do terminal B-Port</button><button id="inspectPSV">PSV em navegação · entardecer</button><button id="deckDay">Inspecionar convés · dia</button><button id="deckNight">Inspecionar convés · noite</button><button id="plantPractice">Conhecer a praça de máquinas</button><button id="walkPractice">Explorar a embarcação a pé</button><button id="sideNight">Inspecionar corredor BE · noite</button><button id="rescueNight">Inspecionar salvatagem · noite</button><button id="approachPractice">Treinar aproximação offshore</button><button id="failure" '+(s.plan==='free'?'disabled':'')+'>Exercício Pro: perda de propulsor</button><button id="restart">Nova viagem (mantém XP)</button><button id="save">Salvar e continuar</button><button id="anchorMenu">Ferro e fundeio</button><button id="engineMenu">Praça de máquinas</button><button id="onboardMenu">A bordo / manifesto</button></div><p style="margin-top:12px">Teclado: W/S propulsão, A/D guinada, Q/E lateral, espaço neutro, C câmera. Arraste o cenário para orbitar. Não é treinamento homologado ou carta náutica.</p>','settings');$('audioSettings').onclick=soundMenu;$('gfx').onchange=e=>{setGraphics(e.target.value);toast('Qualidade gráfica ajustada.')};$('inspectPSV').onclick=()=>{close();inspectPSV(s.sky)};$('deckDay').onclick=()=>{close();inspectDeck(false)};$('deckNight').onclick=()=>{close();inspectDeck(true)};$('plantPractice').onclick=()=>{close();inspectDeck(false);beginWalk(-1)};$('walkPractice').onclick=()=>{close();inspectDeck(false);beginWalk(0)};$('sideNight').onclick=()=>{close();inspectDeck(true,8)};$('rescueNight').onclick=()=>{close();inspectDeck(true,9)};$('factor').onchange=e=>setTime(+e.target.value);$('plan').onchange=e=>{s.plan=e.target.value;if(s.plan==='free')s.rough=false;save();settings()};$('weather').onchange=e=>{s.rough=e.target.value==='rough';save()};bindSeaSettings();$('restart').onclick=()=>{close();reset()};$('free').onclick=()=>{close();togglePractice()};$('berthBoreste').onclick=()=>{close();conventionalBE()};$('pierPractice').onclick=()=>portCatalogue();$('slipPractice').onclick=slipMenu;$('portOverview').onclick=()=>{close();portOverview()};$('approachPractice').onclick=()=>{close();togglePractice(true)};$('portPractice').onclick=()=>{close();togglePractice('port')};$('berthPractice').onclick=()=>{close();togglePractice('berth')};$('failure').onclick=()=>{if(s.hose||anim||s.mooringOp){toast('Finalize a operação primeiro.');return}togglePractice(true);s.stage=5;s.x=S.ports.a.x-130;s.z=S.ports.a.z-200;s.h=0;s.u=s.w=s.throttle=0;s.moored=s.dp=s.guide=false;s.anchor='peado';s.engines=[true,true];S.failure(s,1);close();save();update();toast('Avaria de boreste simulada.')};$('save').onclick=()=>{save();close();toast('Progresso salvo neste aparelho.')};$('anchorMenu').onclick=anchor;$('engineMenu').onclick=engine;$('onboardMenu').onclick=onboard}
+function settings(){popup('Configurações · Alpha 0.9.34','<p>Simulador 3D original e local. Sem pagamentos reais ou cadastro.</p><button id="audioSettings">Som a bordo · volumes</button><div class="item"><label for="gfx">Qualidade gráfica</label><select id="gfx">'+[["auto","Automática"],["economy","Econômica"],["balanced","Equilibrada"],["high","Alta"]].map(([mode,label])=>'<option value="'+mode+'" '+(quality===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div><div class="item"><label for="sky">Tempo e mar</label><select id="sky">'+Object.entries(skyModes).map(([mode,label])=>'<option value="'+mode+'" '+((s.sky||'variavel')===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div>'+seaSettings()+'<div class="item"><label for="factor">Tempo</label><select id="factor">'+S.timeScales.map(x=>'<option value="'+x+'" '+(x>S.clockLimit(s)?'disabled ':'')+(x===s.factor?'selected':'')+'>×'+x+'</option>').join('')+'</select></div><div class="item"><label for="plan">Plano de demonstração</label><select id="plan"><option value="free" '+(s.plan==='free'?'selected':'')+'>Gratuito</option><option value="pro" '+(s.plan==='pro'?'selected':'')+'>Pro teste</option></select></div><div class="item"><label for="weather">Corrente</label><select id="weather" '+(s.plan==='free'?'disabled':'')+'><option value="normal" '+(!s.rough?'selected':'')+'>Normal</option><option value="rough" '+(s.rough?'selected':'')+'>Corrente forte</option></select></div><p>Gratuito: campanha completa. Pro teste: corrente forte e exercício independente de avaria.</p><div class="list"><button id="free">'+(campaign?'Voltar à viagem':'Treino de manobra (sem afetar a viagem)')+'</button><button id="portPractice">Treinar entrada do Porto do Açu T2</button><button id="berthPractice">Treinar atracação no Açu (junto ao cais)</button><button id="berthBoreste">Treinar berço convencional · boreste</button><button id="pierPractice">Portos e berços · Açu e Macaé</button><button id="slipPractice">Treinar entrada em gaveta (Slip)</button><button id="portOverview">Vista aérea do terminal B-Port</button><button id="inspectPSV">PSV em navegação · entardecer</button><button id="deckDay">Inspecionar convés · dia</button><button id="deckNight">Inspecionar convés · noite</button><button id="plantPractice">Conhecer a praça de máquinas</button><button id="walkPractice">Explorar a embarcação a pé</button><button id="sideNight">Inspecionar corredor BE · noite</button><button id="rescueNight">Inspecionar salvatagem · noite</button><button id="approachPractice">Treinar aproximação offshore</button><button id="failure" '+(s.plan==='free'?'disabled':'')+'>Exercício Pro: perda de propulsor</button><button id="restart">Nova viagem (mantém XP)</button><button id="save">Salvar e continuar</button><button id="anchorMenu">Ferro e fundeio</button><button id="engineMenu">Praça de máquinas</button><button id="onboardMenu">A bordo / manifesto</button></div><p style="margin-top:12px">Teclado: W/S propulsão, A/D guinada, Q/E lateral, espaço neutro, C câmera. Arraste o cenário para orbitar. Não é treinamento homologado ou carta náutica.</p>','settings');$('audioSettings').onclick=soundMenu;$('gfx').onchange=e=>{setGraphics(e.target.value);toast('Qualidade gráfica ajustada.')};$('inspectPSV').onclick=()=>{close();inspectPSV(s.sky)};$('deckDay').onclick=()=>{close();inspectDeck(false)};$('deckNight').onclick=()=>{close();inspectDeck(true)};$('plantPractice').onclick=()=>{close();inspectDeck(false);beginWalk(-1)};$('walkPractice').onclick=()=>{close();inspectDeck(false);beginWalk(0)};$('sideNight').onclick=()=>{close();inspectDeck(true,8)};$('rescueNight').onclick=()=>{close();inspectDeck(true,9)};$('factor').onchange=e=>setTime(+e.target.value);$('plan').onchange=e=>{s.plan=e.target.value;if(s.plan==='free')s.rough=false;save();settings()};$('weather').onchange=e=>{s.rough=e.target.value==='rough';save()};bindSeaSettings();$('restart').onclick=()=>{close();reset()};$('free').onclick=()=>{close();togglePractice()};$('berthBoreste').onclick=()=>{close();conventionalBE()};$('pierPractice').onclick=()=>portCatalogue();$('slipPractice').onclick=slipMenu;$('portOverview').onclick=()=>{close();portOverview()};$('approachPractice').onclick=()=>{close();togglePractice(true)};$('portPractice').onclick=()=>{close();togglePractice('port')};$('berthPractice').onclick=()=>{close();togglePractice('berth')};$('failure').onclick=()=>{if(s.hose||anim||s.mooringOp){toast('Finalize a operação primeiro.');return}togglePractice(true);s.stage=5;s.x=S.ports.a.x-130;s.z=S.ports.a.z-200;s.h=0;s.u=s.w=s.throttle=0;s.moored=s.dp=s.guide=false;s.anchor='peado';s.engines=[true,true];S.failure(s,1);close();save();update();toast('Avaria de boreste simulada.')};$('save').onclick=()=>{save();close();toast('Progresso salvo neste aparelho.')};$('anchorMenu').onclick=anchor;$('engineMenu').onclick=engine;$('onboardMenu').onclick=onboard}
 $('action').onclick=()=>{
  if(!campaign&&!s.mooringOp&&!s.moored&&!s.grounded&&S.portCall(s)?.cleared!==false&&S.current(s)[3]==='dock'&&s.anchor!=='pronto'&&!missionExpanded){anchor();return}
  action();
@@ -1507,7 +1579,7 @@ let joyPointer=null;const joy=$('joystick');function moveJoy(e){let b=joy.getBou
 function displayJoy(){let x=S.clamp((held.jx||0)+(held.right?1:0)-(held.left?1:0),-1,1),scale=(joy.clientWidth||75)*.34;$('joyknob').style.transform='translate(calc(-50% + '+x*scale+'px),-50%)';joy.setAttribute('aria-valuenow',Math.round(x*100));}
 function releaseJoy(){joyPointer=null;held.jx=0;displayJoy();}joy.addEventListener('pointerdown',e=>{e.preventDefault();if(S.propulsionBlock(s)){toast(S.propulsionBlock(s));return;}joyPointer=e.pointerId;joy.setPointerCapture(e.pointerId);moveJoy(e)});joy.addEventListener('pointermove',e=>{if(joyPointer===e.pointerId)moveJoy(e)});for(let ev of ['pointerup','pointercancel','lostpointercapture'])joy.addEventListener(ev,e=>{if(joyPointer===e.pointerId)releaseJoy()});
 for(let b of document.querySelectorAll('[data-hold]')){let k=b.dataset.hold;b.addEventListener('pointerdown',e=>{e.preventDefault();if(s.thrusterAvailable.every((_,i)=>S.thrusterBlock(s,i))){toast('Thrusters indisponíveis.');return;}b.setPointerCapture(e.pointerId);held[k]=true;b.classList.add('active')});for(let ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>{held[k]=false;b.classList.remove('active')})}
-function releaseTouches(){walkHeld={};held={};manetePointer=null;pointer=null;releaseJoy();showKeys()}
+function releaseTouches(){resetWalk();held={};manetePointer=null;pointer=null;releaseJoy();showKeys()}
 window.addEventListener('blur',releaseTouches);
 window.matchMedia?.('(orientation: landscape)')?.addEventListener?.('change',releaseTouches);
 const keys={a:'left',d:'right',q:'bb',e:'be',arrowleft:'left',arrowright:'right'};
@@ -1573,7 +1645,7 @@ function bindScene(scene){
   if(i>=0)scopePage(i);
  });
  scene.addEventListener('webglcontextlost',e=>{e.preventDefault();useSoftwareRenderer()});
- scene.addEventListener('pointerdown',e=>{pointer=[e.clientX,e.clientY];initialTap=pointer.slice();scene.setPointerCapture(e.pointerId);if(cam===2)deckFollow=false});
+ scene.addEventListener('pointerdown',e=>{pointer=[e.clientX,e.clientY];initialTap=pointer.slice();scene.setPointerCapture(e.pointerId);if(cam===2){deckFollow=false;if(anim)anim.eyes=false}});
  scene.addEventListener('pointermove',e=>{if(!pointer)return;let dx=e.clientX-pointer[0],dy=e.clientY-pointer[1];if(cam===11){
  sternYaw=S.clamp(sternYaw+dx*.008,sternFocus>0?-.35:-1.6,sternFocus<0?.35:1.6);
  sternDepth=S.clamp(sternDepth+dy*.007,.02,1.19);
@@ -1581,11 +1653,28 @@ function bindScene(scene){
  for(let e of ['pointerup','pointercancel','lostpointercapture'])scene.addEventListener(e,()=>pointer=null);
  scene.addEventListener('wheel',e=>{if(cam===11)sternScale=S.clamp(sternScale+e.deltaY*.001,.80,1.55);else zoom=S.clamp(zoom+e.deltaY*.08,70,practiceMode==='overview'?1450:300);e.preventDefault()},{passive:false})
 }bindScene($('scene'));
-for(let b of document.querySelectorAll('[data-walk]')){let k=b.dataset.walk;
- b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);walkHeld[k]=true;b.classList.add('active')});
- for(let ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>{walkHeld[k]=false;b.classList.remove('active')});
- b.onclick=e=>{if(e.detail===0&&cam===10)walkAdvance({[k]:true},.15)};
+const walkPad=$('walkPad');
+function steerWalk(e){
+ if(walkingTouch?.id!==e.pointerId)return;
+ const rect=walkPad.getBoundingClientRect(),radius=rect.width*.36;
+ const x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2;
+ const length=Math.hypot(x,y),amount=S.clamp((length/radius-.095)/.905,0,1);
+ const dx=amount*x/(length||1),dy=amount*y/(length||1);
+ walkingTouch.x=dx;walkingTouch.f=-dy;
+ $('walkThumb').style.transform='translate('+dx*radius*.89+'px,'+dy*radius*.89+'px)';
 }
+walkPad.addEventListener('pointerdown',e=>{
+ if(walkingTouch||cam!==10)return;
+ e.preventDefault();walkPad.setPointerCapture(e.pointerId);
+ walkingTouch={id:e.pointerId};steerWalk(e);
+});
+walkPad.addEventListener('pointermove',steerWalk);
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])walkPad.addEventListener(ev,e=>{
+ if(e.pointerId===walkingTouch?.id){walkingTouch=null;$('walkThumb').style.transform=''}
+});
+for(const b of document.querySelectorAll('[data-walk]'))b.onclick=e=>{
+ if(e.detail===0&&cam===10)walkAdvance({[b.dataset.walk]:true},.15);
+};
 $('standUp').onclick=()=>{scopePage(-1);switchCamera(10)};
 $('walkExit').onclick=()=>switchCamera(walkReturn);
 
@@ -2434,7 +2523,7 @@ function frame(now){let dt=Math.max(0,Math.min(.5,(now-last)/1000));last=now;if(
   }else console.error(e);
  }
  if(now-ui>150){update();ui=now}if(now-stored>3000){save();stored=now}requestAnimationFrame(frame)}
-window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden){walkHeld={};held={};manetePointer=null;releaseJoy();save();}last=performance.now()});
+window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden){resetWalk();held={};manetePointer=null;releaseJoy();save();}last=performance.now()});
 try{
  const choice=new URLSearchParams(location.search||'').get('campanha');
  if(choice==='1'||choice!=='0'&&localStorage.getItem('offshore-active')==='campaign'||!location.search&&!localStorage.getItem(key)&&!localStorage.getItem(voyageKey))enterCampaign()

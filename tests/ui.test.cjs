@@ -619,3 +619,24 @@ console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à 
  assert.equal(run('JSON.stringify(s.voyage)'),saved);
  console.log('PASS — dez lingadas em vagas distintas e retorno à campanha');
 }
+{
+ const run=src=>vm.runInContext(src,c);
+ run("if(campaign)togglePractice();cargoExercise(false)");
+ assert.equal(run("cam"),6);
+ run("switchCamera(1);wing=-1;bridgeLook=.37;anim.elapsed=22;finishHoist();action()");
+ assert.ok(run("anim&&cam===1&&wing===-1&&bridgeLook===.37"));
+ nodes.rigEyes.onclick();assert.ok(run("cam===2&&anim.eyes"));
+ run("anim.elapsed=22;finishHoist();action()");
+ assert.ok(run("cam===2&&anim.eyes"));
+ nodes.rigCam.onclick();assert.ok(run("cam===6&&!anim.eyes"));
+ run("anim.waiting='Engatar gato';rigCommand()");
+ assert.equal(run("cam"),6);
+ run("cancelLift();togglePractice();visitPoint('mcp');walker.x=1.46;walker.z=-.72;walker.yaw=Math.PI");
+ assert.ok(run("cam===10"));
+ run('walkAdvance({up:true},.02)');assert.ok(run('walker.forward>0&&walker.forward<1'));
+ run("for(let j=0;j<130;j++)walkAdvance({up:true},1/45)");
+ assert.ok(run('walker.z<-6&&Math.abs(walker.y-.57)<.01'));
+ run('for(let j=0;j<30;j++)walkAdvance({},1/45)');
+ assert.equal(run('walker.forward'),0);
+ console.log('PASS — postos fixos entre lingadas, comando manual e caminhada assistida');
+}
