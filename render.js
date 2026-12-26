@@ -2474,6 +2474,7 @@ function accommodations(s,t,cam,drawActor=null){
   g.append(poseGeo(cabinLeaf(level),d.x,y,d.z+.60,s.shutDoors?.[d.id]?0:-d.side*Math.PI/2));
  }
  for(const {id,station:k,position:p} of Offshore.crewRoutine(s)){
+  if(deckTracks.get(s)?.get(id)?.returning&&!s.balance?.loss&&!Offshore.roughWeather(s))continue;
   function actor(x,z,a,base=0){
    const ph=((Math.floor(t*(k==='meal'?3:4))+id*5)%12+12)%12;
    const beat=(t+id*5.71)%(14+id%5);
@@ -2532,9 +2533,86 @@ function holdDeck(s,id,x,z,yaw,phase,t){
  deckTracks.get(s).set(id,{x,z,yaw,phase,t});
  return [x,z,yaw,phase,id];
 }
+// Track a change of station in ship coordinates. Reverse the painted escape
+// route for a climb to the forecastle, using its real stair and deck heights.
+function postPath(old,post){
+ const path=[],side=post.side==='BB'?-1:1,upper=walkLevels[1]+.02,lower=walkLevels[0]+.02;
+ const add=(x,z,y=lower)=>path.push({x,z,y});
+ const end=post.bow?[side*1.02,31.12,upper]:[side*7.97,-47.09,lower];
+ if(!old)return [{x:end[0],z:end[1],y:end[2]}];
+ const wasBow=old.y>lower+.1;
+ if(wasBow&&!post.bow){
+  for(const [x,z,l] of escapeRoute(Math.sign(old.x)||side))add(x,z,walkLevels[l]+.02);
+ }
+ if(!wasBow&&post.bow){
+  if(Math.abs(old.x)>7.6){add(old.x,6.31);add(2.8,6.31);add(2.8,1.98)}
+  else{add(Math.sign(old.x)*.52,old.z);add(Math.sign(old.x)*.52,1.98)}
+  for(const [x,z,l] of escapeRoute(side).reverse().slice(1))add(x,z,walkLevels[l]+.02);
+ }
+ if(!post.bow){
+  if(!wasBow&&Math.abs(old.x)>7.6&&Math.sign(old.x)===side){add(...end);return path}
+  if(!wasBow){
+   if(Math.abs(old.x)>7.6)add(old.x,1.98);
+   else{add(Math.sign(old.x)*.52,old.z);add(Math.sign(old.x)*.52,1.98)}
+  }
+  add(side*7.97,1.98);
+ }
+ add(...end);
+ return path;
+}
+function postPose(t,s,post){
+ const {id,bow,side,watchKind,position}=post,sign=side==='BB'?-1:1;
+ const [speed,length]=habits[id],old=deckTracks.get(s)?.get(id);
+ const key=post.place;
+ let q=old;
+ if(!q||Math.abs(t-q.t)>15){
+  const start=postPath(null,post)[0];
+  q={...start,t,phase:0,yaw:bow?0:Math.PI};
+ }
+ const path=q.post===key?q.path:postPath(old===q?q:null,post);
+ const dt=Offshore.clamp(t-q.t,0,.35),goal=path[0];
+ const dx=goal?goal.x-q.x:0,dz=goal?goal.z-q.z:0,dy=goal?goal.y-(q.y??3.32):0;
+ const distance=Math.hypot(dx,dz,dy),step=Math.min(distance,speed*dt),f=step/(distance||1);
+ if(step>=distance&&goal)path.shift();
+ const beat=(t+position*5)%10;
+ const radio=watchKind!=='bar'&&beat<2.7;
+ const scan=Math.sin(t*.59+id);
+ const facing=sign*((bow?watchKind==='bar'?.37:1.08:2.18)+scan*.34);
+ const turn=Offshore.angle((distance>.02?Math.atan2(dx,dz):facing)-q.yaw);
+ const yaw=q.yaw+Offshore.clamp(turn,-3*dt,3*dt);
+ const row=holdDeck(s,id,q.x+dx*f,q.z+dz*f,yaw,q.phase+step*Math.PI/length,t);
+ const y=(q.y??3.32)+dy*f;
+ Object.assign(deckTracks.get(s).get(id),{post:key,path,y});
+ const u=radio?beat:beat-3.5,rest=path.length?0:ramp(u,0,.5)-ramp(u,2,2.65);
+ row.push({pace:step>.0001?1:0,rest:Math.round(rest*4)/4,clock:Math.floor(beat*2)/2,gesture:radio?'radio':'observe'},y);
+ return row;
+}
+// Following the final lift, walk back along the centre aisle. An intervening
+// lift can still take over from the exact last foot position.
+function standDown(s){
+ const tracks=deckTracks.get(s);
+ if(!tracks||['landOld','take','give','collect','land','load','unload'].includes(Offshore.current(s)?.[3]))return;
+ for(const [id,q] of tracks)if(q.rigger)q.returning=true;
+}
+function walkBack(s,t,id,q){
+ const [speed,length]=habits[id],aisle=id%2?.52:-.52;
+ const dx=aisle-q.x,dz=Math.abs(dx)>.01?0:2.1-q.z;
+ const d=Math.hypot(dx,dz),step=Math.min(d,speed*Offshore.clamp(t-q.t,0,.35)),f=step/(d||1);
+ const row=holdDeck(s,id,q.x+dx*f,q.z+dz*f,q.yaw+Offshore.clamp(Offshore.angle(Math.atan2(dx,dz)-q.yaw),-.2,.2),q.phase+step*Math.PI/length,t);
+ if(d<.01)deckTracks.get(s).delete(id);
+ else deckTracks.get(s).get(id).returning=true;
+ row.push({pace:1,clock:0,rest:0,gesture:'rest'});
+ return row;
+}
 function crewCycle(t,s){
  if(s.rescue||Offshore.dockCycle(s))return [];
- return Offshore.crewRoutine(s).filter(m=>m.station==='deck').map(({id,position})=>{
+ const people=Offshore.crewRoutine(s),tracks=deckTracks.get(s);
+ const leaving=m=>tracks?.get(m.id)?.returning&&!s.balance?.loss&&!Offshore.roughWeather(s);
+ return people.filter(m=>m.station==='deck'||m.station==='approach'||leaving(m)).map(m=>{
+  const {id,position}=m;
+  if(m.station==='approach')return postPose(t,s,m);
+  if(leaving(m))return walkBack(s,t,id,tracks.get(id));
+  if(tracks?.get(id)?.post)tracks.delete(id);
   const [speed,length,,,gesture]=habits[id],old=deckTracks.get(s)?.get(id);
   const x=position?.77:-.77,center=position?-12:-34,span=position?4.6:5.4;
   const duration=2*span/speed+.52,pause=3+id%4*.83,period=duration+pause;
@@ -3285,7 +3363,7 @@ function planRiggers(s,a,positions){
    const prev=path.at(-1),len=prev?Math.hypot(prev.x-x,prev.z-z):0;
    if(!prev||len>.001)path.push({x,z,total:(prev?.total||0)+len});
   };
-  if(old){
+  if(old&&!old.post){
    add(old.x,old.z);
    if(Math.abs(end[1]-old.z)>.65||Math.sign(old.x)!==Math.sign(end[0])){
     const aisle=i?.52:-.52;
@@ -3344,6 +3422,7 @@ function lifting(s,anim,t,local,positions){
     if(ship){
      const dx=base[0]-q.deck[0],dz=base[2]-q.deck[2];
      holdDeck(s,id,q.x+dx*Math.cos(s.h)-dz*Math.sin(s.h),q.z+dx*Math.sin(s.h)+dz*Math.cos(s.h),yaw-s.h,walk,t);
+     deckTracks.get(s).get(id).rigger=true;
     }
     const free=localFrame(base,yaw)(0,1.065,.36);
     deckWorker(geo,base,yaw,amount,walk,amount>.001?interpolate(free,goal,amount):null,id,ship?crewLook(s,id):id,ship&&!i&&anim.eyes,{pace:foot?1:stride,clock:t});
@@ -5654,7 +5733,7 @@ g.depthMask(true);g.enable(g.DEPTH_TEST);g.useProgram(this.p);uniformLight(this.
   this.draw(this.panes[level],motion.matrix);
   g.disable(g.BLEND);g.depthMask(true);g.uniform1f(inside,0);
  }
- if(!anim&&!s.mooringOp)for(let [x,z,a,ph,id,mood] of crewCycle(t,s))this.drawPerson(deckPose(s,id,ph,mood),M.mul(motion.matrix,M.pose(x,3.32,z,a)));this.drawTransient(wildlifeGeo(s,t),M.pose(s.x,0,s.z));if(!s.stowage)for(let i=0;i<s.cargo.length;i++){
+ if(!anim&&!s.mooringOp)for(let [x,z,a,ph,id,mood,y=3.32] of crewCycle(t,s))this.drawPerson(deckPose(s,id,ph,mood),M.mul(motion.matrix,M.pose(x,y,z,a)));this.drawTransient(wildlifeGeo(s,t),M.pose(s.x,0,s.z));if(!s.stowage)for(let i=0;i<s.cargo.length;i++){
   if(anim?.i===i||s.cargo[i]!==1)continue;
   const [x,z]=this.pos[i];this.draw(this.cargo[i],M.mul(motion.matrix,M.pose(x,3.3,z)));
  }
@@ -5925,7 +6004,7 @@ const local=motion.point;
  // Always composite the ship and quay already projected, even if a later
  // dynamic model fails. Let the frame handler report the original error.
  try{
- if(cam===10&&eye[1]<7){aboard(machinery());aboard(ccmDisplays(s));if(s.balance?.tons)aboard(floodedRooms(s));for(const z of doorFrames)aboard(pressureDoor(),leafPose(s,z))}if(exteriorGlazing(s,eye,cam))aboard(this.glazing);let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){this.lashGeo=s.stowage?stowageGeo(s,anim):cargoLashings(s,anim?.i);this.lashKey=lashKey}aboard(this.lashGeo);if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])aboard(bridgeInstruments(s,time,cam===6,true));aboard(accommodations(s,time,cam));if(!anim&&!s.mooringOp)for(let [x,z,a,ph,id,mood] of crewCycle(time,s))aboard(deckPose(s,id,ph,mood),M.pose(x,3.32,z,a));mesh(wildlifeGeo(s,time),s.x,0,s.z);const barrier=containmentGeo(s,time);if(barrier)mesh(barrier,s.x,0,s.z,s.h);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){
+ if(cam===10&&eye[1]<7){aboard(machinery());aboard(ccmDisplays(s));if(s.balance?.tons)aboard(floodedRooms(s));for(const z of doorFrames)aboard(pressureDoor(),leafPose(s,z))}if(exteriorGlazing(s,eye,cam))aboard(this.glazing);let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){this.lashGeo=s.stowage?stowageGeo(s,anim):cargoLashings(s,anim?.i);this.lashKey=lashKey}aboard(this.lashGeo);if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])aboard(bridgeInstruments(s,time,cam===6,true));aboard(accommodations(s,time,cam));if(!anim&&!s.mooringOp)for(let [x,z,a,ph,id,mood,y=3.32] of crewCycle(time,s))aboard(deckPose(s,id,ph,mood),M.pose(x,y,z,a));mesh(wildlifeGeo(s,time),s.x,0,s.z);const barrier=containmentGeo(s,time);if(barrier)mesh(barrier,s.x,0,s.z,s.h);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){
   if(anim?.i===i||s.cargo[i]!==1)continue;
   const [x,z]=this.pos[i];aboard(this.cargo[i],M.pose(x,3.3,z));
  }
