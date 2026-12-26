@@ -565,6 +565,11 @@ body.in-yard :is(header,#mission,#controls,#hud,#stationKeys,#bridgeSwitch,#wing
 #yardPanel button{grid-column:2;grid-row:1/3;min-height:42px}
 #yardPanel .bar{grid-column:1/-1;margin-bottom:0}
 @media (orientation:portrait) and (pointer:coarse){body:has(#thrusterPanel:not([hidden])) #toast{bottom:calc(190px + env(safe-area-inset-bottom));pointer-events:none}}
+body.launch-view :is(#toast,#controls,#hud,#rolebar,#unitMarker,#viewSafe,#azToggle){display:none!important}
+body.launch-view #mission{top:calc(var(--edge-t,6px) + 42px)!important}
+#boatAngle{position:absolute;z-index:5;bottom:calc(var(--edge-b,8px) + 164px);left:50%;transform:translateX(-50%);padding:8px 14px;background:#0e2836ed;border:1px solid #a0e5d9aa;color:#eafffe}
+body.launch-view #boatAngle{bottom:max(18px,env(safe-area-inset-bottom))}
+@media(orientation:landscape){#boatAngle{bottom:max(13px,env(safe-area-inset-bottom))}}
 </style></head><body><canvas id="scene" aria-label="Cenário 3D offshore"></canvas><div id="unitMarker" hidden aria-hidden="true"><span id="unitMarkerLabel"></span><i></i></div><header><div class="brand"><b>◈</b><div>OFFSHORE<small>OPERAÇÕES MARÍTIMAS</small></div></div><div class="top"><span id="offline" class="pill">● LOCAL</span><button id="timeTop" aria-label="Escolher aceleração do tempo">⏱ ×1</button><button id="azToggle">AZ</button><button id="camera">◉ Proa</button><button id="fovToggle" hidden aria-label="Campo de visão">80°</button><button id="viewToggle" aria-label="Alternar controles e vista livre" aria-pressed="false">Ver</button><button id="mapToggle" aria-label="Carta">Carta</button><button id="speaker" aria-label="Ativar som" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3Z" fill="currentColor"/><path class="on" d="M15.5 8q4 4 0 8M18.5 5q7 7 0 14"/><path class="off" d="M16 9l6 6m0-6-6 6"/></svg></button><button id="menu" aria-label="Configurações">☰</button></div></header>
 <section id="rescuePanel" hidden><div><strong id="rescueTitle"></strong><span id="rescueRead"></span></div><button id="rescueAct" class="primary"></button><button id="rescueExit">Sair</button></section>
 <div id="heelPanel" hidden>
@@ -587,7 +592,7 @@ body.in-yard :is(header,#mission,#controls,#hud,#stationKeys,#bridgeSwitch,#wing
  <i id="rigProgress"></i>
 </section>
 <section class="panel" id="yardPanel" hidden><strong id="yardTitle"></strong><small id="yardDetail"></small><button id="yardSkip">Pular cena</button><div class="bar"><i id="yardProgress"></i></div></section>
-<aside id="mission" class="panel compact"><div class="caption"><div><i class="dot"></i>MISSÃO</div><div id="missionHead"><span id="number"></span><button id="practiceBtn" title="Treinar manobras sem afetar a viagem">Treino</button><button id="radioBtn" hidden>VHF</button><button id="missionMore" aria-label="Mostrar detalhes da missão">Detalhes ▾</button></div></div><button id="watchLine" hidden></button><div id="dpStrip" hidden><div><strong id="dpRange"></strong><span id="dpOffset"></span></div><button id="dpConfirm" disabled></button></div><h1 id="title"></h1><p id="desc"></p><div id="extra"></div><div class="bar"><i id="progress"></i></div><div class="foot"><span id="distance"></span><button id="action" class="primary"></button></div><div id="routeSummary" hidden></div><div id="opStatus" hidden></div><div id="msg" role="status" aria-live="polite"></div></aside>
+<button id="boatAngle" hidden>Vista geral</button><aside id="mission" class="panel compact"><div class="caption"><div><i class="dot"></i>MISSÃO</div><div id="missionHead"><span id="number"></span><button id="practiceBtn" title="Treinar manobras sem afetar a viagem">Treino</button><button id="radioBtn" hidden>VHF</button><button id="missionMore" aria-label="Mostrar detalhes da missão">Detalhes ▾</button></div></div><button id="watchLine" hidden></button><div id="dpStrip" hidden><div><strong id="dpRange"></strong><span id="dpOffset"></span></div><button id="dpConfirm" disabled></button></div><h1 id="title"></h1><p id="desc"></p><div id="extra"></div><div class="bar"><i id="progress"></i></div><div class="foot"><span id="distance"></span><button id="action" class="primary"></button></div><div id="routeSummary" hidden></div><div id="opStatus" hidden></div><div id="msg" role="status" aria-live="polite"></div></aside>
 <div id="map" class="panel" hidden><div class="caption">CARTA DO SIMULADOR <span>N ↑</span></div><canvas id="chart" width="380" height="270"></canvas><div class="depthRow"><div id="bottomLegend" hidden></div><button id="probe" hidden>Sondar</button></div><div id="target" hidden></div><div id="plotInfo">Escolha um destino.</div><strong id="routeLeg" hidden></strong><div class="chart-actions"><button id="plotMission">Missão</button><button id="destinations">Destinos</button><button id="mapScale">Escala</button></div><div class="chart-actions"><button id="plotAdd">+ Ponto</button><button id="plotNext" hidden>Próx. ponto</button><button id="clearPlot" hidden>Limpar</button></div><button id="plotGo" class="primary" hidden>Usar rumo no piloto</button><div id="oceanSource" hidden><a target="_blank" rel="noopener" href="https://www.marinha.mil.br/chm/dados-do-segnav-cartas-raster/bacia-de-campos">DHN · carta 1550 ↗</a> · relevo NOAA ETOPO 2022</div><div id="geoLabel"></div><div id="anpAttribution">ANP · instalações 11/2026 · carta de jogo, não usar para navegação</div><div id="geoAttribution" hidden><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · ODbL · ⚓ verde disponível · lilás especial</div></div><div id="rolebar" class="panel" hidden><div class="caption">POSTO ATUAL</div><button id="role">Comandante</button><button id="manifest">Manifesto</button><button id="career">Carreira</button></div>
 <div id="controls"><section class="panel" id="thrusterPanel" aria-label="Propulsores transversais" hidden>
 <div class="thr-head"><strong>PROPULSORES TRANSVERSAIS</strong><button id="thrZero">Zerar ambos</button><button id="thrClose" aria-label="Recolher propulsores transversais">×</button></div>
@@ -2645,6 +2650,12 @@ function migrate(saved){let s={...fresh(),...saved,guide:false,autoMode:'manual'
  s.mooringOp=null;s.mooringLines=Array(4).fill(!!s.moored&&!dockCycle(s));
  if(!s.moored||dockCycle(s))delete s.boom;
  else if(!s.boom)installBoom(s,false,true);
+ else {
+  // In 0.9.30 the boom took 32 s. Preserve the deployed fraction on resume.
+  const b=s.boom;
+  if(['deploy','recover'].includes(b.phase))b.elapsed=clamp((b.elapsed||0)/(b.duration||32),0,1)*boomDuration;
+  b.duration=boomDuration;
+ }
  if(s.rotation&&!Number.isFinite(s.rotation.maintenance?.at))scheduleMaintenance(s);
  if(!s.thrusterAvailable.every(Boolean))s.dp=false;
  if(s.rotation?.contact||s.voyage?.index===20&&s.voyage.encounter){
@@ -2715,9 +2726,10 @@ function mooringStations(s){
 function mooringLabel(s){let o=s.mooringOp;if(o&&deckClosed(s))return 'Cabos suspensos · convés fechado';if(!o)return '';return (o.mode==='tie'?'Amarração':'Desamarração')+' · '+(o.index+1)+'/4 · '+lineNames[o.index]+(o.manual&&o.waiting?' · sua vez':' · tripulação em ação')}
 // Harbour services share a single state with the boom, the launch and the
 // departure interlock. Engine availability is independent of an ordered stop.
-const portTimes={deploy:32,recover:32,starting:7,checking:10};
+const boomDuration=48;
+const portTimes={deploy:boomDuration,recover:boomDuration,starting:7,checking:10};
 function installBoom(s,practice=false,already=false){
- s.boom={phase:already?'secured':'deploy',elapsed:0,practice,traffic:null};
+ s.boom={duration:boomDuration,phase:already?'secured':'deploy',elapsed:0,practice,traffic:null};
  if(!already){s.factor=1;logEvent(s,'Quatro cabos passados · bote lançando a barreira')}
 }
 function mainRunning(s,i){
@@ -3747,7 +3759,7 @@ function task(s,i){
  s.task={name,progress:0,ready:false};return true;
 }
 function finishTask(s){if(!s.task?.ready)return false;s.xp+=25;s.tasks++;s.task=null;return true}
-return{installBoom,boomFraction,portTask,portCommand,portConflict,mainRunning,hoseFitting,hoseJob,referenceBag,handoverDP,oceanDepth,entryChecks,portCall,hailPort,entryBlock,aisReport,aisTargets,clockLimit,jumpTarget,radioRange,radioInRange,mooringRange,dockCycle,maintenanceDue,shipDate,berthReading,parcel,seaJump,supportDue,newRotation,rotationTime,rotationLength,seaDay,requestRepair,transitContact,abandon,rescueAction,atlas,berths,berthById,berthTarget,berthStart,pierPoint,pierFrame,pierGap,berthCheck,launches,harbourDepth,jobSuspended,deckClosed,crewRoutine,holds,arrangeTrial,damageControl,quay,quayGap,quayDepth,dockFrame,shellY,sternGear,dpLoads,dpPlant,seaWeather,environmentalFlow,tidalStream,hullFlow,crewSize,crewExchange,roster,dutyWatch,shipMinutes,station,dpRadius,driveOutput,bedAt,tideAt,keel,depthSettings,recoverGrounding,trainingBank,practiceStart,shoals,soundings,fairways,signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
+return{boomDuration,installBoom,boomFraction,portTask,portCommand,portConflict,mainRunning,hoseFitting,hoseJob,referenceBag,handoverDP,oceanDepth,entryChecks,portCall,hailPort,entryBlock,aisReport,aisTargets,clockLimit,jumpTarget,radioRange,radioInRange,mooringRange,dockCycle,maintenanceDue,shipDate,berthReading,parcel,seaJump,supportDue,newRotation,rotationTime,rotationLength,seaDay,requestRepair,transitContact,abandon,rescueAction,atlas,berths,berthById,berthTarget,berthStart,pierPoint,pierFrame,pierGap,berthCheck,launches,harbourDepth,jobSuspended,deckClosed,crewRoutine,holds,arrangeTrial,damageControl,quay,quayGap,quayDepth,dockFrame,shellY,sternGear,dpLoads,dpPlant,seaWeather,environmentalFlow,tidalStream,hullFlow,crewSize,crewExchange,roster,dutyWatch,shipMinutes,station,dpRadius,driveOutput,bedAt,tideAt,keel,depthSettings,recoverGrounding,trainingBank,practiceStart,shoals,soundings,fairways,signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
 
 
 </script><script>
@@ -4562,7 +4574,7 @@ const platforms=[
  [[-3.25,3.25,2.7,7.52,'Entrada da casaria']],
  [[-1.25,9.4,6,7.52,'Patamar da tripulação']],
  [[-1.25,4.48,6.64,7.52,'Patamar dos oficiais'],[3.22,4.48,2.7,6.64,'Acesso aos oficiais'],[3.22,7.12,1.28,2.7,'Retorno da escada']],
- [[5.86,9.1,6,7.5,'Chegada da escada BE'],[7.5,9.1,7.5,20.3,'Asa BE'],[-9.1,-7.5,7.5,20.3,'Asa BB'],[-9.1,9.1,20.3,21.94,'Passarela de vante']]
+ [[5.86,9.1,6,7.5,'Chegada da escada BE'],[6.26,9.1,7.5,20.3,'Asa BE'],[-9.1,-6.26,7.5,20.3,'Asa BB'],[-9.1,9.1,20.3,21.94,'Passarela de vante']]
 ];
 for(let i=0;i<walkLevels.length;i++){
  if(i===0){
@@ -4586,13 +4598,18 @@ for(let i=0;i<walkLevels.length;i++){
  area(i,-8.5,8.5,21.48,22.3,'Acesso à proa');area(i,-6.5,6.5,22.3,24.8,'Proa · Deck 01');area(i,-5.3,5.3,24.8,27.1,'Proa · Deck 01');area(i,-3.2,3.2,27.1,30.3,'Proa · Deck 01');area(i,-1.35,1.35,30.3,32.2,'Proa · Deck 01');
  }
  if(i===3){
-  area(i,-7.23,7.23,9.20+bridgeOffset,21.56+bridgeOffset,'Passadiço');
+  area(i,-6.23,6.23,9.16+bridgeOffset,21.72+bridgeOffset,'Passadiço');
   const block=(x0,x1,z0,z1)=>obstacleWalk(i,x0,x1,z0+bridgeOffset,z1+bridgeOffset);
-  block(-7.48,7.48,9.19,9.40);block(-7.48,7.48,21.6,21.86);
-  block(-7.48,-7.26,9.2,21.6);block(7.23,7.58,9.2,11.37);block(7.23,7.58,13.02,21.6);
-  area(i,7.22,7.51,11.37+bridgeOffset,13.02+bridgeOffset,'Porta BE');
-  block(-6.99,6.99,9.44,11.84);block(-7.2,7.2,18.2,21.5);block(-7.2,-6.3,13.25,17.35);block(6.3,7.2,13.25,17.35);
-  block(-.78,.78,17.95,19.30);block(2.6,3.6,11.65,12.75);block(-3.6,-2.6,11.65,12.75);
+  block(-6.34,6.34,9.09,9.26);block(-6.34,6.34,21.63,21.81);
+  block(-6.34,-6.18,9.2,21.6);block(6.18,6.34,9.2,11.37);block(6.18,6.34,13.03,21.6);
+  area(i,6.2,6.36,11.37+bridgeOffset,13.03+bridgeOffset,'Porta BE');
+  block(-5.52,5.52,10.02,11.41);block(-5.52,5.52,18.9,20.27);
+  block(-6.22,-5.28,13.73,17.17);block(5.28,6.22,13.73,17.17);
+  block(-.42,.42,17.55,19.02);block(-.42,.42,11.33,13.29);
+  for(const x of [-1.178,1.178]){
+   block(x-.52,x+.52,17.55,19.04);
+   block(x-.52,x+.52,11.33,12.99);
+  }
  }
  if(i<3)walkSurfaces.push(walkStair(i));
 }
@@ -4836,7 +4853,7 @@ function paintEscape(g,y,paint){
  }
 }
 function forecastle(g,Y){
- const edge=[[-8.7,21.45],[8.7,21.45],[6.9,25],[3.45,31],[0,33.4],[-3.45,31],[-6.9,25]];
+ const edge=[[-8.7,21.45],[8.7,21.45],[6.9,25],[3.45,31],[2.33,32.32],[1.18,33.11],[0,33.4],[-1.18,33.11],[-2.33,32.32],[-3.45,31],[-6.9,25]];
  const green='#266e4e',edgePaint='#af5336',safety='#d7bf3f';
  g.poly(edge,Y,green);
  // Bow plating, internal stiffeners, rounded handrail. Open at the accommodation-facing edge.
@@ -4851,10 +4868,23 @@ function forecastle(g,Y){
   flatRect(g,side*3.55,Y+.018,23.2,4.7,.055,safety);
   capstan(g,side*4.80,Y,23.95,side);capstan(g,side*2.24,Y,29.09,side);
   mooringWinch(g,side*2.70,Y,26.0,side);
+  // Forward chain stoppers, stud links and the hawse lip.
+  const x=side*3.18;
+  g.box(x,Y+.115,27.95,.56,.23,.91,'#8d3524');
+  for(const k of [-1,1])g.box(x+k*.22,Y+.335,27.94,.068,.38,.84,'#b53522');
+  g.beam([x-.29,Y+.49,28.08],[x+.29,Y+.49,28.08],.064,'#383936',8);
+  g.cyl(x,Y+.084,29.52,.31,.168,'#151f20');g.ring(x,Y+.179,29.52,.31,.045,'#c6bc90');
+  for(let i=0;i<14;i++){
+   const z=27.28+i*.166,y=Y+.33+.062*Math.sin(i*.287)-.13*smooth((i-10)/3);
+   ringPlane(g,[x,y,z],.082,.135,.023,i<8?'#d5d2c4':'#55594f',i%2?'x':'y',10);
+  }
+  const start=[side*1.18,Y+.017,31.62],end=[side*2.49,Y+.017,30.55];
+  for(let j=0;j<14;j++)g.beam(interpolate(start,end,j/14),interpolate(start,end,(j+1)/14),.049,j%2?safety:'#1a2622',4);
   // Local control boxes and colored pipe caps mounted outside the clear route.
   for(let j=0;j<2;j++){let x=side*(6.80-j*.31),z=22.92+j*.75;g.box(x,Y+.43,z,.43,.50,.43,j?'#3b7c9d':'#e1e5dc');g.cyl(x,Y+.17,z,.11,.34,'#657c74',9)}
   // Fairlead reinforcement in the inside of the bow side.
   ringPlane(g,[side*5.38,Y+.67,27.6],.30,.32,.062,'#debb42','x',18);
+  g.beam([side*3.2,Y+.25,27.32],[side*3.19,Y+.33,27.56],.045,'#888876',6);
   // Compact fixed step/rail near bow, beyond the clearance lane.
   g.box(side*3.94,Y+.15,24.48,.86,.19,.58,'#465d50');stripedPlate(g,side*3.94,Y+.25,24.48,.86,.55);
   if(!builtWalkPlan){obstacleWalk(1,Math.min(side*1.15,side*4.25),Math.max(side*1.15,side*4.25),25.04,26.97);obstacleWalk(1,side*4.80-.46,side*4.80+.46,23.5,24.41);obstacleWalk(1,side*2.24-.44,side*2.24+.44,28.65,29.53);}
@@ -4905,12 +4935,19 @@ function accommodation(g){
   if(level===3){
    // Only a stair landing abaft the starboard wing. No transverse aft gallery.
    across(7.12,9.1,6);along(5.86,6,7.5);along(9.1,6,21.94);
-   across(-9.1,-7.5,7.5);along(-9.1,7.5,21.94);across(-9.1,9.1,21.94);
+   across(-9.1,-6.26,7.5);along(-9.1,7.5,21.94);across(-9.1,9.1,21.94);
    for(const side of [-1,1]){
     flatRect(g,side*8.86,y+.008,14.73,.06,13.92,C.yellow);
     for(let z=8;z<21;z+=2.6)g.beam([side*7.47,y-.89,z],[side*9,y-.2,z],.069,'#927e60',6);
    }
    flatRect(g,0,y+.008,21.72,17.76,.06,C.yellow);
+   for(const side of [-1,1]){
+    flatRect(g,side*6.69,y+.01,15,.058,12.69,C.yellow);
+    for(let i=0;i<5;i++)g.box(side*7.3,y+.019,8.8+i*2.73,.34,.033,.22,'#30494a');
+   }
+   g.beam([-3.96,y+.99,21.94],[-3.96,y+1.34,21.94],.045,C.steel);
+   g.beam([-3.96,y+1.27,21.94],[-3.96,y+1.25,22.34],.154,'#59626b',12);
+   g.beam([-3.96,y+1.25,22.34],[-3.96,y+1.25,22.38],.142,'#ece9d8',12);
    g.append(bridgeCabin());continue;
   }
   // Real walls rather than opaque solid blocks; both camera and player can enter.
@@ -5165,7 +5202,7 @@ function floodedRooms(s){
  return g;
 }
 function ship(){let g=new Geo();
- g.cyl(0,14.78,20.8,.075,2.38,'#b4b6af',8);
+ g.cyl(0,14.78,20.3,.075,2.38,'#b4b6af',8);
  g.cyl(0,4.34,-50.55,.071,1.87,'#899692',8);
  for(const sign of [-1,1]){
   g.box(sign*8.91,11.85,17.85,.23,.28,.48,'#24363b');
@@ -5224,7 +5261,7 @@ hull(g,Offshore.playerHull,3.24,'#bd492a');cargoDeck(g);
  // Mast and exhaust structures atop the deck 03 roof.
  const top=walkLevels[3]+3.05;
  outfitting(g,top);
- for(let sg of [-1,1]){g.box(sg*5.6,top+1.12,15.3,2.1,2.24,2.6,C.orange);g.box(sg*5.6,top+2.27,15.3,2.18,.22,2.7,C.dark);rail(g,sg*7.3,top+.55,15.6+bridgeOffset,11.5);}
+ for(let sg of [-1,1]){g.box(sg*5.6,top+1.12,15.3,2.1,2.24,2.6,C.orange);g.box(sg*5.6,top+2.27,15.3,2.18,.22,2.7,C.dark);rail(g,sg*6.65,top+.55,15.6+bridgeOffset,11.5);}
  // Tapered communications mast with braced platforms and radar arrays.
  g.box(0,top+.16,15.4,2.2,.30,2.4,'#cbbf98');for(let side of [-1,1]){
   for(let z of [-.65,.65])g.beam([side*.78,top+.25,15.4+z],[side*.27,top+5.5,15.4+z*.4],.12,'#59646a',8);
@@ -5233,7 +5270,7 @@ hull(g,Offshore.playerHull,3.24,'#bd492a');cargoDeck(g);
  for(let y of [top+2.2,top+4.1]){g.box(0,y,15.4,2.25,.15,2.1,'#b9b397');rail(g,0,y+.55,14.42,2.2,'x','#d0c5a5');}
  g.beam([-2.8,top+5.1,15.4],[2.8,top+5.1,15.4],.09,'#bfc2b4',8);g.box(0,top+5.35,15.4,3.2,.20,.35,'#d9dbce');g.cyl(0,top+6.4,15.4,.055,2.05,'#c9c8b6');g.box(0,top+7.4,15.4,.16,.22,.18,'#a6abad');
  for(let x of [-5,5]){oval(g,x,top+.80,19.2,.58,.66,.58,'#e3e2d8',12,7);g.cyl(x,top+.16,19.2,.23,.30,C.steel,9);}
- rail(g,0,top+.55,21.6,14,'x');
+ rail(g,0,top+.55,20.7,13.3,'x');
  return g}
 function container(k){let g=new Geo();g.box(0,1.3,0,2.5,2.6,6.1,k);for(let s of [-1,1]){for(let z=-2.8;z<3;z+=.35)g.box(s*1.27,1.3,z,.12,2.35,.09,'#756157');for(let x=-1.1;x<=1.1;x+=.28)g.box(x,1.3,s*3.06,.07,2.4,.1,'#716354');for(let z of [-3,3])g.box(s*1.28,1.3,z,.15,2.65,.16,C.steel)}g.box(0,2.65,0,2.65,.13,6.25,k);for(let x of [-.58,.58])g.box(x,1.3,-3.15,.06,2.25,.07,C.steel);return g}
 function pipes(){let g=new Geo();g.box(0,.25,0,3.2,.5,7.4,C.steel);for(let s of [-1,1]){for(let z=-3.6;z<3.7;z+=1.2)g.beam([s*1.55,.4,z],[s*1.55,1.6,z],.08,C.yellow);g.beam([s*1.55,1.6,-3.6],[s*1.55,1.6,3.6],.065,C.yellow)}for(let x of [-.9,0,.9])for(let y of [.7,1.15])g.beam([x,y,-3.15],[x,y,3.15],.31,C.steel,12);return g}
@@ -5737,8 +5774,8 @@ function accommodations(s,t,cam){
   }
   if(level===3){
    const aft=s.dp||s.u<-.1;
-   if(k==='command'||k==='pilot')actor(k==='pilot'?-3.85:3.85,(aft?12.82:17.51)+bridgeOffset,aft?Math.PI:0,.097);
-   if(k==='watch')actor(-5.55,14.8,-1.57);
+   if(k==='command'||k==='pilot')actor(k==='pilot'?-1.178:1.178,(aft?12.16:18.33)+bridgeOffset,aft?Math.PI:0,.19);
+   if(k==='watch')actor(-4.75,14.8,-1.57);
   }else if(level===0){
    if(k==='meal'){
     const table=p<4?9.27:12.35,f=p%4<2?-1:1,z=table+(p%2?.5:-.5),x=f<0?-2.35:-5.05;
@@ -5797,62 +5834,172 @@ function boomPath(s){
  }
  return {at,total,d,slip};
 }
-function boomBoat(s){
+// Keep the launch in its own water frame. It samples the moving water under
+// four points of the hull instead of inheriting the moored ship's motion.
+function harbourSurface(s,o){
+ const c=Math.cos(s.h),a=Math.sin(s.h);
+ return (x,z)=>surfaceHeight(o,x*c+z*a,z*c-x*a);
+}
+function boomBoat(s,path,o){
  const b=s.boom;
  if(!s.moored||!b||!['deploy','recover'].includes(b.phase))return null;
- const path=boomPath(s),f=Offshore.boomFraction(s),sign=b.phase==='recover'?-1:1;
- // Keep the launch clear of the quay and connect the end with a short painter.
- const p=Offshore.clamp(f,.04,path.slip ? .82 : .96),[x,z]=path.at(p);
- const A=path.at(p-.016),B=path.at(p+.016);
- const a=Math.atan2(sign*(B[0]-A[0]),sign*(B[1]-A[1]));
- const out=1-smooth(Math.min(b.elapsed,32-b.elapsed)/2.24);
- const side=path.d*(path.slip?1.05:1.56);
- // Approach and leave along open water, never through the hull or the quay.
- const stern=p<.5,along=path.slip&&stern;
- const dx=along?path.d*9*out:0,dz=along?0:(stern?-1:1)*11*out;
- const heading=Math.atan2(dx,dz)+(b.elapsed<16?Math.PI:0);
- const turn=Math.atan2(Math.sin(heading-a),Math.cos(heading-a));
- return {x:x+side+dx,z:z+dz+(z<-50?-.23:z>34?1.12:0),a:a+turn*out,attached:out<.1&&Math.abs(f-p)*path.total<7,advance:.4,approach:out};
-}
-function boomSkiff(time){
- const g=new Geo(),tube='#303b42',white='#eeeede',safety='#ff8e26';
- const p=[[-1.03,-2.31],[1.03,-2.31],[1.04,1.28],[.73,2.11],[0,2.55],[-.73,2.11],[-1.04,1.28]];
- g.poly(p,.47,'#707f7d');
- for(let i=0;i<p.length;i++){
-  const [x,z]=p[i],[u,v]=p[(i+1)%p.length];
-  g.quad([x,-.15,z],[u,-.15,v],[u,.51,v],[x,.51,z],tube);
-  g.beam([x,.61,z],[u,.61,v],.20,tube,8);
-  g.beam([x,.79,z],[u,.79,v],.038,safety,5);
+ path=path||boomPath(s);o=o||oceanState(s);
+ const water=harbourSurface(s,o),f=Offshore.boomFraction(s),sign=b.phase==='recover'?-1:1;
+ const u=b.elapsed/Offshore.boomDuration,edge=1-smooth(Math.min(u,1-u)/.07);
+ const start=.054,end=path.slip ? .819 : .94;
+ // A little lead on the tow, or a little distance behind the bow roller.
+ const p=start+(end-start)*f;
+ function track(t){
+  const [x,z]=path.at(t);
+  const stern=1-smooth((z+55)/7),bow=smooth((z-28)/9);
+  return [x+path.d*(path.slip?1.04:2.12)*(1-stern*.70-bow*.84),z-stern*(path.slip?0:1.25)+bow*1.55];
  }
- g.box(0,.5,-2.51,.55,1.15,.51,tube);g.box(0,.82,-2.52,.58,.1,.54,white);
- g.box(.21,.92,.55,.83,.83,.56,white);g.box(.21,1.46,.75,.8,.46,.05,'#447285');
- g.beam([-.75,.65,-1.7],[-.75,2.64,-1.7],.045,white);
- g.cyl(-.75,2.67,-1.7,.099,.18,Math.sin(time*6)>.1?'#fff7b5':safety,7);
- for(let i=0;i<4;i++)g.box(0,.57+i*.13,-1.73,1.42,.115,.48,i%2?safety:'#db5020');
- deckWorker(g,[.3,.49,-.22],0,.5,0,[.22,1.33,.34],3);
- deckWorker(g,[-.44,.49,-1],-2.44,.32,.12*Math.sin(time*4),[-.73,1.17,-1.52],4);
+ const [x0,z0]=track(p),A=track(p-.031),B=track(p+.031);
+ const aft=p<.45,along=path.slip&&aft;
+ const dx=along?path.d*9:0,dz=along?0:(aft?-12:12);
+ const x=x0+dx*edge,z=z0+dz*edge;
+ const a0=Math.atan2(sign*(B[0]-A[0]),sign*(B[1]-A[1]));
+ const a=a0+Offshore.angle(Math.atan2(dx,dz)+(u<.5?Math.PI:0)-a0)*edge;
+ const sn=Math.sin(a),cs=Math.cos(a),H=(r,d)=>water(x+r*cs+d*sn,z-r*sn+d*cs);
+ const fore=H(0,2.32),back=H(0,-2.32),bb=H(-1.1,0),be=H(1.1,0);
+ const pitch=Math.atan2(fore-back,4.64)+.024+.009*Math.sin(4.9*o.t);
+ const roll=Math.atan2(be-bb,2.2)+.012*Math.sin(2.35*o.t);
+ const up=(fore+back+bb+be+2*H(0,0))/6;
+ const forward=[sn*Math.cos(pitch),Math.sin(pitch),cs*Math.cos(pitch)];
+ const right=V.add(V.mul([cs,0,-sn],Math.cos(roll)),V.mul(V.cross(forward,[cs,0,-sn]),Math.sin(roll)));
+ const normal=V.cross(forward,right);
+ function rotate(r,h,d){return [0,1,2].map(i=>right[i]*r+normal[i]*h+forward[i]*d)}
+ function point(r,h,d){return V.add([x,up,z],rotate(r,h,d))}
+ return {x,z,a,pitch,roll,up,rotate,point,edge,p,sign,advance:.69,approach:edge};
+}
+function launchCamera(s,aspect){
+ const path=boomPath(s),b=boomBoat(s,path);
+ if(!b)return null;
+ const F=localFrame([s.x,0,s.z],s.h),v=b.z;
+ // Follow from the free side. Round the transom and bow without camera cuts.
+ const turn=(smooth((v-17)/21)+smooth((v+56)/22)-1)*1.34;
+ const scale=Offshore.clamp(1.28/aspect,1.03,3);
+ const r=6.8*scale,angle=turn+.34*b.sign;
+ const height=path.slip?9.3:3.84+.73*Math.cos(b.p*7);
+ return {eye:F(b.x+path.d*r*Math.cos(angle),height+1.15*(scale-1),v+r*Math.sin(angle)),
+  look:F(b.x,.91+b.up*.26,v-.42*b.sign)};
+}
+let launchHull;
+function boomSkiff(){
+ if(launchHull)return launchHull;
+ const g=new Geo(),tube='#293940',white='#f1eee2',safety='#f47622',metal='#a8b6b5',black='#14222b';
+ const ribs=[[-3.18,1.16,.5],[-2.45,1.24,.50],[.7,1.24,.53],[1.64,1.14,.58],[2.51,.82,.71],[3.17,.42,.84],[3.58,.033,.93]];
+ for(const k of [-1,1]){
+  const point=(i,j)=>{const [z,w,h]=ribs[i];return [[0,-.55+.9*smooth((z-1)/2.6),z],[k*w*.86,-.16+(h-.5)*1.4,z],[k*w,h,z],[0,.43,z]][j]};
+  for(let i=1;i<ribs.length;i++){
+   for(let j=0;j<3;j++)g.quad(point(i-1,j),point(i,j),point(i,j+1),point(i-1,j+1),['#485964',white,'#657777'][j]);
+   const a=point(i-1,2),b=point(i,2);
+   g.beam(a,b,.308,tube,12);oval(g,...a,.306,.306,.306,tube,10,5);
+   g.beam(interpolate(a,b,.13),interpolate(a,b,.24),.317,i%2?safety:'#e5dbb1',12);
+   for(const q of [a,b])g.cyl(q[0],q[1]+.32,q[2],.063,.08,black,6);
+   g.beam(V.add(a,[0,.36,0]),V.add(b,[0,.36,0]),.028,'#d5c2a2',5);
+   g.beam(V.add(a,[k*.282,.048,0]),V.add(b,[k*.282,.048,0]),.041,safety,6);
+  }
+  g.box(k*.9,.64,-1.68,.27,.5,1.87,white);
+  g.box(k*.9,.92,-1.68,.289,.085,1.88,black);
+  for(const z of [-2.45,-.96])g.cyl(k*.9,1.20,z,.028,.50,metal,6);
+  g.beam([k*.9,1.45,-2.45],[k*.9,1.45,-.96],.034,metal);
+  // A-frame and navigation lights.
+  for(const z of [-2.8,-2.14])g.beam([k*.96,.73,z],[k*.69,2.63,-2.54],.055,white);
+  g.box(k*.71,2.69,-2.52,.22,.18,.18,k<0?'#ed3d32':'#37d987');
+  g.box(k*.71,2.79,-2.52,.24,.039,.20,black);
+ }
+ g.box(0,.09,-3.14,2.32,.89,.12,white);
+ g.box(0,.44,-.75,2.14,.055,4.71,'#69787b');
+ g.beam([-.78,2.63,-2.54],[.78,2.63,-2.54],.066,white);
+ g.cyl(.48,3.22,-2.53,.021,1.24,black,6);
+ g.cyl(-.14,2.78,-2.54,.12,.21,safety);
+ g.cyl(-.14,2.91,-2.54,.09,.075,'#fffadd');
+ // Outboard, transom bracket, lower unit and cooling slots.
+ g.box(0,.42,-3.4,.52,.69,.62,'#536169');g.box(0,-.29,-3.68,.28,1.05,.4,tube);
+ oval(g,0,.74,-3.65,.46,.53,.51,black,14,8);
+ g.box(0,.74,-3.65,.78,.58,.88,black);
+ g.box(0,.80,-4.099,.58,.07,.02,'#d14529');
+ for(let i=0;i<5;i++)g.box(.396,.69+i*.052,-3.65,.017,.02,.5,metal);
+ // Helm console and swept windscreen.
+ g.box(.3,.97,.85,.94,1.06,.65,white);g.box(.30,1.5,.85,1.04,.12,.74,black);
+ g.box(.42,1.63,.81,.39,.22,.12,tube);g.box(.42,1.63,.745,.32,.18,.025,'#3d92aa');
+ for(const x of [-.21,.82])g.beam([x,1.54,1.15],[x,2.04,.93],.032,metal);
+ g.beam([-.21,2.04,.93],[.82,2.04,.93],.033,metal);
+ g.quad([-.2,1.55,1.15],[.81,1.55,1.15],[.81,1.98,.96],[-.2,1.98,.96],'#376374');
+ for(let j=0;j<12;j++){
+  const rim=a=>[.29+.19*Math.cos(a),1.34+.16*Math.sin(a),.39+.10*Math.sin(a)];
+  g.beam(rim(j*Math.PI/6),rim((j+1)*Math.PI/6),.025,black,5);
+  if(j%4===0)g.beam(rim(j*Math.PI/6),[.29,1.34,.39],.02,metal,4);
+ }
+ g.box(0,.71,2.36,1.30,.55,.72,white);g.box(0,1,2.36,1.33,.07,.76,'#495a62');
+ for(const x of [-.76,.76])g.cyl(x,1.19,1.91,.055,.7,metal);
+ g.beam([-.75,1.35,1.91],[.75,1.35,1.91],.12,safety,12);
+ deckWorker(g,[.32,.47,-.12],0,.4,0,[.29,1.4,.37],3);
+ launchHull=g;
  return g;
 }
 function containmentGeo(s,time){
- const f=Offshore.boomFraction(s),boat=boomBoat(s);
+ if(!s.moored||Offshore.dockCycle(s))return null;
+ const f=Offshore.boomFraction(s),path=boomPath(s),o=oceanState(s),water=harbourSurface(s,o);
+ const boat=boomBoat(s,path,o);
  if(!f&&!boat)return null;
- const g=new Geo(),path=boomPath(s),count=Math.ceil(path.total/2.45);
+ const g=new Geo(),t=o.t;
+ // A flexible skirt and buoyant continuous collar. Mooring ends stay fast,
+ // intermediate floats deflect under current and the passing launch.
+ // The launch turns around to recover. Keep the roller on the boom side.
+ const side=boat?-path.d*boat.sign:0;
+ const roller=boat&&[side*1.49,1.18,boat.sign>0?-2.52:1.83];
+ const tow=boat&&boat.point(...roller);
+ const join=boat?smooth(1-boat.edge):0;
+ const length=boat?f+(boat.p-f)*join:f;
+ const n=Math.ceil(path.total/.96);
  function point(p){
-  const [x,z]=path.at(p);
-  return [x,.23+.068*Math.sin(time*1.61+.25*z+.33*x),z];
+  let [x,z]=path.at(p);
+  const dist=(length-p)*path.total;
+  const slack=Math.sin(p*Math.PI)*Math.min(1,path.slip ? .36 : 1);
+  const strain=join*smooth(1-dist/9);
+  const swing=slack*(.56*Math.sin(p*18+t*.58)+.24*Math.cos(p*39-t*1.73)+.57*Math.sin(p*8));
+  x+=swing*path.d;z+=.44*swing;
+  if(strain){x+=(tow[0]-x)*strain;z+=(tow[2]-z)*strain}
+  const h=water(x,z)+.17+.042*Math.sin(58*p+2.3*t);
+  return [x,h+(tow?tow[1]-h:0)*strain*strain,z];
  }
- for(let j=0;j<count&&j/count<f;j++){
-  const a=point(j/count),b=point(Math.min(f,(j+1)/count));
-  if(Math.hypot(a[0]-b[0],a[2]-b[2])<.006)continue;
-  g.quad(a,b,V.add(b,[0,-.97,0]),V.add(a,[0,-.97,0]),'#a43719');
-  g.beam(a,b,.288,j%2?'#f45c17':'#ff8020',8);
-  g.beam(a,interpolate(a,b,.088),.303,j%3?'#ffd44b':'#fff3ce',7);
-  if(j%5===0)g.cyl(a[0],a[1]+.24,a[2],.12,.32,'#fff9dd',7);
+ let a=point(0);
+ for(let i=0;i/n<length;i++){
+  const b=point(Math.min(length,(i+1)/n));
+  if(Math.hypot(...V.sub(a,b))>.005){
+   const lower=q=>V.add(q,[.085*path.d,-1.03,.09]);
+   g.quad(a,b,lower(b),lower(a),'#bf4518');
+   g.beam(a,b,.253,'#ff7221',8);
+   g.beam(V.add(a,[0,.201,0]),V.add(b,[0,.201,0]),.074,'#ffa839',5);
+   if(i%4===1)g.beam(a,interpolate(a,b,.16),.262,'#fff3bf',8);
+   if(i%8===1)g.cyl(a[0],a[1]+.32,a[2],.10,.18,'#e7491f',7);
+  }
+  a=b;
  }
  if(boat){
-  const q=boomSkiff(time),y=.02+.08*Math.sin(time*2.39);
-  g.append(poseGeo(q,boat.x,y,boat.z,boat.a));
-  if(boat.attached)g.beam(point(f),[boat.x,y+.89,boat.z],.045,'#ead4a1',5);
+  const q=new Geo(),dir=boat.sign;
+  const grip=[side*1.01,1.52+.10*Math.sin(t*3.4),dir>0?-1.94:1.82];
+  deckWorker(q,[side*(dir>0?.47:.59),.47,dir>0?-1.47:1.49],side*(dir>0?2.32:.87),.89,0,grip,4);
+  const pin=[side*1.05,1.18,roller[2]];
+  q.beam([side*1.05,.64,roller[2]],pin,.062,'#acbeba',7);
+  q.beam(pin,roller,.085,'#acbeba',7);
+  q.beam([roller[0],1.18,roller[2]-.21],[roller[0],1.18,roller[2]+.21],.139,'#ff921b',10);
+  q.beam(grip,roller,.031,'#f2d485',6);
+  for(let j=0;j<6;j++){
+   const stored=1-f;
+   if(j<Math.ceil(6*stored))q.beam([-.71,.65+j*.151,-2.87],[.66,.65+j*.151,-2.87],.105,j%2?'#e95411':'#fa9529',8);
+  }
+  const X=boat.rotate(1,0,0),Y=boat.rotate(0,1,0),Z=boat.rotate(0,0,1);
+  for(const geo of [boomSkiff(),q]){
+   const d=geo.d,origin=[boat.x,boat.up,boat.z];
+   for(let i=0;i<d.length;i+=9){
+    for(let j=0;j<3;j++)g.d.push(origin[j]+X[j]*d[i]+Y[j]*d[i+1]+Z[j]*d[i+2]);
+    for(let j=0;j<3;j++)g.d.push(X[j]*d[i+3]+Y[j]*d[i+4]+Z[j]*d[i+5]);
+    g.d.push(d[i+6],d[i+7],d[i+8]);
+   }
+  }
  }
  return g;
 }
@@ -7136,9 +7283,9 @@ function worldObjects(){
   return {geo:set[u.type]||set.fixed,x:u.x,z:u.z,range:12000,facility:u};
  })];
 }
-const bridgePosts=[-7.45,-5,-2.35,2.35,5,7.45];
+const bridgePosts=[-6.26,-4.26,-2.06,2.06,4.26,6.26];
 function bridgeCamera(s,aft,yaw,pitch,wing=0,consoleView=false){
- let local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z],x=wing*8.91,z=(wing?15.2:consoleView?(aft?12.92:17.38):aft?9.57:21.01)+bridgeOffset,y=walkLevels[3]+1.72,dy=Math.sin(pitch)*45,f=Math.cos(pitch)*45;
+ let local=(x,y,z)=>[s.x+Math.cos(s.h)*x+Math.sin(s.h)*z,y,s.z-Math.sin(s.h)*x+Math.cos(s.h)*z],x=wing*8.83,z=(wing?15.2:consoleView?(aft?12.92:17.38):aft?9.57:21.936)+bridgeOffset,y=walkLevels[3]+(!wing&&!aft&&!consoleView?1.84:1.72),dy=Math.sin(pitch)*45,f=Math.cos(pitch)*45;
  let a=yaw+(wing?wing*Math.PI/2:aft?Math.PI:0);return {eye:local(x,y,z),look:local(x+Math.sin(a)*f,y+dy,z+Math.cos(a)*f)}
 }
 // A screen-space neon marker is projected from the actual structure's world position.
@@ -7169,132 +7316,194 @@ function shiftBridge(g){for(let i=0;i<g.d.length;i+=9){g.d[i+1]=bridgeY(g.d[i+1]
 // Local design shared by the forward and aft stations. The aft screens
 // reverse their physical layout so readings stay left-to-right from the seat.
 const stations=[{sign:1,z:19.64},{sign:-1,z:10.67}];
-const consoles=[-1.86,-.628,.628,1.86],monitorY=10.317;
+const consoles=[-1.86,-.628,.628,1.86],monitorY=10.317,screenLean=.207;
+const bridgeHalf=6.26;
+const faces=[{end:21.72,f:1,sill:9.45},{end:9.18,f:-1,sill:9.46}];
+function windowEdge(face,x,y){
+ const h=(y-face.sill)/(12.77-face.sill);
+ return [x*(1+.042*h),y,face.end+face.f*.62*h];
+}
+// Local station coordinates keep the LCD surface, frame, and picking ray aligned.
+function screenPoint(f,z,x,y,d=0){
+ return [f*x,y,z+f*(d+screenLean*(y-monitorY))];
+}
+function bridgeSeat(g,f,z,x){
+ const leather='#1c2832',pad='#303e48',pipe='#788489';
+ const Z=z-f*(f>0?1.31:1.49);
+ const box=(u,y,d,w,h,l,k)=>g.box(x+u,y,Z+d*f,w,h,l,k);
+ box(0,8.92,0,1.17,.12,1.77,'#252d30');
+ for(const k of [-1,1]){
+  box(k*.408,9,0,.051,.058,1.66,pipe);
+  box(k*.53,8.996,0,.045,.015,1.7,'#d7b04a');
+ }
+ for(let j=-5;j<6;j++)box(j*.10,9.009,-.84,.096,.017,.075,j%2?'#171e20':'#ffcc53');
+ g.cyl(x,9.05,Z,.31,.13,leather,16);
+ g.cyl(x,9.32,Z,.13,.56,pipe,16);g.cyl(x,9.22,Z,.165,.35,leather,16);
+ box(0,9.51,0,.56,.21,.54,leather);
+ box(0,9.21,.42,.57,.055,.37,pipe);
+ for(let i=-4;i<5;i++)box(i*.06,9.244,.42,.03,.017,.34,leather);
+ oval(g,x,9.68,Z,.392,.15,.422,pad,16,8);
+ // Tapered padded shell, stitched back panels and a mesh chart pocket.
+ const rows=[[9.53,.26,-.23],[9.75,.39,-.29],[10.51,.384,-.38],[10.95,.306,-.43],[11.11,.247,-.435],[11.15,.17,-.44]];
+ const P=(j,i)=>{
+  const [y,w,d]=rows[j],a=i*Math.PI/8;
+  return [x+w*Math.sin(a),y,Z+f*(d+.145*Math.cos(a))];
+ };
+ for(let i=0;i<16;i++){
+  for(let j=1;j<rows.length;j++)g.quad(P(j-1,i),P(j,i),P(j,i+1),P(j-1,i+1),i>4&&i<12?leather:pad);
+  g.tri(P(5,i),P(5,i+1),[x,11.164,Z-f*.44],pad);
+ }
+ for(let j=0;j<3;j++)oval(g,x,9.99+.306*j,Z-f*(.205+.035*j),.307,.203,.076,pad,12,6);
+ box(0,10.03,-.525,.46,.47,.029,'#111c25');
+ for(let j=0;j<5;j++){
+  g.beam([x-.221+j*.073,9.84,Z-f*.55],[x-.073+j*.073,10.23,Z-f*.55],.009,'#52606b',4);
+  g.beam([x-.073+j*.073,9.84,Z-f*.55],[x-.221+j*.073,10.23,Z-f*.55],.009,'#52606b',4);
+ }
+ for(let k of [-1,1]){
+  box(k*.394,9.91,-.075,.066,.47,.092,pipe);
+  oval(g,x+k*.403,10.116,Z+f*.08,.092,.109,.397,leather,12,6);
+  box(k*.407,10.142,.417,.183,.091,.208,pad);
+  g.cyl(x+k*.41,10.22,Z+f*.435,.044,.089,k<0?'#d85035':'#5ac5ad',8);
+ }
+}
 function wheelhouse(g){
- const steel='#374651',rubber='#14242e',slate='#425562',metal='#9ca8ab';
- // Staggered timber planks and cream acoustic lining.
- for(let i=0;i<60;i++){
-  const x=-7.5+i*.25;
-  for(let z=9.15-(i%4)*.73;z<21.88;z+=3.32){
-   const a=Math.max(9.15,z),b=Math.min(z+3.31,21.88);
-   if(b<=a)continue;
-   g.quad([x,8.854,a],[x,8.854,b],[x+.244,8.854,b],[x+.244,8.854,a],tint('#b57d49',.78+.29*seed(i+z)));
+ const steel='#273744',rubber='#111c25',slate='#354553',metal='#a8b3b5';
+ for(let i=0;i<67;i++){
+  const x=-6.225+i*.186;
+  for(let z=9.15-(i%4)*.73;z<21.78;z+=3.32){
+   const a=Math.max(9.15,z),b=Math.min(z+3.312,21.78);
+   if(b>a)g.quad([x,8.854,a],[x,8.854,b],[x+.182,8.854,b],[x+.182,8.854,a],tint('#985638',.76+.36*seed(i+z)));
   }
  }
- for(let x=-7.5;x<7.49;x+=1.25)for(let z=9.2;z<21.8;z+=1.4){
-  g.quad([x,12.94,z],[x+1.234,12.94,z],[x+1.234,12.94,z+1.38],[x,12.94,z+1.38],'#f4ebd3');
+ for(let i=0;i<28;i++){
+  const z=8.55+i*.493;
+  g.box(0,12.949,z+.24,13.13,.08,.486,i%2?'#f1e7d5':'#eadeca');
  }
- for(const x of [-5.4,-2.84,0,2.84,5.4])for(const z of [12,15.5,19]){
-  g.box(x,12.91,z,1.06,.07,.38,metal);
-  for(let k of [-1,1])g.box(x,12.85,z+k*.074,.97,.044,.108,'#fffae5');
+ for(const x of [-5.3,-2.7,0,2.7,5.3])for(const z of [10.2,12.95,15.53,18.18,20.8]){
+  g.cyl(x,12.89,z,.151,.051,metal,12);g.cyl(x,12.85,z,.116,.043,'#fff9e7',12);
  }
- for(const x of [-4.75,4.75])for(const z of [13.4,17.6]){
-  g.box(x,12.88,z,.87,.08,.56,metal);
-  for(let j=-4;j<=4;j++)g.box(x,12.83,z+j*.052,.72,.035,.022,steel);
+ for(const x of [-4.6,4.6])for(const z of [13.4,17.6]){
+  g.box(x,12.88,z,.76,.08,.5,metal);
+  for(let j=-4;j<=4;j++)g.box(x,12.83,z+j*.052,.63,.035,.022,steel);
  }
  for(const {sign:f,z} of stations){
   const box=(x,y,d,w,h,l,k)=>g.box(f*x,y,z+f*d,w,h,l,k);
-  for(const x of [-1.9,-.64,.64,1.9]){
-   box(x,9.344,.45,1.26,1.0,.88,steel);
-   box(x,9.04,-.25,1.22,.14,.05,rubber);
-   for(let j=0;j<5;j++)box(x,9.24+j*.068,-.237,.94,.026,.028,rubber);
-   box(x,9.74,-.14,1.27,.16,1.02,slate);
-   box(x,9.68,-.647,1.24,.064,.028,metal);
-  }
   for(const x of consoles){
-   box(x,monitorY,.08,1.21,1.026,.17,rubber);
-   box(x,monitorY,-.014,1.127,.916,.02,'#0c222c');
-   box(x,10.853,.036,1.24,.068,.35,steel);
-   box(x+.47,9.793,-.038,.042,.019,.014,'#6be7a5');
-   box(x,9.846,-.39,.59,.036,.313,rubber);
-   for(let i=-3;i<=3;i++)for(let j=0;j<3;j++)box(x+.074*i,9.885,-.475+j*.079,.058,.048,.054,j===0&&i===3?'#56cab3':i===-3?'#94a9a9':'#556974');
-   g.cyl(x*f,9.888,z-.384*f,.016,.025,metal);
-   for(const q of [-1,1]){
-    const X=(x+q*.415)*f,Z=z-.37*f;
-    g.cyl(X,9.86,Z,.082,.08,rubber,12);g.cyl(X,9.933,Z,.061,.09,metal,12);
-    g.box(X,9.98,Z-.029*f,.012,.007,.055,rubber);
+   box(x,9.34,.18,1.18,.96,.76,steel);
+   for(let j=0;j<6;j++)box(x,9.12+j*.06,-.209,.82,.022,.022,rubber);
+   box(x,9.80,-.098,1.244,.144,1.25,slate);
+   box(x,9.76,-.718,1.23,.109,.055,metal);
+   const frame=new Geo();
+   frame.box(x,monitorY,.080,1.221,1.027,.19,rubber);
+   frame.box(x,monitorY,-.018,1.136,.923,.019,'#091720');
+   frame.box(x+.492,9.836,-.024,.056,.018,.01,'#6df794');
+   for(let i=0;i<frame.d.length;i+=9){
+    const d=frame.d;g.d.push(...screenPoint(f,z,d[i],d[i+1],d[i+2]),f*d[i+3],d[i+4]-screenLean*d[i+5],f*d[i+5],d[i+6],d[i+7],d[i+8]);
+   }
+   box(x,9.888,-.485,.617,.044,.312,rubber);
+   for(let i=-5;i<=5;i++)for(let j=0;j<4;j++)box(x+.051*i,9.932,-.588+j*.062,.044,.043,.05,j===0&&i===5?'#64cdb0':i===-5?'#96afb7':'#5c6d79');
+   for(const k of [-1,1]){
+    const X=(x+k*.415)*f,Z=z-.48*f;
+    g.cyl(X,9.91,Z,.085,.083,rubber,12);
+    oval(g,X,9.96,Z,.055,.067,.055,k>0?metal:'#da9e64',10,5);
    }
   }
-  for(let k of [-1,1]){
-   // Outboard pedestals for propulsion levers and the two transverse controls.
-   box(k*2.92,9.33,-.43,.74,.94,1.44,steel);
-   box(k*2.92,9.85,-.43,.78,.11,1.49,slate);
+  // Common helm island, between the operators. Both stations use live commands.
+  box(0,9.4,-1.34,.768,1.06,1.43,steel);
+  box(0,9.95,-1.355,.816,.142,1.49,slate);
+  box(0,10.01,-2.10,.853,.082,.056,metal);
+  for(const k of [-1,1]){
+   bridgeSeat(g,f,z,k*1.178);
    for(let j=0;j<2;j++){
-    const x=k*(2.77+.28*j);
-    box(x,9.93,-.67,.22,.046,.77,rubber);
-    for(let i=-3;i<=3;i++)box(x+.079,9.967,-.67+i*.094,.034,.01,.014,i?'#ddd9cd':'#5be3b0');
-    box(x,9.95,-.19,.14,.067,.10,j?'#be5848':'#72bb95');
+    const x=k*(.113+.165*j);
+    box(x,10.032,-1.236,.149,.037,.607,rubber);
+    for(let n=-3;n<=3;n++)box(x+.055,10.064,-1.236+n*.074,.03,.012,.012,n?'#dddcc9':'#69e2ae');
+    box(x,10.072,-.843,.10,.08,.093,j?'#bf493f':'#60b38c');
    }
-   // Additional navigation desk with VHF and handset.
-   box(k*4.62,9.31,.14,2.25,.9,1.1,steel);box(k*4.62,9.8,.12,2.32,.13,1.16,slate);
-   box(k*4.55,10.01,.24,1.18,.36,.49,rubber);
-   box(k*4.55,10.03,-.016,.48,.18,.03,'#7eaea5');
-   for(let n=0;n<4;n++)box(k*(4.92+n*.052),10.03,-.018,.02,.2,.02,metal);
-   g.beam([k*4.04,10.07,z-.09*f],[k*4.04,10.42,z+.025*f],.063,rubber,8);
+   for(let n=0;n<3;n++)box(k*(.095+n*.101),10.045,-1.63,.076,.041,.073,n===0?'#e9b156':rubber);
+  }
+  box(0,10.06,-1.86,.543,.103,.38,rubber);
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++)box(.086*i-.043,10.134,-1.76-j*.077,.065,.036,.059,i===3?'#6bada9':metal);
+  g.beam([-f*.194,10.18,z-2.02*f],[-f*.194,10.18,z-1.73*f],.049,steel);
+  for(const d of [-2.01,-1.73])box(-.194,10.165,d,.133,.16,.099,rubber);
+  for(const k of [-1,1]){
+   // Separate chart desk, VHF, speaker grille and handset.
+   box(k*4.22,9.31,.15,2.51,.90,1.01,steel);box(k*4.22,9.8,.12,2.59,.13,1.16,slate);
+   box(k*4.42,10.05,.24,1.02,.37,.49,rubber);
+   box(k*4.45,10.06,-.016,.43,.18,.03,'#79b9ae');
+   for(let n=0;n<5;n++)box(k*(4.74+n*.039),10.03,-.018,.022,.2,.027,metal);
+   g.beam([k*4.04,10.07,z-.09*f],[k*4.04,10.42,z+.025*f],.052,rubber,8);
    for(const Y of [10.09,10.4])g.box(k*4.04,Y,z-.11*f,.17,.13,.17,rubber);
   }
-  box(0,12.44,.46,4.8,.51,.41,steel);
-  for(let i=-2;i<3;i++)box(i*.873,12.44,.228,.725,.39,.059,rubber);
+  box(0,12.61,.48,2.88,.58,.56,'#895837');
+  box(0,12.53,.196,2.75,.54,.083,rubber);
  }
+ // Chart drawers and coffee counter, clear of the stair opening and wing access.
  for(const side of [-1,1]){
-  g.box(side*6.8,9.37,15.32,.77,1.04,3.76,steel);
-  g.box(side*6.8,9.95,15.32,.82,.16,3.9,slate);
-  for(let z of [14,14.72,16.19])g.box(side*6.8,10.04,z,.48,.034,.54,'#23333f');
- }
- for(const f of [-1,1])for(const x of [-3.85,3.85]){
-  const z=f>0?17.51:12.82;
-  g.cyl(x,8.91,z,.43,.12,steel,18);g.cyl(x,9.19,z,.103,.54,metal,12);
-  g.cyl(x,9.06,z,.174,.27,rubber,12);
-  g.box(x,9.50,z,.67,.27,.66,'#253844');
-  // Armrest-mounted trackball and joystick for each seated operator.
-  for(const k of [-1,1]){
-   g.box(x+k*.278,10.01,z+f*.403,.276,.117,.29,steel);
-   g.cyl(x+k*.278,10.116,z+f*.426,.06,.096,rubber,8);
-   g.box(x+k*.278,10.18,z+f*.426,.064,.035,.073,k<0?'#dc7e56':'#56c699');
-  }
-  g.box(x,9.645,z,.63,.085,.61,'#476478');
-  g.box(x,10.14,z-f*.31,.68,1.18,.19,'#263b4a');
-  for(let j=0;j<4;j++)g.box(x,9.79+j*.232,z-f*.206,.55,.215,.105,'#485f72');
-  g.box(x,10.81,z-f*.29,.49,.255,.22,'#374e60');
-  for(const side of [-1,1]){
-   g.box(x+side*.407,9.75,z,.064,.47,.08,steel);
-   g.box(x+side*.407,9.97,z,.135,.146,.59,'#243844');
+  g.box(side*5.73,9.43,15.45,.81,1.13,3.44,side<0?'#a56f43':'#e2d5ba');
+  g.box(side*5.73,10.03,15.45,.88,.115,3.55,'#485052');
+  for(const z of [14.26,15.45,16.64])for(let i=0;i<3;i++){
+   g.box(side*5.315,9.09+.341*i,z,.036,.314,1.137,side<0?'#be8856':'#efdfc2');
+   g.box(side*5.28,9.146+.341*i,z,.045,.059,.39,metal);
   }
  }
+ g.box(-5.72,10.107,14.55,.62,.051,.84,metal);g.box(-5.72,10.136,14.55,.5,.027,.71,'#516369');
+ g.cyl(-5.96,10.32,14.5,.034,.48,metal);g.beam([-5.96,10.56,14.5],[-5.66,10.56,14.5],.034,metal);
+ g.box(-5.79,10.41,16,.46,.66,.5,rubber);g.box(-5.55,10.51,16,.13,.32,.52,metal);
+ g.cyl(-5.45,10.21,16,.079,.21,'#fcf6e9');
 }
 function bridgeCabin(){
- let g=new Geo(),wall='#5e737b',trim='#20333d',deck='#4c6068',console='#253f4c',screen='#102c35',glass='#a4c1c4',light='#d4e2e0';
- // Tiled floor/ceiling prevent broad surfaces from sorting over the instrument panels in CPU mode.
- for(let x=-7.5;x<7.5;x+=1.5)for(let z=9.15;z<21.9;z+=1.3){
-  g.quad([x,8.82,z],[x,8.82,z+1.3],[x+1.5,8.82,z+1.3],[x+1.5,8.82,z],deck);
-  g.quad([x,13.05,z],[x+1.5,13.05,z],[x+1.5,13.05,z+1.3],[x,13.05,z+1.3],'#b5c2c4');
+ const g=new Geo(),trim='#514a40',wall='#ede3cb';
+ g.box(0,8.781,15.465,12.64,.121,12.68,'#462f28');
+ g.box(0,13.1,15.46,13.58,.275,14.12,'#e7dac1');
+ for(const face of faces){
+  const {sill,end,f}=face;
+  g.box(0,(8.82+sill)/2,end,12.65,sill-8.82,.148,wall);
+  g.box(0,sill,end,12.63,.09,.21,'#846442');
+  g.box(0,12.84,end+f*.62,13.38,.22,.34,wall);
+  for(const x of bridgePosts){
+   const a=windowEdge(face,x,sill),b=windowEdge(face,x,12.77);
+   g.beam(a,b,.088,wall,4);
+   g.beam(V.add(a,[0,0,-f*.058]),V.add(b,[0,0,-f*.058]),.039,trim,5);
+   if(Math.abs(x)>2&&Math.abs(x)<5){
+    const w=x-Math.sign(x)*.26;
+    g.beam(windowEdge(face,x,12.72),windowEdge(face,w,10.76),.019,'#182931',5);
+    g.beam(windowEdge(face,w,9.74),windowEdge(face,w,12.43),.024,'#192832',5);
+   }
+  }
  }
- g.box(0,9.02,21.8,15.2,.42,.26,'#d5c9a3');
- g.box(0,13.10,15.5,15.65,.26,13.4,'#d4c9a5');
- g.box(0,12.89,22.03,15.45,.24,.52,'#c5b88e');g.box(0,12.89,9.0,15.45,.24,.52,'#c5b88e');
- for(let side of [-1,1]){g.box(side*7.68,12.85,15.5,.32,.26,13.0,'#d5c9a3');g.box(side*7.60,9.40,15.5,.15,.15,12.6,'#ac9c7e');}g.box(0,12.87,21.8,15.2,.30,.28,wall);g.box(0,9.25,9.2,15.2,1.1,.3,wall);
- for(let x of bridgePosts)g.beam([x,9.22,21.72],[x*.97,12.72,21.18],.085,trim,4);
- for(let side of [-1,1]){if(side<0)g.box(side*7.45,9.05,15.65,.27,.65,12.4,wall);else{g.box(7.45,9.05,10.28,.27,.65,2.17,wall);g.box(7.45,9.05,17.40,.27,.65,8.74,wall);g.box(7.45,12.12,12.18,.27,.34,1.65,wall)}g.box(side*7.45,12.86,15.65,.27,.3,12.4,wall);for(let z of (side>0?[9.5,11.37,13.03,15,17.8,20.6]:[9.5,12.2,15,17.8,20.6]))g.box(side*7.45,11.05,z,.19,3.55,.17,trim);}
- wheelhouse(g);return shiftBridge(g)
+ for(const side of [-1,1]){
+  const posts=side>0?[9.18,11.37,13.03,15.8,18.78,21.72]:[9.18,12.2,15.32,18.78,21.72];
+  for(let i=0;i<posts.length;i++){
+   const z=posts[i],end=i===0?-.62:i===posts.length-1?.62:0;
+   g.beam([bridgeHalf*side,9.38,z],[(bridgeHalf+.263)*side,12.8,z+end],.079,wall,4);
+   if(i===0||side>0&&i===2)continue;
+   const l=z-posts[i-1];g.box(side*bridgeHalf,9.125,z-l/2,.14,.65,l,wall);
+  }
+  g.box(side*6.54,12.84,15.46,.207,.21,13.95,wall);
+ }
+ wheelhouse(g);return shiftBridge(g);
 }
-// Exterior-only glazing, sloped with front/aft mullions. The cockpit's
-// sight lines are unobstructed in the shared geometry when viewed from within.
 function bridgeGlazing(){
- let g=new Geo();
- const window=(a,b,c,d,i)=>{
-   let color=['#294550','#365562','#304b58','#3a5b68'][i%4];g.quad(a,b,c,d,color);
-   // Narrow, irregular reflection strip on each pane, offset toward the viewer laterally.
-   let u=interpolate(a,d,.76),v=interpolate(b,c,.76),U=interpolate(a,d,.81),Vv=interpolate(b,c,.81);
-   let n=V.norm(V.cross(V.sub(b,a),V.sub(d,a)));let q=[(a[0]+b[0]+c[0]+d[0])/4,0,(a[2]+b[2]+c[2]+d[2])/4-15.5];if(V.dot(q,n)<0)n=V.mul(n,-1);let f=p=>V.add(p,V.mul(n,.012));g.quad(f(u),f(v),f(Vv),f(U),'#6b8790');
- };
- let posts=bridgePosts;
- for(let j=1;j<posts.length;j++){let a=posts[j-1]+.11,b=posts[j]-.11;
-   window([a,9.30,21.74],[b,9.30,21.74],[b*.97,12.67,21.20],[a*.97,12.67,21.20],j);
-   window([b,9.79,9.29],[a,9.79,9.29],[a*.97,12.67,9.57],[b*.97,12.67,9.57],j+1);
+ const g=new Geo();
+ function glaze(a,b,c,d,i){
+  g.quad(a,b,c,d,['#234251','#375f70','#315263'][i%3]);
+  const N=V.mul(V.norm(V.cross(V.sub(b,a),V.sub(d,a))),.009);
+  const Q=(p,r,t)=>V.add(interpolate(p,r,t),N);
+  g.quad(Q(a,d,.786),Q(b,c,.786),Q(b,c,.821),Q(a,d,.821),'#61879a');
  }
- for(let side of [-1,1]){let zs=side>0?[9.5,11.37,13.03,15,17.8,20.6,21.67]:[9.5,12.2,15,17.8,20.6,21.67];
-  for(let i=1;i<zs.length;i++){let a=zs[i-1]+.09,b=zs[i]-.09;if(side>0&&a>11.35&&b<13.04)continue;let x=side*7.49;
-    window([x,9.43,a],[x,9.43,b],[x,12.65,b],[x,12.65,a],i+1);
+ for(const face of faces)for(let j=1;j<bridgePosts.length;j++){
+  const A=bridgePosts[j-1],B=bridgePosts[j];
+  const a=face.f>0?A:B,b=face.f>0?B:A;
+  glaze(windowEdge(face,a,face.sill),windowEdge(face,b,face.sill),windowEdge(face,b,12.77),windowEdge(face,a,12.77),j);
+ }
+ for(const k of [-1,1]){
+  const Z=k>0?[9.18,11.37,13.03,15.8,18.78,21.72]:[9.18,12.2,15.32,18.78,21.72];
+  for(let i=1;i<Z.length;i++){
+   if(k>0&&i===2)continue;
+   const P=(j,top)=>[k*(bridgeHalf+(top?.263:0)),top?12.77:9.45,Z[j]+(top?(j===0?-.62:j===Z.length-1?.62:0):0)];
+   const a=k>0?i:i-1,b=k>0?i-1:i;
+   glaze(P(a,false),P(b,false),P(b,true),P(a,true),i);
   }
  }
  return shiftBridge(g);
@@ -7303,7 +7512,7 @@ function exteriorGlazing(s,eye,cam){
  if(cam===1||cam===6)return false;
  if(cam!==10)return true;
  let dx=eye[0]-s.x,dz=eye[2]-s.z,x=dx*Math.cos(s.h)-dz*Math.sin(s.h),z=dx*Math.sin(s.h)+dz*Math.cos(s.h);
- return !(Math.abs(x)<7.48&&z>9.25+bridgeOffset&&z<21.85+bridgeOffset&&eye[1]>walkLevels[3]&&eye[1]<walkLevels[3]+3.5);
+ return !(Math.abs(x)<6.49&&z>8.75+bridgeOffset&&z<22.19+bridgeOffset&&eye[1]>walkLevels[3]&&eye[1]<walkLevels[3]+3.5);
 }
 function bridgeInterior(){return ship()}
 
@@ -7320,10 +7529,13 @@ function oceanState(s,w=seaWeather(s)){
   const x=-k*Math.sin(a),z=-k*Math.cos(a);
   return {x,z,phase:(s.x*x+s.z*z-omega*t+phase)%(2*Math.PI),omega,amp:weight*w.height};
  });
- return {waves,t,w};
+ // Short harbour chop shares phase with the water shader and the floating gear.
+ const chop=s.moored?[(-2.67*t)%6.28318530718,(-3.52*t)%6.28318530718,.067]:[0,0,0];
+ return {waves,t,w,chop};
 }
 function surfaceHeight(o,x,z){
  let y=0;
+ if(o.chop?.[2])y=o.chop[2]*(Math.sin(.66*x+.51*z+o.chop[0])+.55*Math.sin(-1.07*x+.68*z+o.chop[1]));
  for(const b of o.waves)y+=b.amp*Math.sin(b.x*x+b.z*z+b.phase);
  return y;
 }
@@ -7375,17 +7587,21 @@ function waveUniforms(renderer,program,o){
   const b=o.waves[i];
   renderer.uni(program,'uWave'+i,[b.x,b.z,b.phase]);
  }
+ renderer.uni(program,'uChop',o.chop);
  renderer.g.uniform1f(renderer.g.getUniformLocation(program,'uHs'),o.w.height);
 }
 const seaGLSL=`
 uniform vec3 uWave0,uWave1,uWave2,uWave3;
+uniform vec3 uChop;
 uniform float uHs;
 vec4 wavePhase(vec2 q){
  vec3 v=vec3(q,1.);
  return vec4(dot(v,uWave0),dot(v,uWave1),dot(v,uWave2),dot(v,uWave3));
 }
 const vec4 weights=vec4(.28,.17,.116,.067);
-float waveY(vec2 q){return uHs*dot(weights,sin(wavePhase(q)));}
+float waveY(vec2 q){float h=uHs*dot(weights,sin(wavePhase(q)));
+ if(uChop.z>0.)h+=uChop.z*(sin(dot(q,vec2(.66,.51))+uChop.x)+.55*sin(dot(q,vec2(-1.07,.68))+uChop.y));
+ return h;}
 `;
 // Drops are narrow 3D streaks. Depth testing keeps them behind bulkheads and bridge instruments.
 // Sample past encounters in the vessel frame. Absolute birth times keep the
@@ -7464,13 +7680,13 @@ function waveSpray(s,o,cam,detail){
    const p=hit(side,true,age+1.12)*Math.max(0,Math.cos(relative)+.22);
    if(p<.26||seed(key+4)>p)continue;
    const x=side*(.02+1.2*seed(key+2)**1.7),size=.002+.008*seed(key+1)*p;
-   const y=11.19+1.38*seed(key)-age*age*(.03+size*10),z=21.74+bridgeOffset-(y-9.30)*.16;
+   const y=11.19+1.38*seed(key)-age*age*(.03+size*10),z=21.71+bridgeOffset+(y-9.45)*.187;
    if(y<9.6||y>12.62)continue;
    const h=bridgeY(y),r=size*Math.min(1,age*8,(ageMax-age)*3);
    const A=[x-r,h,z],B=[x,h+r*1.45,z],C=[x+r,h,z],D=[x,h-r*1.18,z];
    g.tri(A,B,C,'#d7f6ff');g.tri(A,D,C,'#517387');
    const length=Math.min(.12,age*r*4);
-   if(length>.02)g.tri([x-r*.34,h,z],[x+r*.34,h,z],[x+Math.sin(j)*.006,h+length,z-.22*length],'#bcdce6');
+   if(length>.02)g.tri([x-r*.34,h,z],[x+r*.34,h,z],[x+Math.sin(j)*.006,h+length,z+.26*length],'#bcdce6');
   }
  }
  return g.d.length?g:null;
@@ -7628,7 +7844,10 @@ function panelAt(x,y,w,h,aft,yaw,pitch){
  const horizontal=Math.cos(pitch)-v*Math.sin(pitch);
  const dz=horizontal*Math.cos(yaw)-u*Math.sin(yaw);
  if(dz<=0)return -1;
- const depth=((aft?12.92-stations[1].z:stations[0].z-17.38)-.031)/dz;
+ const rise=Math.sin(pitch)+v*Math.cos(pitch),slope=screenLean/.72;
+ const distance=(aft?12.92-stations[1].z:stations[0].z-17.38)-.031;
+ const depth=(distance+slope*(walkLevels[3]+1.72-bridgeY(monitorY)))/(dz-slope*rise);
+ if(depth<=0)return -1;
  const X=depth*(horizontal*Math.sin(yaw)+u*Math.cos(yaw));
  const Y=walkLevels[3]+1.72+depth*(Math.sin(pitch)+v*Math.cos(pitch));
  if(Math.abs(Y-bridgeY(monitorY))>.34)return -1;
@@ -7652,18 +7871,11 @@ function bridgeInstruments(s,t,aft=false,all=false){
  for(const {sign:f,z} of stations){
   if(!all&&aft!==(f<0))continue;
   for(const k of [-1,1])for(let j=0;j<2;j++){
-   const x=f*k*(2.77+.28*j),v=(k<0?b.tunnels:b.power)[j]/100;
-   const base=z-.67*f,tip=base+f*v*.22;
-   g.beam([x,9.963,base],[x,10.194,tip],.029,'#bcc8cd',7);
-   g.box(x,10.222,tip,.154,.105,.107,'#18252c');
-   g.box(x,10.277,tip,.119,.015,.079,j?'#55d19f':'#ef7554');
-  }
-  const vals=[b.hdg/360,b.sog/18,(s.rudder+30)/60,(b.vel.side+4)/8,b.weather.knots/50];
-  for(let i=0;i<5;i++){
-   const x=f*(i-2)*.873;
-   const P=(a,r)=>[x+f*Math.sin(a)*r,12.43+Math.cos(a)*r*1.27,z+f*.18];
-   for(let j=0;j<=10;j++){let a=-2.15+j*.43;g.beam(P(a,.126),P(a,.15),.008,'#89d9bf',4)}
-   g.beam(P(0,0),P(-2.15+4.3*Offshore.clamp(vals[i],0,1),.145),.012,'#f6bf65',5);
+   const x=f*k*(.113+.165*j),v=(k<0?b.tunnels:b.power)[j]/100;
+   const base=z-1.236*f,tip=base+f*v*.218;
+   g.beam([x,10.064,base],[x,10.309,tip],.024,'#c9d5d8',8);
+   oval(g,x,10.317,tip,.073,.082,.072,'#15232c',10,5);
+   g.box(x,10.39,tip,.073,.019,.05,j?'#55d19f':'#ef7554');
   }
  }
  return shiftBridge(g);
@@ -7677,7 +7889,7 @@ function updateDisplays(s,t){
   if(typeof document==='undefined'||!document.createElement)return null;
   const canvas=document.createElement('canvas'),ctx=canvas.getContext?.('2d');
   if(!ctx?.fillText||!ctx?.save)return null;
-  canvas.width=1024;canvas.height=640;a.canvas=canvas;a.ctx=ctx;
+  canvas.width=1024;canvas.height=832;a.canvas=canvas;a.ctx=ctx;
  }
  if(a.ship===s&&a.range===displayRange&&t>=a.time&&t-a.time<.14)return a;
  a.time=t;a.ship=s;a.range=displayRange;
@@ -7766,6 +7978,25 @@ function updateDisplays(s,t){
   }
   ctx.restore();
  }
+ // The overhead repeater is part of the same atlas and has no separate state.
+ box(0,640,1024,192,'#081820');
+ for(let j=0;j<2;j++){
+  const x=95+j*191,dir=b.azimuth[j]*Math.PI/180;
+  ring(x,730,62,'#427069',4);
+  colorArrow(x,730,dir,51,mint);
+  text(x,748,(j?'BE ':'BB ')+Math.round(b.power[j])+'%',24,light,'center');
+  text(x,815,Math.round(s.shafts?.[j]?.rpm||0)+' RPM',20,green,'center');
+ }
+ text(565,687,'GUINADA  °/min',21,mid,'center');
+ for(let i=-8;i<=8;i++)line(564+i*19,725,564+i*19,i%4?739:749,mid,2);
+ box(564,708,Offshore.clamp(b.rot,-60,60)*2.5,10,amber);
+ text(565,793,num(b.rot),32,mint,'center');
+ ring(874,735,81,'#637e83',4);
+ for(let j=0;j<36;j++){
+  const a=(10*j-b.hdg)*Math.PI/180,c=Math.cos(a),d=Math.sin(a),r=j%3?74:65;
+  line(874+81*d,735-81*c,874+r*d,735-r*c,j%3?mid:amber,3);
+ }
+ text(874,750,degrees(b.hdg),43,amber,'center');
  function colorArrow(x,y,a,len,c){
   if(len<1)return;
   const u=Math.sin(a),v=-Math.cos(a),X=x+u*len,Y=y+v*len;
@@ -7786,10 +8017,12 @@ function instrumentGlass(renderer,s,t,motion,uniform){
  g.activeTexture(g.TEXTURE4);
  if(!renderer.scope){
   const panel=new Geo();
-  for(const {sign:f,z} of stations)for(let i=0;i<4;i++){
+  for(const {sign:f,z} of stations)for(let i=0;i<=4;i++){
    for(const [u,v] of [[0,0],[0,1],[1,1],[0,0],[1,1],[1,0]]){
-    panel.d.push(f*(consoles[i]+(u-.5)*1.126),bridgeY(monitorY+(.5-v)*.908),z-.031*f+bridgeOffset,
-     0,0,-f,((i%2)+.003+u*.994)/2,((i>>1)+.004+v*.992)/2,0);
+    const [x,y,d]=i<4?screenPoint(f,z,consoles[i]+(u-.5)*1.126,monitorY+(.5-v)*.908,-.031):
+     [f*(u-.5)*2.63,12.53+(.5-v)*.48,z+f*(.086+.037*v)];
+    panel.d.push(x,bridgeY(y),d+bridgeOffset,0,0,-f,i<4?((i%2)+.003+u*.994)/2:.003+u*.994,
+      (i<4?320*(i>>1)+1+318*v:641+190*v)/832,0);
    }
   }
   renderer.glass=renderer.mesh(panel);
@@ -8103,7 +8336,7 @@ float hash(vec2 p){p=fract(p*vec2(.1031,.11369));p+=dot(p,p.yx+19.19);return fra
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
 float fbm(vec2 p){return .55*noise(p)+.27*noise(p*2.03+17.)+.13*noise(p*4.1+36.)+.05*noise(p*8.2);}
 uniform vec3 uWeather;uniform sampler2D uNoise;
-uniform float uDive;uniform vec3 uVessel;uniform sampler2D uWake;uniform sampler2D uShoal;uniform vec3 uBedOffset;
+uniform float uDive;uniform vec3 uVessel,uLaunch;uniform sampler2D uWake;uniform sampler2D uShoal;uniform vec3 uBedOffset;
 vec3 atmosphere(vec3 ray,vec3 sun){
  float y=clamp(ray.y,0.,1.),beam=clamp(dot(ray,sun),0.,1.);
  float disk=smoothstep(.99982,.99997,beam),halo=pow(beam,20.);
@@ -8214,6 +8447,24 @@ void main(){
  float lip=smoothstep(.15,.40,crest+.21*(mottled-.5));
  foam+=lip*smoothstep(.5,4.,uHs)*fade*(.32+.83*smoothstep(.29,.64,broken));
  foam+=eddy*(.19+.98*smoothstep(.28,.76,chop.b*.42+chop.a*.42+wave.g*.16));
+ if(abs(uLaunch.x)<100.){
+  vec2 delta=pos-uLaunch.xy;
+  if(dot(delta,delta)<400.){
+   vec2 dir=vec2(sin(uLaunch.z),cos(uLaunch.z));
+   float ahead=dot(delta,dir),side=abs(dot(delta,vec2(dir.y,-dir.x)));
+   float behind=max(-ahead-3.5,0.);
+   vec2 stream=vec2(side,ahead+uTime*3.);
+   vec4 rip=texture2D(uNoise,stream*.24+chop.rb*.24);
+   float froth=rip.r*.38+rip.a*.30+chop.b*.32;
+   float trail=(1.-smoothstep(.10,.78+behind*.18,side+(.51-froth)*1.42))*
+      (1.-smoothstep(1.,14.,behind))*smoothstep(.0,1.5,behind);
+   float lane=abs(side-(1.24+(.24+.052*broken)*(1.5-ahead))+.74*(froth-.5));
+   float lip=(1.-smoothstep(.0,.57+.032*behind,lane))*smoothstep(-12.,.7,ahead)*(1.-smoothstep(1.4,3.8,ahead));
+   color*=1.-.48*(1.-smoothstep(.95,2.35,side))*(1.-smoothstep(2.1,4.2,abs(ahead)));
+   color=mix(color,vec3(.13,.54,.50)*(.2+.8*uDay),.55*trail);
+   foam+=max(lip,trail)*(.31+1.23*smoothstep(.32,.68,froth));
+  }
+ }
  color=mix(color,vec3(.80,.94,.94)*(.23+.77*uDay),clamp(foam,0.,.94));
  float fog=1.-exp(-dist*(.00046+.0036*uWeather.y));
  vec3 horizon=mix(vec3(.073,.119,.185),mix(vec3(.84,.90,.93),vec3(1.,.60,.335),uDusk),uDay);
@@ -8261,6 +8512,8 @@ this.uni(this.w,'uBedOffset',patch.local?[s.x-patch.x,s.z-patch.z,1]:[0,0,0]);
 g.activeTexture(g.TEXTURE0+2);g.bindTexture(g.TEXTURE_2D,this.marine.wake);
 g.texSubImage2D(g.TEXTURE_2D,0,0,0,wakeSize,wakeSize,g.LUMINANCE,g.UNSIGNED_BYTE,wakeField(this,s));
 g.activeTexture(g.TEXTURE0);
+const launch=boomBoat(s);
+this.uni(this.w,'uLaunch',launch?[launch.x,launch.z,launch.a]:[2000,2000,0]);
 this.uni(this.w,'uVessel',[Math.cos(s.h),Math.sin(s.h),Math.max(-1,Math.min(1,Offshore.bodyMotion(s).long/6.8))]);this.uni(this.w,'uPort',[Offshore.ports.port.x-s.x,0,Offshore.ports.port.z-s.z]);g.bindBuffer(g.ARRAY_BUFFER,this.wbuf);this.att(this.w,'aP',0,0);this.uni(this.w,'uEye',eye);this.uni(this.w,'uForward',forward);this.uni(this.w,'uRight',right);this.uni(this.w,'uUp',up);this.uni(this.w,'uOffset',[s.x%4096,0,s.z%4096]);g.uniform1f(g.getUniformLocation(this.w,'uTime'),t%10000);g.uniform1f(g.getUniformLocation(this.w,'uAspect'),w/Math.max(1,h));g.uniform1f(g.getUniformLocation(this.w,'uFov'),viewHalfTan);g.uniform1f(g.getUniformLocation(this.w,'uCoast'),Offshore.localMap(s.x,s.z)?1:0);g.uniform1f(g.getUniformLocation(this.w,'uRough'),weather.sea);g.drawArrays(g.TRIANGLES,0,6);
 // GL errors don't normally throw. Sample infrequently to avoid stalling mobile GPUs.
 // The existing frame error handler switches to software without resetting the trip.
@@ -8366,7 +8619,9 @@ if(anim&&anim.k!=='hose'&&anim.unit!=='interno'){let lift=lifting(s,anim,t,local
 function seaGrid(renderer,o){
  const N=257,L=128,v=renderer.waveGrid||(renderer.waveGrid=new Float32Array(N*N*3));
  v.fill(0);
- for(const b of o.waves){
+ const waves=o.chop?.[2]?[...o.waves,{x:.66,z:.51,phase:o.chop[0],amp:o.chop[2]},
+  {x:-1.07,z:.68,phase:o.chop[1],amp:.55*o.chop[2]}]:o.waves;
+ for(const b of waves){
   const c=Math.cos(2*b.x),s=Math.sin(2*b.x);
   for(let j=0;j<N;j++){
    const phase=b.phase-256*b.x+2*(j-L)*b.z;
@@ -10311,7 +10566,7 @@ function switchCamera(i){let prev=cam;if(i===11){focusGear(s.grounded?2:0);$('ma
  cam=i;wing=0;if(i===1||i===6){bridgeLook=0;bridgePitch=consoleView?-.095:i===6?-.42:-.24}if(i>=7&&i<=9){sideYaw=i===9?.67:Math.PI;sidePitch=i===9?-.08:-.12}walkHud();update()}
 function beginWalk(level=0){switchCamera(10);walker=newWalker(level);if(level===0){walker.z=-4.5;walker.yaw=Math.PI;}walkHud();}
 function walkAdvance(dir,dt){let f=(dir.up?1:0)-(dir.down?1:0),side=(dir.right?1:0)-(dir.left?1:0);walkStep(walker,f,side,dt,s);
- if(S.deckClosed(s)&&walker.level>=0&&(Math.abs(walker.x)>7.41||walker.z<7.46||walker.z>(walker.level===3?20:21.5))){
+ if(S.deckClosed(s)&&walker.level>=0&&(Math.abs(walker.x)>(walker.level===3?6.22:7.41)||walker.z<7.46||walker.z>(walker.level===3?20:21.5))){
   walker=newWalker(3);walkHud();toast('Convés fechado · tripulação abrigada.');
  }}
 
@@ -10856,11 +11111,15 @@ function handleSupply(){
  if(a.anim){startHoist(a.anim);return}
  toast(a.msg);save();update();
 }
-let seenPortShip=null,seenPortPhase='';
+let seenPortShip=null,seenPortPhase='',followBoat=false;
+$('boatAngle').onclick=()=>{followBoat=!followBoat;update()};
+function workingLaunch(s){return cam===0&&s.moored&&['deploy','recover'].includes(s.boom?.phase)&&!s.rescue&&!s.balance?.loss}
+
 function boomView(){
+ followBoat=true;
  const d=(S.slipById(s.slipId)?.side||s.berthSide)==='BE'?-1:1;
  const tall=globalThis.innerHeight>globalThis.innerWidth;
- cam=0;wing=0;deckFollow=false;missionExpanded=false;
+ cam=0;wing=0;deckFollow=false;missionExpanded=false;walkHud();
  orbit=(tall?0:d*Math.PI/2)-s.h+d*.17;pitch=tall?1.11:.78;zoom=tall?81:96;
  $('map').hidden=true;active('mapToggle',false);
 }
@@ -10872,13 +11131,16 @@ function portService(){
  const a=S.action(s);
  if(s.mooringOp){beginMooring(a);return}
  if(a.ok){
-  if(task.phase==='secured')boomView();
-  else if(task.phase==='stopped')transmit(['startMain']);
-  else transmit([task.station==='Imbetiba'?'requestMac':'requestAcu']);
+  if(task.phase==='stopped')transmit(['startMain']);
+  else if(task.phase!=='secured')transmit([task.station==='Imbetiba'?'requestMac':'requestAcu']);
  }
  toast(a.msg);save();update();
 }
 function portHUD(){
+ const launch=workingLaunch(s);
+ $('boatAngle').hidden=!launch;
+ document.body.classList.toggle('launch-view',!!(launch&&followBoat));
+ if(launch)txt('boatAngle',followBoat?'Vista geral':'Ver bote');
  if(practiceMode==='dockyard')return;
  const task=S.portTask(s);
  const phase=s.moored&&!s.mooringOp&&!S.dockCycle(s)?task?.phase||s.boom?.phase||'':'';
@@ -10889,7 +11151,7 @@ function portHUD(){
   if(state&&!s.rescue&&!s.balance?.loss){
    const calls={deploy:['deploy'],secured:['secured'],finished:['finished'],recover:['boatCall','boatReply'],
     stopped:['boatDone'],running:['mainReady'],blocked:['departHold'],cleared:['departClear'],yard:['yardReady']};
-   if(state==='deploy'||state==='recover'&&!prev)boomView();
+   if(state==='deploy'||state==='recover')boomView();
    if(calls[state]&&(prev||state==='deploy'||state==='finished')&&
       !(state==='stopped'&&prev!=='recover'))transmit(calls[state]);
    if(state==='cleared'&&s.voyage&&!s.rotation&&s.voyage.index===8)plotTo(s.voyage.unit);
@@ -10964,6 +11226,7 @@ $('yardSkip').onclick=()=>{
  S.action(s);save();update();toast('ATLAS · serviço concluído');
 };
 function sceneCamera(s,orbit,pitch,zoom,aspect){
+ if(followBoat&&workingLaunch(s))return launchCamera(s,aspect);
  if(s.moored&&s.boom&&practiceMode!=='dockyard'){
   const center={x:s.x-8.36*Math.sin(s.h),z:s.z-8.36*Math.cos(s.h)};
   return externalCamera(center,orbit,pitch,zoom,aspect);
@@ -11072,7 +11335,15 @@ function boatView(){
 }
 function slipMenu(){popup('Gavetas B-Port','<p>Exercício independente. Escolha uma gaveta livre para aproximar e entrar manualmente de ré. A geometria e a ocupação são fictícias.</p><div class="list">'+S.slips.map(q=>'<button data-slot="'+q.id+'" '+(q.occupied?'disabled':'')+'>Slip '+q.id+'<small>'+(q.occupied?'Ocupado · PSV atracado':'Livre · ordem do cais: '+(q.side==='BB'?'bombordo':'boreste'))+'</small></button>').join('')+'</div>','slips');document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{close();startSlip(+b.dataset.slot)})}
 function guide(preferRoute=false){let next=refreshRoute(),suggested=next?.lateral?null:plannedHeading;let currentHeading=degrees(s.h*180/Math.PI),courseInput=s.guide&&preferRoute!==true?s.setHeading:suggested??((Math.round(s.h*180/Math.PI)+360)%360);popup('Piloto automático · proa','<div class="item"><div>Proa atual (HDG)<small>COG: '+(S.course(s)===null?'—':degrees(S.course(s)))+'</small></div><strong>'+currentHeading+'</strong></div><p>O piloto mantém apenas a proa informada. A potência permanece manual. A corrente altera a trajetória sobre o fundo; o piloto não retorna à rota nem procura a plataforma.</p><div class="item"><label for="setcourse">Proa desejada (°)</label><input id="setcourse" type="number" min="0" max="359" step="1" inputmode="numeric" value="'+(Math.round(courseInput)%360)+'"></div>'+(suggested!==null?'<p>Rumo traçado na carta: '+degrees(suggested)+'. Confirme ou ajuste manualmente.</p>':'')+'<div class="list"><button id="holdcourse">Engajar piloto de proa</button><button id="autoff">Desengajar / assumir manual</button></div>','pilot');$('holdcourse').onclick=()=>{let v=$('setcourse').value,h=Number(v);if(v===''||!Number.isFinite(h)||h<0||h>=360){toast('Informe uma proa entre 000° e 359°.');return}if(!S.headingHold(s,h)){toast(S.propulsionBlock(s)||'Piloto indisponível.');return}azOpen=false;close();update();toast('Piloto: '+degrees(h)+'. Regule a manete manualmente.')};$('autoff').onclick=()=>{S.cancelAuto(s);close();update();toast('Piloto desligado. Manobra manual.')}}
-function cameraMenu(){popup('Câmeras','<p>Selecione A pé para caminhar. Arraste para olhar, use as setas para mover-se. Use Planta para localizar as escadas do casario e as duas saídas da praça de máquinas. No passadiço, contorne pela frente para ir à outra asa. A câmera externa acompanha a posição. Arraste a cena para mudar o ângulo. No passadiço, arraste para olhar ao redor. Use A pé para explorar corredores e convés. Toque no monitor ou em Telas para ampliar uma leitura. Use Janela para ver a manobra sem a bancada. As estações de vante e ré comandam a mesma embarcação.</p><div class="list">'+[1,6,0,11,10].map(i=>'<button data-camera="'+i+'" class="'+(cam===i?'active':'')+'">'+names[i]+'</button>').join('')+'</div>','camera');document.querySelectorAll('[data-camera]').forEach(b=>b.onclick=()=>{switchCamera(+b.dataset.camera);close()})}
+function visitBridge(aft=false){
+ if(s.mooringOp||anim||s.rescue)return;
+ switchCamera(aft?6:1);beginWalk(3);
+ Object.assign(walker,{x:-2.78,z:(aft?16.82:13.94)+bridgeOffset,yaw:aft?Math.PI-.54:.54,pitch:-.13});
+ walkHud();update();
+}
+function cameraMenu(){popup('Câmeras','<p>Selecione A pé para caminhar. Arraste para olhar, use as setas para mover-se. Use Planta para localizar as escadas do casario e as duas saídas da praça de máquinas. No passadiço, contorne pela frente para ir à outra asa. A câmera externa acompanha a posição. Arraste a cena para mudar o ângulo. No passadiço, arraste para olhar ao redor. Use A pé para explorar corredores e convés. Toque no monitor ou em Telas para ampliar uma leitura. Use Janela para ver a manobra sem a bancada. As estações de vante e ré comandam a mesma embarcação.</p><div class="list">'+[1,6,0,11,10].map(i=>'<button data-camera="'+i+'" class="'+(cam===i?'active':'')+'">'+names[i]+'</button>').join('')+'<button data-tour="vante">Passadiço · visão de vante</button><button data-tour="re">Passadiço · visão de ré</button></div>','camera');
+ document.querySelectorAll('[data-tour]').forEach(b=>b.onclick=()=>{close();visitBridge(b.dataset.tour==='re')});
+ document.querySelectorAll('[data-camera]').forEach(b=>b.onclick=()=>{switchCamera(+b.dataset.camera);close()})}
 function crewList(){
  const section=(key,title)=>{
   const members=S.roster.filter(m=>m.watch===key);
@@ -11304,7 +11575,7 @@ function seaTrial(knots,from){
  if(clearView)$('viewToggle').onclick();
  update();toast('Treino · '+knots+' nós de '+degrees(from)+' · ondas de '+metres(seaWeather(s).height));
 }
-function settings(){popup('Configurações · Alpha 0.9.30','<p>Simulador 3D original e local. Sem pagamentos reais ou cadastro.</p><button id="audioSettings">Som a bordo · volumes</button><div class="item"><label for="gfx">Qualidade gráfica</label><select id="gfx">'+[["auto","Automática"],["economy","Econômica"],["balanced","Equilibrada"],["high","Alta"]].map(([mode,label])=>'<option value="'+mode+'" '+(quality===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div><div class="item"><label for="sky">Tempo e mar</label><select id="sky">'+Object.entries(skyModes).map(([mode,label])=>'<option value="'+mode+'" '+((s.sky||'variavel')===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div>'+seaSettings()+'<div class="item"><label for="factor">Tempo</label><select id="factor">'+S.timeScales.map(x=>'<option value="'+x+'" '+(x>S.clockLimit(s)?'disabled ':'')+(x===s.factor?'selected':'')+'>×'+x+'</option>').join('')+'</select></div><div class="item"><label for="plan">Plano de demonstração</label><select id="plan"><option value="free" '+(s.plan==='free'?'selected':'')+'>Gratuito</option><option value="pro" '+(s.plan==='pro'?'selected':'')+'>Pro teste</option></select></div><div class="item"><label for="weather">Corrente</label><select id="weather" '+(s.plan==='free'?'disabled':'')+'><option value="normal" '+(!s.rough?'selected':'')+'>Normal</option><option value="rough" '+(s.rough?'selected':'')+'>Corrente forte</option></select></div><p>Gratuito: campanha completa. Pro teste: corrente forte e exercício independente de avaria.</p><div class="list"><button id="free">'+(campaign?'Voltar à viagem':'Treino de manobra (sem afetar a viagem)')+'</button><button id="portPractice">Treinar entrada do Porto do Açu T2</button><button id="berthPractice">Treinar atracação no Açu (junto ao cais)</button><button id="berthBoreste">Treinar berço convencional · boreste</button><button id="pierPractice">Portos e berços · Açu e Macaé</button><button id="slipPractice">Treinar entrada em gaveta (Slip)</button><button id="portOverview">Vista aérea do terminal B-Port</button><button id="inspectPSV">PSV em navegação · entardecer</button><button id="deckDay">Inspecionar convés · dia</button><button id="deckNight">Inspecionar convés · noite</button><button id="plantPractice">Conhecer a praça de máquinas</button><button id="walkPractice">Explorar a embarcação a pé</button><button id="sideNight">Inspecionar corredor BE · noite</button><button id="rescueNight">Inspecionar salvatagem · noite</button><button id="approachPractice">Treinar aproximação offshore</button><button id="failure" '+(s.plan==='free'?'disabled':'')+'>Exercício Pro: perda de propulsor</button><button id="restart">Nova viagem (mantém XP)</button><button id="save">Salvar e continuar</button><button id="anchorMenu">Ferro e fundeio</button><button id="engineMenu">Praça de máquinas</button><button id="onboardMenu">A bordo / manifesto</button></div><p style="margin-top:12px">Teclado: W/S propulsão, A/D guinada, Q/E lateral, espaço neutro, C câmera. Arraste o cenário para orbitar. Não é treinamento homologado ou carta náutica.</p>','settings');$('audioSettings').onclick=soundMenu;$('gfx').onchange=e=>{setGraphics(e.target.value);toast('Qualidade gráfica ajustada.')};$('inspectPSV').onclick=()=>{close();inspectPSV(s.sky)};$('deckDay').onclick=()=>{close();inspectDeck(false)};$('deckNight').onclick=()=>{close();inspectDeck(true)};$('plantPractice').onclick=()=>{close();inspectDeck(false);beginWalk(-1)};$('walkPractice').onclick=()=>{close();inspectDeck(false);beginWalk(0)};$('sideNight').onclick=()=>{close();inspectDeck(true,8)};$('rescueNight').onclick=()=>{close();inspectDeck(true,9)};$('factor').onchange=e=>setTime(+e.target.value);$('plan').onchange=e=>{s.plan=e.target.value;if(s.plan==='free')s.rough=false;save();settings()};$('weather').onchange=e=>{s.rough=e.target.value==='rough';save()};bindSeaSettings();$('restart').onclick=()=>{close();reset()};$('free').onclick=()=>{close();togglePractice()};$('berthBoreste').onclick=()=>{close();conventionalBE()};$('pierPractice').onclick=()=>portCatalogue();$('slipPractice').onclick=slipMenu;$('portOverview').onclick=()=>{close();portOverview()};$('approachPractice').onclick=()=>{close();togglePractice(true)};$('portPractice').onclick=()=>{close();togglePractice('port')};$('berthPractice').onclick=()=>{close();togglePractice('berth')};$('failure').onclick=()=>{if(s.hose||anim||s.mooringOp){toast('Finalize a operação primeiro.');return}togglePractice(true);s.stage=5;s.x=S.ports.a.x-130;s.z=S.ports.a.z-200;s.h=0;s.u=s.w=s.throttle=0;s.moored=s.dp=s.guide=false;s.anchor='peado';s.engines=[true,true];S.failure(s,1);close();save();update();toast('Avaria de boreste simulada.')};$('save').onclick=()=>{save();close();toast('Progresso salvo neste aparelho.')};$('anchorMenu').onclick=anchor;$('engineMenu').onclick=engine;$('onboardMenu').onclick=onboard}
+function settings(){popup('Configurações · Alpha 0.9.31','<p>Simulador 3D original e local. Sem pagamentos reais ou cadastro.</p><button id="audioSettings">Som a bordo · volumes</button><div class="item"><label for="gfx">Qualidade gráfica</label><select id="gfx">'+[["auto","Automática"],["economy","Econômica"],["balanced","Equilibrada"],["high","Alta"]].map(([mode,label])=>'<option value="'+mode+'" '+(quality===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div><div class="item"><label for="sky">Tempo e mar</label><select id="sky">'+Object.entries(skyModes).map(([mode,label])=>'<option value="'+mode+'" '+((s.sky||'variavel')===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></div>'+seaSettings()+'<div class="item"><label for="factor">Tempo</label><select id="factor">'+S.timeScales.map(x=>'<option value="'+x+'" '+(x>S.clockLimit(s)?'disabled ':'')+(x===s.factor?'selected':'')+'>×'+x+'</option>').join('')+'</select></div><div class="item"><label for="plan">Plano de demonstração</label><select id="plan"><option value="free" '+(s.plan==='free'?'selected':'')+'>Gratuito</option><option value="pro" '+(s.plan==='pro'?'selected':'')+'>Pro teste</option></select></div><div class="item"><label for="weather">Corrente</label><select id="weather" '+(s.plan==='free'?'disabled':'')+'><option value="normal" '+(!s.rough?'selected':'')+'>Normal</option><option value="rough" '+(s.rough?'selected':'')+'>Corrente forte</option></select></div><p>Gratuito: campanha completa. Pro teste: corrente forte e exercício independente de avaria.</p><div class="list"><button id="free">'+(campaign?'Voltar à viagem':'Treino de manobra (sem afetar a viagem)')+'</button><button id="portPractice">Treinar entrada do Porto do Açu T2</button><button id="berthPractice">Treinar atracação no Açu (junto ao cais)</button><button id="berthBoreste">Treinar berço convencional · boreste</button><button id="pierPractice">Portos e berços · Açu e Macaé</button><button id="slipPractice">Treinar entrada em gaveta (Slip)</button><button id="portOverview">Vista aérea do terminal B-Port</button><button id="inspectPSV">PSV em navegação · entardecer</button><button id="deckDay">Inspecionar convés · dia</button><button id="deckNight">Inspecionar convés · noite</button><button id="plantPractice">Conhecer a praça de máquinas</button><button id="walkPractice">Explorar a embarcação a pé</button><button id="sideNight">Inspecionar corredor BE · noite</button><button id="rescueNight">Inspecionar salvatagem · noite</button><button id="approachPractice">Treinar aproximação offshore</button><button id="failure" '+(s.plan==='free'?'disabled':'')+'>Exercício Pro: perda de propulsor</button><button id="restart">Nova viagem (mantém XP)</button><button id="save">Salvar e continuar</button><button id="anchorMenu">Ferro e fundeio</button><button id="engineMenu">Praça de máquinas</button><button id="onboardMenu">A bordo / manifesto</button></div><p style="margin-top:12px">Teclado: W/S propulsão, A/D guinada, Q/E lateral, espaço neutro, C câmera. Arraste o cenário para orbitar. Não é treinamento homologado ou carta náutica.</p>','settings');$('audioSettings').onclick=soundMenu;$('gfx').onchange=e=>{setGraphics(e.target.value);toast('Qualidade gráfica ajustada.')};$('inspectPSV').onclick=()=>{close();inspectPSV(s.sky)};$('deckDay').onclick=()=>{close();inspectDeck(false)};$('deckNight').onclick=()=>{close();inspectDeck(true)};$('plantPractice').onclick=()=>{close();inspectDeck(false);beginWalk(-1)};$('walkPractice').onclick=()=>{close();inspectDeck(false);beginWalk(0)};$('sideNight').onclick=()=>{close();inspectDeck(true,8)};$('rescueNight').onclick=()=>{close();inspectDeck(true,9)};$('factor').onchange=e=>setTime(+e.target.value);$('plan').onchange=e=>{s.plan=e.target.value;if(s.plan==='free')s.rough=false;save();settings()};$('weather').onchange=e=>{s.rough=e.target.value==='rough';save()};bindSeaSettings();$('restart').onclick=()=>{close();reset()};$('free').onclick=()=>{close();togglePractice()};$('berthBoreste').onclick=()=>{close();conventionalBE()};$('pierPractice').onclick=()=>portCatalogue();$('slipPractice').onclick=slipMenu;$('portOverview').onclick=()=>{close();portOverview()};$('approachPractice').onclick=()=>{close();togglePractice(true)};$('portPractice').onclick=()=>{close();togglePractice('port')};$('berthPractice').onclick=()=>{close();togglePractice('berth')};$('failure').onclick=()=>{if(s.hose||anim||s.mooringOp){toast('Finalize a operação primeiro.');return}togglePractice(true);s.stage=5;s.x=S.ports.a.x-130;s.z=S.ports.a.z-200;s.h=0;s.u=s.w=s.throttle=0;s.moored=s.dp=s.guide=false;s.anchor='peado';s.engines=[true,true];S.failure(s,1);close();save();update();toast('Avaria de boreste simulada.')};$('save').onclick=()=>{save();close();toast('Progresso salvo neste aparelho.')};$('anchorMenu').onclick=anchor;$('engineMenu').onclick=engine;$('onboardMenu').onclick=onboard}
 $('action').onclick=()=>{
  if(!campaign&&!s.mooringOp&&!s.moored&&!s.grounded&&S.portCall(s)?.cleared!==false&&S.current(s)[3]==='dock'&&s.anchor!=='pronto'&&!missionExpanded){anchor();return}
  action();
@@ -12169,6 +12440,15 @@ update();if(typeof URLSearchParams!=='undefined'&&['1','2','3'].includes(new URL
  if(Number.isFinite(wind)&&wind>=0&&wind<=50)seaTrial(wind,[0,45,60,90,135,180,225,270,315].includes(from)?from:0);
 }
 if(['carga','temporal','colisao','naufragio'].includes(q.get('avaria')))startTrial(q.get('avaria'));
+if(q.has('passadico')){
+ togglePractice('free');
+ Object.assign(s,{x:23000,z:-25000,h:0,sky:'manual',windKnots:14,windFrom:56,seconds:9.6*3600});
+ const view=q.get('passadico');
+ if(view==='proa'||view==='console'){
+  consoleView=view==='console';switchCamera(1);if(!consoleView)bridgePitch=-.56;
+ }else visitBridge(view==='re');
+ $('map').hidden=true;active('mapToggle',false);update();
+}
 if(q.has('cais')||q.has('aves')||q.get('vhf')==='1'||q.has('barreira')){
  togglePractice('mooring');
  s.berthSide=q.get('cais')==='be'?'BE':'BB';s.h=S.berthHeading(s);

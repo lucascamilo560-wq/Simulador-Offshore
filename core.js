@@ -1400,6 +1400,12 @@ function migrate(saved){let s={...fresh(),...saved,guide:false,autoMode:'manual'
  s.mooringOp=null;s.mooringLines=Array(4).fill(!!s.moored&&!dockCycle(s));
  if(!s.moored||dockCycle(s))delete s.boom;
  else if(!s.boom)installBoom(s,false,true);
+ else {
+  // In 0.9.30 the boom took 32 s. Preserve the deployed fraction on resume.
+  const b=s.boom;
+  if(['deploy','recover'].includes(b.phase))b.elapsed=clamp((b.elapsed||0)/(b.duration||32),0,1)*boomDuration;
+  b.duration=boomDuration;
+ }
  if(s.rotation&&!Number.isFinite(s.rotation.maintenance?.at))scheduleMaintenance(s);
  if(!s.thrusterAvailable.every(Boolean))s.dp=false;
  if(s.rotation?.contact||s.voyage?.index===20&&s.voyage.encounter){
@@ -1470,9 +1476,10 @@ function mooringStations(s){
 function mooringLabel(s){let o=s.mooringOp;if(o&&deckClosed(s))return 'Cabos suspensos · convés fechado';if(!o)return '';return (o.mode==='tie'?'Amarração':'Desamarração')+' · '+(o.index+1)+'/4 · '+lineNames[o.index]+(o.manual&&o.waiting?' · sua vez':' · tripulação em ação')}
 // Harbour services share a single state with the boom, the launch and the
 // departure interlock. Engine availability is independent of an ordered stop.
-const portTimes={deploy:32,recover:32,starting:7,checking:10};
+const boomDuration=48;
+const portTimes={deploy:boomDuration,recover:boomDuration,starting:7,checking:10};
 function installBoom(s,practice=false,already=false){
- s.boom={phase:already?'secured':'deploy',elapsed:0,practice,traffic:null};
+ s.boom={duration:boomDuration,phase:already?'secured':'deploy',elapsed:0,practice,traffic:null};
  if(!already){s.factor=1;logEvent(s,'Quatro cabos passados · bote lançando a barreira')}
 }
 function mainRunning(s,i){
@@ -2502,5 +2509,5 @@ function task(s,i){
  s.task={name,progress:0,ready:false};return true;
 }
 function finishTask(s){if(!s.task?.ready)return false;s.xp+=25;s.tasks++;s.task=null;return true}
-return{installBoom,boomFraction,portTask,portCommand,portConflict,mainRunning,hoseFitting,hoseJob,referenceBag,handoverDP,oceanDepth,entryChecks,portCall,hailPort,entryBlock,aisReport,aisTargets,clockLimit,jumpTarget,radioRange,radioInRange,mooringRange,dockCycle,maintenanceDue,shipDate,berthReading,parcel,seaJump,supportDue,newRotation,rotationTime,rotationLength,seaDay,requestRepair,transitContact,abandon,rescueAction,atlas,berths,berthById,berthTarget,berthStart,pierPoint,pierFrame,pierGap,berthCheck,launches,harbourDepth,jobSuspended,deckClosed,crewRoutine,holds,arrangeTrial,damageControl,quay,quayGap,quayDepth,dockFrame,shellY,sternGear,dpLoads,dpPlant,seaWeather,environmentalFlow,tidalStream,hullFlow,crewSize,crewExchange,roster,dutyWatch,shipMinutes,station,dpRadius,driveOutput,bedAt,tideAt,keel,depthSettings,recoverGrounding,trainingBank,practiceStart,shoals,soundings,fairways,signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
+return{boomDuration,installBoom,boomFraction,portTask,portCommand,portConflict,mainRunning,hoseFitting,hoseJob,referenceBag,handoverDP,oceanDepth,entryChecks,portCall,hailPort,entryBlock,aisReport,aisTargets,clockLimit,jumpTarget,radioRange,radioInRange,mooringRange,dockCycle,maintenanceDue,shipDate,berthReading,parcel,seaJump,supportDue,newRotation,rotationTime,rotationLength,seaDay,requestRepair,transitContact,abandon,rescueAction,atlas,berths,berthById,berthTarget,berthStart,pierPoint,pierFrame,pierGap,berthCheck,launches,harbourDepth,jobSuspended,deckClosed,crewRoutine,holds,arrangeTrial,damageControl,quay,quayGap,quayDepth,dockFrame,shellY,sternGear,dpLoads,dpPlant,seaWeather,environmentalFlow,tidalStream,hullFlow,crewSize,crewExchange,roster,dutyWatch,shipMinutes,station,dpRadius,driveOutput,bedAt,tideAt,keel,depthSettings,recoverGrounding,trainingBank,practiceStart,shoals,soundings,fairways,signedPolygon,propellerWash,deckCrane,bagLanding,chapters,newVoyage,setAnchor,anchorBlock,macae,mapAt,anchorage,inZone,vesselSpec,stowTypes,serviceKinds,packStowage,generateService,slips,slipById,slipStart,slipAssessment,parkedVessels,berthHeading,mooringStations,allUnits,missionIds,transitCorridors,trafficReserve,navDestination,plotPassage,clearLeg,approachRadius,outsideZone,missionOffshore,operationalUnit,displayUnit,workMarker,isFPSO,lineNames,lineStations,mooringLabel,startMooring,mooringCommand,NM,geo,localMap,toGeo,toLocal,dockHeading,dockDegrees,dockLocal,portEntry,terrainDepth,ports,bounds,unitCenter,worldOffset,trafficAt,nearbyTraffic,hullDepth,playerHull,trafficHull,timeScales,approachDistance,authorize,workPoint,driftConditions,startDrift,cancelDrift,reportDrift,serviceFactor,timeFactor,pendingLift,completeLift,migrate,cargo,roles,stages,fresh,current,target,dist,speed,stable,reason,action,dp,failure,step,task,finishTask,clamp,angle,setAz,zeroAz,setThrottle,stop,thrusterBlock,setThruster,zeroThrusters,thrusterFailure,bearing,headingHold,bothAz,propulsionBlock,currentVector,groundSpeed,groundVelocity,bodyMotion,course,cancelAuto};})();if(typeof module!=='undefined')module.exports=Offshore;
 

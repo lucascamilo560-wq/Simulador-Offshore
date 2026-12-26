@@ -24,9 +24,9 @@ for(const [id,side] of [['norte1','BB'],['im1a','BE']]){
  assert.equal(S.portTask(s).station,id==='im1a'?'Imbetiba':'Açu VTS');
  assert.equal(S.boomFraction(s),0);
  assert.ok(!S.action(s).ok&&!S.mainRunning(s,1));
- tick(s,16);assert.ok(Math.abs(S.boomFraction(s)-.5)<1e-6);
+ tick(s,S.boomDuration/2);assert.ok(Math.abs(S.boomFraction(s)-.5)<1e-6);
  const boat=R.boomBoat(s);assert.ok(side==='BB'?boat.x>10:boat.x< -10);
- tick(s,16);assert.equal(S.boomFraction(s),1);
+ tick(s,S.boomDuration/2);assert.equal(S.boomFraction(s),1);
  assert.ok(!S.startMooring(s,'release').ok);
  for(const key of ['hose','pump','liftActive']){
   s[key]=true;assert.ok(!S.portCommand(s).ok);s[key]=false;
@@ -35,7 +35,7 @@ for(const [id,side] of [['norte1','BB'],['im1a','BE']]){
  const portion=S.boomFraction(s);s=resume(s);
  assert.equal(S.boomFraction(s),portion);assert.equal(s.boom.phase,'recover');
  assert.equal(s.voyage.index,7);assert.ok(!S.action(s).ok);
- tick(s,20);assert.equal(S.boomFraction(s),0);
+ tick(s,S.boomDuration-12);assert.equal(S.boomFraction(s),0);
  assert.ok(!S.mainRunning(s,0)&&!S.mainRunning(s,1));
  command('stopped');tick(s,3);
  assert.ok(S.mainRunning(s,0)&&!S.mainRunning(s,1));
@@ -61,7 +61,7 @@ for(const [id,side] of [['norte1','BB'],['im1a','BE']]){
 }
 for(const s of [alongside('im1a','BB'),alongside('norte1','BE'),{...S.slips[2],slipId:3,moored:true}]){
  S.installBoom(s);
- for(const phase of ['deploy','recover'])for(const elapsed of [0,1,3,7,16,25,31,32]){
+ for(const phase of ['deploy','recover'])for(const elapsed of [0,1,3,7,16,25,31,32,40,45,47,48]){
   Object.assign(s.boom,{phase,elapsed});
   const g=R.containmentGeo(s,elapsed);
   assert.ok(g.d.length>1000&&g.d.every(Number.isFinite));

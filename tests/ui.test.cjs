@@ -48,14 +48,14 @@ function portWait(seconds){
  vm.runInContext('for(let i=0;i<'+(seconds*2)+';i++)S.step(s,.5);update()',c);
 }
 function portDeparture(){
- for(const [label,time] of [['Chamar bote',32],['Ligar motores',7],['Chamar porto',10]]){
+ for(const [label,time] of [['Chamar bote',48],['Ligar motores',7],['Chamar porto',10]]){
   assert.equal(nodes.action.textContent,label);assert.equal(nodes.action.disabled,false);
   nodes.action.onclick();assert.equal(nodes.action.disabled,true);portWait(time);
  }
  assert.equal(nodes.action.textContent,'Desamarrar');
 }
 nodes.action.onclick();assert.equal(nodes.action.textContent,'Aguarde…');assert.equal(nodes.action.disabled,true);
-vm.runInContext("for(let i=0;i<160;i++)Offshore.step(s,.1);update()",c);assert.equal(nodes.action.textContent,'Aguarde');portWait(32);portDeparture();assert.equal(vm.runInContext("s.mooringLines.every(Boolean)",c),true);nodes.action.onclick();vm.runInContext("for(let i=0;i<160;i++)Offshore.step(s,.1);update()",c);assert.equal(nodes.action.textContent,'Amarrar');
+vm.runInContext("for(let i=0;i<160;i++)Offshore.step(s,.1);update()",c);assert.equal(nodes.action.textContent,'Aguarde');portWait(48);portDeparture();assert.equal(vm.runInContext("s.mooringLines.every(Boolean)",c),true);nodes.action.onclick();vm.runInContext("for(let i=0;i<160;i++)Offshore.step(s,.1);update()",c);assert.equal(nodes.action.textContent,'Amarrar');
 console.log('PASS — exercício junto ao cais, amarração e desamarração independentes da campanha');
 vm.runInContext("togglePractice('mooring');s.role=1;update()",c);
 nodes.action.onclick();assert.equal(nodes.action.textContent,'Passar cabo');assert.equal(nodes.camera.textContent,'◉ Convés');assert.match(nodes.opStatus.textContent,/sua vez/);
