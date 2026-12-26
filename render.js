@@ -4,7 +4,7 @@ const V={sub:(a,b)=>a.map((v,i)=>v-b[i]),add:(a,b)=>a.map((v,i)=>v+b[i]),mul:(a,
 let viewHalfTan=Math.tan(40*Math.PI/180);
 const M={pose:(x=0,y=0,z=0,a=0)=>[Math.cos(a),0,-Math.sin(a),0,0,1,0,0,Math.sin(a),0,Math.cos(a),0,x,y,z,1],mul:(a,b)=>{let o=[];for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[r+4]*b[c*4+1]+a[r+8]*b[c*4+2]+a[r+12]*b[c*4+3];return o},look:(e,t,vertical=[0,1,0])=>{let z=V.norm(V.sub(e,t)),x=V.norm(V.cross(vertical,z)),y=V.cross(z,x);return[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-V.dot(x,e),-V.dot(y,e),-V.dot(z,e),1]},persp:(a,n=.25,f=16000)=>{let q=1/viewHalfTan;return[-q/a,0,0,0,0,q,0,0,0,0,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0]}};
 const col=c=>[parseInt(c.slice(1,3),16)/255,parseInt(c.slice(3,5),16)/255,parseInt(c.slice(5,7),16)/255];
-class Geo{constructor(){this.d=[]}tri(a,b,c,k){let n=V.norm(V.cross(V.sub(b,a),V.sub(c,a))),co=col(k);for(let p of[a,b,c])this.d.push(...p,...n,...co);return this}quad(a,b,c,d,k){return this.tri(a,b,c,k).tri(a,c,d,k)}box(x,y,z,w,h,d,k){let p=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(a=>[x+a[0]*w/2,y+a[1]*h/2,z+a[2]*d/2]);for(let f of [[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[3,7,6,2],[0,1,5,4]])this.quad(...f.map(i=>p[i]),k);return this}beam(a,b,r,k,n=7){let v=V.norm(V.sub(b,a)),u=V.norm(V.cross(v,Math.abs(v[1])>.9?[1,0,0]:[0,1,0])),w=V.cross(v,u),ring=(p,i)=>V.add(p,V.add(V.mul(u,Math.cos(i*Math.PI*2/n)*r),V.mul(w,Math.sin(i*Math.PI*2/n)*r)));for(let i=0;i<n;i++){let p=ring(a,i),q=ring(a,i+1),s=ring(b,i),t=ring(b,i+1);this.quad(p,s,t,q,k).tri(a,p,q,k).tri(b,t,s,k)}return this}cyl(x,y,z,r,h,k,n=12){return this.beam([x,y-h/2,z],[x,y+h/2,z],r,k,n)}ring(x,y,z,r,t,k){for(let i=0;i<20;i++){let a=i*Math.PI/10,b=(i+1)*Math.PI/10;this.beam([x+Math.cos(a)*r,y,z+Math.sin(a)*r],[x+Math.cos(b)*r,y,z+Math.sin(b)*r],t,k,4)}return this}poly(p,y,k){for(let i=1;i<p.length-1;i++)this.tri([p[0][0],y,p[0][1]],[p[i+1][0],y,p[i+1][1]],[p[i][0],y,p[i][1]],k);return this}append(b,x=0,y=0,z=0){for(let i=0;i<b.d.length;i+=9)this.d.push(b.d[i]+x,b.d[i+1]+y,b.d[i+2]+z,...b.d.slice(i+3,i+9));return this}}
+class Geo{constructor(){this.d=[]}tri(a,b,c,k){let n=V.norm(V.cross(V.sub(b,a),V.sub(c,a))),co=col(k);for(let p of[a,b,c])this.d.push(...p,...n,...co);return this}quad(a,b,c,d,k){return this.tri(a,b,c,k).tri(a,c,d,k)}box(x,y,z,w,h,d,k){let p=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(a=>[x+a[0]*w/2,y+a[1]*h/2,z+a[2]*d/2]);for(let f of [[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[3,7,6,2],[0,1,5,4]])this.quad(...f.map(i=>p[i]),k);return this}beam(a,b,r,k,n=7){let v=V.norm(V.sub(b,a)),u=V.norm(V.cross(v,Math.abs(v[1])>.9?[1,0,0]:[0,1,0])),w=V.cross(v,u),ring=(p,i)=>V.add(p,V.add(V.mul(u,Math.cos(i*Math.PI*2/n)*r),V.mul(w,Math.sin(i*Math.PI*2/n)*r)));for(let i=0;i<n;i++){let p=ring(a,i),q=ring(a,i+1),s=ring(b,i),t=ring(b,i+1);this.quad(p,s,t,q,k).tri(a,p,q,k).tri(b,t,s,k)}return this}cyl(x,y,z,r,h,k,n=12){return this.beam([x,y-h/2,z],[x,y+h/2,z],r,k,n)}ring(x,y,z,r,t,k){for(let i=0;i<20;i++){let a=i*Math.PI/10,b=(i+1)*Math.PI/10;this.beam([x+Math.cos(a)*r,y,z+Math.sin(a)*r],[x+Math.cos(b)*r,y,z+Math.sin(b)*r],t,k,4)}return this}poly(p,y,k){for(let i=1;i<p.length-1;i++)this.tri([p[0][0],y,p[0][1]],[p[i+1][0],y,p[i+1][1]],[p[i][0],y,p[i][1]],k);return this}append(b,x=0,y=0,z=0){if(b.heads)copyHeads(this,b,M.pose(x,y,z));for(let i=0;i<b.d.length;i+=9)this.d.push(b.d[i]+x,b.d[i+1]+y,b.d[i+2]+z,...b.d.slice(i+3,i+9));return this}}
 function oval(g,x,y,z,rx,ry,rz,k,steps=10,rows=6,transform=null){
  let P=(a,b)=>{let p=[x+rx*Math.cos(a)*Math.cos(b),y+ry*Math.sin(a),z+rz*Math.cos(a)*Math.sin(b)];return transform?transform(...p):p};
  for(let j=0;j<rows;j++){let a=-Math.PI/2+j*Math.PI/rows,b=a+Math.PI/rows;for(let i=0;i<steps;i++){let u=i*2*Math.PI/steps,v=(i+1)*2*Math.PI/steps;g.quad(P(a,u),P(b,u),P(b,v),P(a,v),k)}}return g;
@@ -1892,15 +1892,20 @@ function workingBoom(g,base,hook,shore=false,angle=0,open=0){
  g.beam(tr(-1,0,1),tr(1,0,1),.46,gold,10);
  const block=new Geo();drawHook(block,[0,0,0],1,open);g.append(poseGeo(block,...hook,angle));
 }
-function platformWalkers(s,t,draw){
+function platformWalkers(s,t,draw,job=null){
  if(Offshore.roughWeather(s))return;
  for(const u of Offshore.allUnits){
   if(Math.abs(s.x-u.x)>240||Math.abs(s.z-u.z)>240)continue;
   const y=workLevel(u.type==='fpso')+.04;
   for(const k of [-1,1])for(const j of [0,1]){
-   const a=(t*1.22+j*23+k*7+100)%76;
+   const id=2+j+(k>0?2:0),a=(t*habits[id][0]+j*23+k*7+100)%76;
    const z=19-Math.abs(a-38);
-   draw(u.x+k*(j?8.16:20.53),y,u.z+z,a<38?0:Math.PI,t*5.8+j*2+k);
+   const x=u.x+k*(j?5.94:7.36);
+   if(job&&liftAreas.has(job)){
+    const dx=x-s.x,dz=u.z-s.z,C=Math.cos(s.h),B=Math.sin(s.h);
+    if(liftAreas.get(job).unsafe(dx*C-dz*B,dx*B+dz*C,1))continue;
+   }
+   draw(x,y,u.z+z,a<38?0:Math.PI,t*habits[id][0]*Math.PI/habits[id][1]+j*2+k,id);
   }
  }
 }
@@ -2083,6 +2088,16 @@ function davitCamera(s,yaw=.67,pitch=-.08){
  let x=-15.7,y=walkLevels[1]+2.75,z=1.0,local=(a,b,c)=>[s.x+Math.cos(s.h)*a+Math.sin(s.h)*c,b,s.z-Math.sin(s.h)*a+Math.cos(s.h)*c];
  return {eye:local(x,y,z),look:local(x+Math.sin(yaw)*Math.cos(pitch)*20,y+Math.sin(pitch)*20,z+Math.cos(yaw)*Math.cos(pitch)*20)};
 }
+// Gate and link are evaluated in the same (unscaled) hook frame. The top of
+// the link enters above the nose, then drops onto the saddle. Reverse on release.
+function hookGate(open){
+ const pivot=[.025,-.135,0],angle=-.64-open*.94;
+ return [pivot,V.add(pivot,[.254*Math.cos(angle),.254*Math.sin(angle),0])];
+}
+function throatPath(f){
+ const inward=ramp(f,0,.60),down=ramp(f,.60,1);
+ return [.415-.292*inward-.033*down,-.214-.217*down-.163,0];
+}
 function drawHook(g,hook,scale=1,open=0){
  const [x,y,z]=hook,P=(a,b,c)=>[x+a*scale,y+b*scale,z+c*scale],K='#c4a241',steel='#575b56',box=(a,b,c,w,h,d,k)=>g.box(...P(a,b,c),w*scale,h*scale,d*scale,k),beam=(a,b,r,k,n=8)=>g.beam(P(...a),P(...b),r*scale,k,n);
  // Twin steel cheek plates, sheave and pin, grease-darkened swivel.
@@ -2095,10 +2110,46 @@ function drawHook(g,hook,scale=1,open=0){
  beam([0,.24,-.15],[0,.24,.15],.19,'#565950',16);
  beam([0,.42,0],[0,.50,0],.068,steel);
  beam([0,.07,0],[0,-.11,0],.10,K,10);
- for(let j=0;j<12;j++){let a=j*Math.PI/6,b=(j+1)*Math.PI/6;beam([.092*Math.cos(a),-.12+.11*Math.sin(a),0],[.092*Math.cos(b),-.12+.11*Math.sin(b),0],.033,'#9d873f')}
- // Curved load hook with rounded shank and spring-loaded safety latch.
- for(let j=0;j<15;j++){let a=Math.PI*.70+j*Math.PI*1.51/15,b=a+Math.PI*1.51/15;let f=t=>[.09+.17*Math.cos(t),-.29+.17*Math.sin(t),0];beam(f(a),f(b),(.064-.014*j/15),K,9)}
- beam([-.02,-.13,0],[.16-.19*open,-.27-.08*open,0],.026,steel,6);
+ // A tapered forging. Thick heel, rounded bowl, polished saddle and narrow nose.
+ // Coordinates share the hook frame with the gate pivot and the master link.
+ const spine=[
+  [0,-.084,.059],[-.014,-.15,.062],[-.061,-.211,.067],
+  [-.101,-.29,.072],[-.108,-.375,.075],[-.085,-.443,.076],
+  [-.036,-.493,.075],[.023,-.516,.069],[.09,-.521,.062],
+  [.151,-.506,.054],[.204,-.469,.048],[.236,-.412,.042],
+  [.249,-.354,.035],[.248,-.322,.027],[.237,-.295,.014],[.231,-.289,.003]
+ ];
+ let last;
+ for(let j=0;j<spine.length;j++){
+  const [u,v,r]=spine[j],prev=spine[Math.max(0,j-1)],next=spine[Math.min(spine.length-1,j+1)];
+  const a=Math.atan2(next[1]-prev[1],next[0]-prev[0]),row=[];
+  for(let i=0;i<=16;i++){
+   const t=i*Math.PI/8,m=r*Math.cos(t);
+   const point=P(u-m*Math.sin(a),v+m*Math.cos(a),r*.85*Math.sin(t));
+   const normal=V.norm([-Math.sin(a)*Math.cos(t),Math.cos(a)*Math.cos(t),Math.sin(t)/.85]);
+   const worn=j>=6&&j<=11&&Math.cos(t)>.75;
+   const color=col(worn?'#bfc3bc':j>=13?'#da9227':'#e9ab32');
+   row.push([...point,...normal,...color]);
+   if(i&&last)g.d.push(...last[i-1],...row[i-1],...row[i],...last[i-1],...row[i],...last[i]);
+  }
+  last=row;
+ }
+ for(const [v,r,color] of [[-.018,.123,'#373d40'],[-.056,.11,'#848780'],[-.09,.087,'#30363b']])
+  beam([0,v,0],[0,v-.034,0],r,color,16);
+ const [pivot,tip]=hookGate(open);
+ // Side plates pivot about a fixed through-pin. Paired ears straddle the shank.
+ for(const d of [-1,1]){
+  const end=V.add(tip,[0,0,d*.018]);
+  beam([pivot[0],pivot[1],d*.06],end,.014,'#c8d1ce',8);
+  beam([pivot[0],pivot[1],d*.058],[pivot[0],pivot[1],d*.073],.033,'#9ca7a7',12);
+  beam([pivot[0],pivot[1],d*.073],[pivot[0],pivot[1],d*.084],.017,'#434b50',6);
+ }
+ beam(V.add(tip,[0,0,-.024]),V.add(tip,[0,0,.024]),.015,'#626969');
+ beam(pivot,tip,.012,'#8c999e');
+ for(let j=0;j<24;j++){
+  const spring=i=>[pivot[0]+.027*Math.cos(i),pivot[1]+.027*Math.sin(i),-.044+i*.0036];
+  beam(spring(j),spring(j+1),.005,'#394343',5);
+ }
  // Paint chips are local to the cheeks; actual rigging uses the original connection point.
  for(let side of [-1,1])for(let j=0;j<5;j++)box(-.16+seed(j+8)*.32,.17+seed(j+17)*.13,side*.174,.034,.025,.008,'#665443');
 }
@@ -2124,21 +2175,109 @@ function crewLook(s,id){
  return n==null?id:90+n+6*Math.max(0,s.rotation.teamNumber||0);
 }
 function deckId(s,i){return (Offshore.dutyWatch(s)==='A'?4:6)+i}
-function mariner(g,frame,id,station,t,reach=0,grip=null,look=id,eyes=false){
+// Anatomical facial surface. Build one VBO per identity, not one per step.
+const heads=new Map();
+function headModel(id,look){
+ const key=id+'/'+look;
+ if(heads.has(key))return heads.get(key);
+ const {skin,hair,beard}=portrait(id,look);
+ const g=new Geo(),tone=col(skin),stubble=col(hair);
+ const weights=Array.from({length:4},(_,i)=>.07+.75*seed((id+1)*151+look*17+i*29)**2);
+ weights[3]*=[3,1,.14,.16,.25,.52,.44,.13,4,1,1,.1,.18,.72,.3][id%15];
+ const sum=weights.reduce((a,b)=>a+b);
+ const points=new Float32Array(hmHeads[1].length),normals=new Float32Array(points.length);
+ for(let j=0;j<4;j++)for(let i=0;i<points.length;i++)points[i]+=hmHeads[j+1][i]*weights[j]/sum*.0001;
+ // Taper the cut edge of the source mesh into the shirt collar.
+ for(let i=0;i<points.length;i+=3){
+  const f=ramp(-points[i+1],.103,.142);
+  points[i]*=1-.23*f;points[i+2]*=1-.21*f;
+  if(points[i+1]<-.136)points[i+1]=-.136;
+ }
+ const faces=hmHeads[0],indices=[];
+ for(let i=0;i<faces.length;i+=4){
+  const a=faces[i]*3,b=faces[i+1]*3,c=faces[i+2]*3,d=faces[i+3]*3;
+  indices.push(a,b,c,a,c,d);
+  const x=points[b]-points[d],y=points[b+1]-points[d+1],z=points[b+2]-points[d+2];
+  const X=points[c]-points[a],Y=points[c+1]-points[a+1],Z=points[c+2]-points[a+2];
+  for(const v of [a,b,c,d]){
+   normals[v]+=y*Z-z*Y;normals[v+1]+=z*X-x*Z;normals[v+2]+=x*Y-y*X;
+  }
+ }
+ const colors=new Float32Array(points.length);
+ for(let i=0;i<points.length;i+=3){
+  const x=Math.abs(points[i]),y=points[i+1],z=points[i+2];
+  const len=Math.hypot(normals[i],normals[i+1],normals[i+2])||1;
+  for(let j=0;j<3;j++)normals[i+j]/=len;
+  const lip=z>.089&&Math.hypot(x/.029,(y+.057)/.009)<1;
+  const brow=z>.074&&x>.011&&x<.057&&Math.abs(y-.036+.11*x)<.0038;
+  const moustache=(beard==='full'||beard==='stache')&&z>.093&&x<.031&&Math.abs(y+.044+x*.29)<.005;
+  const chin=beard==='chin'&&y<-.072&&x<.021&&z>.06;
+  const fuzz=beard==='full'&&y<-.076+Math.max(0,x-.026)*.98&&z>.006&&!(y>-.068&&x<.031);
+  // Pigment and ambient occlusion are evaluated in bind space so they
+  // stay attached to the cheekbones, eye sockets and jaw as the head turns.
+  const patch=(u,v,w,h)=>Math.exp(-(((x-u)/w)**2+((y-v)/h)**2));
+  const front=Offshore.clamp((z-.038)*25,0,1);
+  const flush=front*(patch(.047,-.025,.024,.019)+.78*patch(.004,-.022,.014,.012))+.58*ramp(x,.079,.098);
+  const socket=front*patch(.032,.012,.025,.012);
+  const beardArea=front*Offshore.clamp((-.04-y+.47*x)*29,0,1);
+  const freckle=seed(i+id*57),age=weights[3]/sum;
+  const shade=.955+.072*normals[i+1]-.19*socket-.12*ramp(y,.024,.064)
+   -.19*ramp(-y,.083,.122)+.041*(freckle-.5)-.052*beardArea-.15*age*(freckle>.93);
+  const edge=lip?Math.max(0,1-(x/.03)**4):0;
+  const shadow=brow?.71:moustache||chin||fuzz?.63+.29*freckle:0;
+  for(let j=0;j<3;j++){
+   const value=tone[j]*shade*(1+flush*[.077,-.072,-.057][j])*(1-edge*[.023,.23,.16][j]);
+   colors[i+j]=value*(1-shadow)+stubble[j]*(.8+.48*seed(i))*shadow;
+  }
+ }
+ for(const i of indices)g.d.push(points[i],points[i+1],points[i+2],normals[i],normals[i+1],normals[i+2],colors[i],colors[i+1],colors[i+2]);
+ for(const side of [-1,1]){
+  const x=side*.03165;
+  oval(g,x,.012,.076,.0142,.014,.014,'#e5dbcc',14,8);
+  oval(g,x,.012,.0894,.006,.006,.0018,['#493526','#282420','#465045'][id%3],12,7);
+  oval(g,x,.012,.091,.0031,.0031,.001,'#191512',10,6);
+  oval(g,x-.0014,.014,.092,.001,.001,.0006,'#fff6db',6,4);
+ }
+ g.d=new Float32Array(g.d);
+ if(heads.size>=30)heads.delete(heads.keys().next().value);
+ heads.set(key,g);return g;
+}
+function headPart(g,id,look,F){
+ const o=F(0,0,0),u=V.sub(F(1,0,0),o),v=V.sub(F(0,1,0),o),w=V.sub(F(0,0,1),o);
+ (g.heads??=[]).push({shape:headModel(id,look),matrix:[...u,0,...v,0,...w,0,...o,1]});
+}
+function copyHeads(dst,src,m){
+ for(const part of src.heads||[])(dst.heads??=[]).push({shape:part.shape,matrix:M.mul(m,part.matrix)});
+}
+// Each row specifies speed, stride, arm swing, lateral sway and preferred pause.
+const habits=[
+ [1.13,.69,.17,.019,'observe'],[1.31,.73,.19,.024,'radio'],[1.48,.79,.23,.017,'observe'],
+ [1.24,.62,.17,.027,'stretch'],[1.43,.78,.24,.017,'observe'],[1.08,.59,.16,.034,'rest'],
+ [1.28,.70,.19,.025,'radio'],[1.47,.68,.26,.019,'stretch'],[.99,.60,.15,.029,'rest'],
+ [1.38,.74,.23,.016,'radio'],[1.21,.64,.20,.026,'stretch'],[1.45,.76,.27,.023,'observe'],
+ [1.29,.60,.19,.017,'radio'],[1.04,.62,.16,.031,'rest'],[1.52,.72,.28,.022,'stretch']
+];
+
+function mariner(g,frame,id,station,t,reach=0,grip=null,look=id,eyes=false,mood=null){
  const deck=station==='deck',eat=station==='meal',cook=station==='cook',sit=eat||['pilot','command','rest'].includes(station);
  const work=deck||station==='engine'||station==='wash',officer=!deck&&id<4;
  const {height,width,style,beard,skin,hair}=portrait(id,look),depth=1+(width-1)*1.47;
  const anchor=sit?.54:0;
- const P=(x,y,z)=>frame(x*width,anchor+(y-anchor)*height,z*depth);
+ const habit=habits[id%15],phase=Math.sin(t),pace=deck?(mood?.pace??(t!==0?1:0)):0;
+ const still=mood?.rest||0,sign=id%2?-1:1;
+ const drift=habit[3]*phase*pace+still*.038*sign;
+ const P=(x,y,z)=>frame(x*width+drift*Offshore.clamp(y/.88,0,1),anchor+(y-anchor)*height,z*depth);
  const target=k=>{
   const [x,y,z]=typeof grip==='function'?grip(k):[grip[0]+k*.088,grip[1]-.03,grip[2]];
   return [x/width,anchor+(y-anchor)/height,z/depth];
  };
  const shirt=deck?(id%2?'#de581f':'#e36621'):cook||id===14?'#f7efdf':work?'#d8652b':officer?'#e9efef':['#286577','#8e5445','#344c73'][id%3];
  const navy='#203345',pants=work?shirt:navy,boot='#1d252a',tape='#d7e2cc',glove=work?'#323e45':skin;
- const n=deck&&grip?14:9,phase=Math.sin(t),stride=deck?phase:0,breath=deck?0:.007*phase;
- const squat=.046*reach,Y=(sit?.541:.898)-squat+.022*stride*stride+breath;
- const lean=.093*reach+(sit?.045:0),H=(x,y,z)=>P(x,Y+y,z+lean*y*1.55);
+ const n=deck&&grip?18:14,stride=phase*pace,breath=.005*Math.sin((mood?.clock??t)*.63+id);
+ const gesture=mood?.gesture||habit[4];
+ const squat=.046*reach,Y=(sit?.541:.898)-squat+.021*pace*Math.cos(2*t)+breath;
+ const lean=.093*reach+(sit?.045:0)+.024*pace+.016*still,twist=.12*stride+.18*still*sign;
+ const H=(x,y,z)=>P(x*Math.cos(twist)+z*Math.sin(twist),Y+y,z*Math.cos(twist)-x*Math.sin(twist)+lean*y*1.55);
  function section(rings,color,F=P,N=n){
   const pts=rings.map(([x,y,z,w,d])=>Array.from({length:N},(_,i)=>{const a=i*Math.PI*2/N;return F(x+w*Math.cos(a),y,z+d*Math.sin(a))}));
   // Smooth normals at the silhouette without washing out the seams and cuffs.
@@ -2158,12 +2297,29 @@ function mariner(g,frame,id,station,t,reach=0,grip=null,look=id,eyes=false){
   }
  }
  const ball=(p,x,y,z,c,F=P,m=8)=>oval(g,...p,x,y,z,c,m,5,F);
+ // Rounded cloth caps with continuous lighting at the shoulder seam.
+ function clothCap([x,y,z],r,h,d,color){
+  section(Array.from({length:10},(_,i)=>{
+   const a=(i/9-.5)*Math.PI,f=Math.max(.002,Math.cos(a));
+   return [x,y+Math.sin(a)*h,z,r*f,d*f];
+  }),color,P,16);
+ }
  const line=(a,b,w,c,F=H)=>g.beam(F(...a),F(...b),w,c,6);
  function sleeve(a,b,profile,c){
   const axis=V.norm(V.sub(b,a)),u=V.norm(V.cross(axis,Math.abs(axis[0])>.91?[0,0,1]:[1,0,0])),v=V.cross(axis,u);
   const f=(x,y,z)=>P(...V.add(interpolate(a,b,y),V.add(V.mul(u,x),V.mul(v,-z))));
   // The axial coordinate runs from joint to joint, the radius follows muscle and cuff.
-  section(profile.map(([p,r])=>[0,p,0,r,r]),profile.map(q=>q[2]||c),f);
+  const rings=[],colors=[];
+  for(let i=0;i<profile.length;i++){
+   const [p,r,k]=profile[i],prev=profile[i-1];
+   if(work&&prev&&!prev[2]&&p>.64&&p-prev[0]>.115){
+    const a=prev[0]+(p-prev[0])*.42;
+    rings.push([.004,a,.002,r+.009],[-.002,a+.055,-.002,r-.001]);
+    colors.push(tint(c,1.035),tint(c,.78));
+   }
+   rings.push([0,p,0,r]);colors.push(k||c);
+  }
+  section(rings.map(([x,y,z,r])=>[x,y,z,r,r]),colors,f);
  }
  function joint(a,b,pole,len){
   const d=V.sub(b,a),u=V.norm(d),p=V.norm(V.sub(pole,V.mul(u,V.dot(pole,u))));
@@ -2172,24 +2328,56 @@ function mariner(g,frame,id,station,t,reach=0,grip=null,look=id,eyes=false){
  // First person renders the working arms only, clear of the collar and helmet.
  if(!eyes){
   const w=.98+.018*(id%4);
-  section([[0,-.123,0,.12,.09],[0,-.07,0,.184,.127],[0,.015,0,.187,.126],[0,.08,0,.167,.116],[0,.118,0,.173,.119],[0,.143,0,.167,.11],[0,.29,0,.204*w,.13],[0,.376,0,.229*w,.129],[0,.43,0,.214*w,.107],[0,.481,0,.091,.077]], [pants,pants,pants,navy,shirt,shirt,work?tape:shirt,shirt,shirt],H,16);
+  const dark=tint(shirt,.69),hem=tint(shirt,.84);
+  section([[0,-.123,0,.12,.09],[0,-.07,0,.184,.127],[0,.015,0,.187,.126],[0,.08,0,.167,.116],
+   [0,.118,0,.173,.119],[0,.129,.004,.184,.124],[0,.148,0,.174,.116],[.004,.164,-.003,.186,.124],
+   [-.003,.183,0,.181,.119],[0,.228,0,.19,.127],[0,.29,0,.204*w,.13],[0,.298,0,.209*w,.132],
+   [0,.352,0,.223*w,.133],[0,.361,0,.223*w,.131],[0,.397,0,.224*w,.121],[0,.43,0,.207*w,.11],[0,.461,0,.168,.087],[0,.481,0,.091,.077]],
+   [pants,pants,pants,navy,dark,shirt,hem,shirt,hem,shirt,work?'#9caba9':shirt,work?tape:shirt,work?'#a3b2ae':shirt,shirt,shirt,shirt,shirt],H,22);
   section([[0,.436,0,.079,.073],[0,.51,0,.067,.069],[0,.566,.012,.063,.055]],skin,H);
   section([[0,.428,0,.119,.105],[0,.488,.005,.083,.082],[0,.495,.005,.079,.079]],tint(shirt,.71),H);
-  line([0,.12,.118],[0,.425,.124],.006,tint(shirt,.51));
+  for(const d of [-1,1]){
+   line([d*.009,.12,.129],[d*.009,.332,.135],.003,hem);
+   line([d*.009,.332,.135],[d*.009,.43,.112],.003,hem);
+  }
+  line([0,.12,.13],[0,.372,.135],.004,dark);
+  line([0,.372,.135],[0,.424,.118],.004,dark);
+  line([0,.406,.125],[.003,.385,.135],.005,'#98938a');
   if(work){
    line([-.157,.146,.065],[-.11,.148,.097],.007,'#a5a29b');
    line([.057,.232,.127],[.133,.232,.111],.013,'#eee9cf');
    line([.062,.232,.14],[.124,.232,.125],.005,navy);
+   // Breast pockets with flaps, collar piping and clipped hand radio.
+   for(const d of [-1,1]){
+    for(const [a,b,za,zb,color] of [[.037,.09,.135,.123,hem],[.09,.149,.123,.093,shirt]]){
+     const front=(x,y,z)=>H(d*x,y,z);
+     g.quad(front(a,.193,za-.007),front(b,.193,zb-.007),front(b,.285,zb),front(a,.285,za),color);
+     line([d*a,.281,za],[d*b,.281,zb],.004,dark);
+     line([d*a,.262,za+.001],[d*b,.262,zb+.001],.002,tint(shirt,1.18));
+    }
+    line([d*.039,.287,.135],[d*.15,.287,.096],.006,hem);
+    line([d*.147,.282,.096],[d*.147,.195,.087],.002,dark);
+    line([d*.04,.195,.129],[d*.147,.195,.087],.003,hem);
+    line([d*.088,.264,.125],[d*.088,.264,.131],.006,'#594438');
+    line([d*.125,.355,-.112],[d*.128,.463,-.062],.017,tape);
+    line([d*.038,.296,.133],[d*.04,.216,.12],.004,tint(shirt,.74));
+    line([d*.053,.47,.076],[d*.015,.414,.129],.013,tint(shirt,.8));
+   }
+   line([-.111,.248,.119],[-.112,.316,.12],.031,navy);
+   line([-.129,.31,.122],[-.135,.402,.129],.005,boot);
+   line([-.113,.294,.151],[-.097,.294,.151],.004,'#5eafa4');
+   for(let i=0;i<4;i++)line([-.123,.266+i*.005,.151],[-.098,.266+i*.005,.151],.0016,boot);
+   for(let i=0;i<11;i++)line([0,.145+i*.02,.134],[.003,.148+i*.02,.135],.0019,'#8f7667');
   }
  }
 
  for(const k of [-1,1]){
   if(!eyes){
-   const u=.1*k,f=Math.max(0,-k*Math.cos(t)),step=deck&&t!==0?.085*f*f:0;
-   const hip=[u,Y-.025,0],ankle=[u*1.19,.108+step,sit?.36:k*stride*.265-.018];
+   const u=.1*k,f=Math.max(0,k*Math.cos(t)),step=.092*f*f*pace;
+   const hip=[u,Y-.025,0],ankle=[u*1.19,.108+step,sit?.36:k*stride*habit[1]*.45-.018+k*still*.055];
    const knee=joint(hip,ankle,[.083*k,0,1],sit?.38:.388);
    sleeve(hip,knee,[[0,.105],[.25,.109],[.57,.092],[.85,.082],[.94,.089],[1,.08]],pants);
-   ball(knee,.081,.085,.08,pants);
+   clothCap(knee,.081,.085,.08,pants);
    sleeve(knee,ankle,[[0,.083],[.18,.09],[.47,.083,work?tape:pants],[.61,.078],[.77,.07],[.86,.078],[1,.063]],pants);
    const [x,y,z]=ankle;
    section([[x,y-.105,z+.053,.083,.154],[x,y-.075,z+.053,.084,.153],[x,y-.029,z+.05,.079,.141],[x,y+.008,z+.022,.072,.105],[x,y+.066,z,.068,.078],[x,y+.089,z,.058,.066]],[boot,'#34404a',boot,boot,boot],P);
@@ -2198,45 +2386,47 @@ function mariner(g,frame,id,station,t,reach=0,grip=null,look=id,eyes=false){
    if(officer)line([u*.93,.467,.01],[u*1.95,.438,.008],.022,navy);
    if(work)line([u*1.28,.343,.112],[u*1.48,.456,.059],.018,tape);
   }
-  const shoulder=[.205*k,Y+.391,lean*.62-stride*k*.034];
+  const shoulder=[.205*k,Y+.391+.012*k*stride,lean*.62-twist*k*.192];
   const q=(phase+1)*.5,feed=eat&&k>0,stir=cook&&k>0;
-  let hand=deck?[.244*k,Y-.156+.392*reach,.10+.365*reach-stride*k*.234]:
+  let hand=deck?[.244*k,Y-.156+.392*reach,.10+.365*reach-stride*k*habit[2]]:
    feed?[.069,Y+.328+q*.274,.498-q*.276]:
    stir?[.084+.08*Math.cos(t),Y+.388,.406+phase*.06]:
    [.173*k,Y+(sit?.304:work?.13:.028)+q*.05,sit?.432:work?.354:.263];
+  if(!grip&&still>0){
+   const end=gesture==='radio'&&k===sign?[.124*k,Y+.36,.205]:
+    gesture==='observe'&&k===sign?[.103*k,Y+.679,.195]:
+    gesture==='stretch'?[.06*k,Y+.21,.52]:
+    gesture==='rest'?[.229*k,Y+.07,.103]:hand;
+   hand=interpolate(hand,end,still);
+  }
   if(grip)hand=target(k);
   const delta=V.sub(hand,shoulder);
   hand=V.add(shoulder,V.mul(delta,Math.min(1,.638/(Math.hypot(...delta)||1))));
   const elbow=joint(shoulder,hand,[.53*k,-1,-.8],.32);
-  ball(shoulder,.087,.084,.089,shirt);
+  clothCap(shoulder,.089,.077,.092,shirt);
   sleeve(shoulder,elbow,[[0,.085],[.24,.086],[.43,.079,work?tape:shirt],[.58,.076],[.84,.067],[1,.063]],shirt);
-  ball(elbow,.065,.064,.065,work?shirt:skin);
+  clothCap(elbow,.065,.064,.065,work?shirt:skin);
   sleeve(elbow,hand,[[0,.064],[.28,.069],[.63,.053,work?tape:skin],[.77,.049],[.87,.05,glove],[1,.038]],work?shirt:skin);
   ball(hand,.047,.065,.044,glove);
   ball([hand[0]-.039*k,hand[1]+.016,hand[2]+.014],.02,.039,.022,glove,P,6);
-  if(grip)for(let i=-1;i<=2;i++)ball([hand[0],hand[1]+i*.023,hand[2]+.032],.037,.014,.018,'#596260',P,6);
+  for(let i=0;i<4;i++){
+   const L=[.069,.078,.072,.057][i],x=hand[0]+k*(i-1.5)*.021;
+   const bend=grip?.85:deck?.35:.16;
+   const first=[x,hand[1]-.035,hand[2]+.019];
+   const mid=[x,first[1]-L*(.62-bend*.42),first[2]+L*bend*.54];
+   const last=[x-k*.008,mid[1]-L*.35,mid[2]+L*bend*.33];
+   line(first,mid,.011,glove,P);line(mid,last,.010,tint(glove,.94),P);
+  }
   if(feed)line(hand,[.02,hand[1]+.024,hand[2]+.094-.17*q],.011,'#c9d1cc',P);
   if(stir)line(hand,[hand[0],Y+.18,hand[2]+.1],.014,hair,P);
  }
  if(eyes)return;
- const pitch=reach*.35+(sit?.13:0),F=(x,y,z)=>H(x,.64+Math.cos(pitch)*y-Math.sin(pitch)*z,.038+Math.sin(pitch)*y+Math.cos(pitch)*z);
- const jaw=.078+.004*(id%4);
- section([[0,-.133,.055,.042,.043],[0,-.107,.026,jaw,.089],[0,-.065,.013,.09,.098],[0,-.017,.006,.102,.103],[0,.014,0,.099,.102],[0,.072,-.005,.102,.108],[0,.122,-.009,.081,.092],[0,.148,-.01,.03,.046]],skin,F,16);
- for(let k of [-1,1]){
-  ball([k*.098,-.011,0],.018,.035,.024,skin,F);
-  ball([k*.039,.01,.095],.018,.007,.007,'#efe3ce',F);
-  ball([k*.038,.01,.102],.0065,.0065,.004,'#332622',F);
-  line([k*.02,.031,.103],[k*.062,.034,.087],.006,hair,F);
- }
- ball([0,-.015,.105],.018,.032,.025,tint(skin,1.04),F);
- line([-.029,-.071,.106],[.029,-.071,.106],.005,tint(skin,.53),F);
- if(beard==='full'||beard==='chin')section([[0,-.137,.052,.04,.046],[0,-.114,.026,jaw+.005,.092],[0,-.087,.014,.093,.099]],hair,F);
+ const nod=mood?.clock??t;
+ const pitch=reach*.35+(sit?.13:0)+.026*Math.sin(nod+id)+still*(gesture==='observe'?-.19:.12);
+ const glance=.09*Math.sin(.56*nod+id*2)+still*sign*.48;
+ const F=(x,y,z)=>H(x*Math.cos(glance)+z*Math.sin(glance),.64+Math.cos(pitch)*y-Math.sin(pitch)*z,.038+Math.sin(pitch)*y+Math.cos(pitch)*(Math.cos(glance)*z-x*Math.sin(glance)));
+ headPart(g,id,look,F);
  const helmet=deck||station==='engine',curls=style==='curl';
- if(beard==='full')for(const d of [-1,1]){
-  line([d*.097,-.014,.024],[d*.074,-.096,.071],.018,hair,F);
-  line([d*.074,-.096,.071],[d*.032,-.116,.097],.022,hair,F);
- }
- if(beard==='stache'||beard==='full')for(const d of [-1,1])line([0,-.047,.113],[d*.047,-.06,.10],.011,hair,F);
  if(!helmet)ball([0,.082,-.022],.109,style==='crop'?.071:.086,.119,hair,F,12);
  if(style!=='crop'){
   ball([0,helmet?-.014:.027,-.064],.101,helmet?.062:style==='long'?.133:.094,.054,hair,F,10);
@@ -2262,16 +2452,16 @@ function mariner(g,frame,id,station,t,reach=0,grip=null,look=id,eyes=false){
   }
  }else if(cook)ball([0,.121,0],.128,.112,.137,shirt,F,12);
 }
-function deckWorker(g,base,heading,reach=0,walk=0,grip=null,id=1,look=id,eyes=false){
+function deckWorker(g,base,heading,reach=0,walk=0,grip=null,id=1,look=id,eyes=false,mood=null){
  const c=Math.cos(heading),a=Math.sin(heading),P=(x,y,z)=>[base[0]+c*x+a*z,base[1]+y,base[2]-a*x+c*z];
  const d=grip&&V.sub(grip,base);
- mariner(g,P,id,'deck',walk,reach,d&&[c*d[0]-a*d[2],d[1],a*d[0]+c*d[2]],look,eyes);
+ mariner(g,P,id,'deck',walk,reach,d&&[c*d[0]-a*d[2],d[1],a*d[0]+c*d[2]],look,eyes,mood);
 }
 const poses=new Map();
-function indoorCrew(id,station,phase,look=id){
- const key=id+'-'+station+'-'+phase+'-'+look;
+function indoorCrew(id,station,phase,look=id,mood=null){
+ const key=id+'-'+station+'-'+phase+'-'+look+(mood?'/'+mood.gesture+mood.rest+'/'+mood.pace+'/'+mood.clock:'');
  if(poses.has(key))return poses.get(key);
- const g=new Geo();mariner(g,(...p)=>p,id,station,phase*Math.PI/6,0,null,look);
+ const g=new Geo();mariner(g,(...p)=>p,id,station,phase*Math.PI/6,0,null,look,false,mood);
  if(poses.size>=48)poses.delete(poses.keys().next().value);
  poses.set(key,g);return g;
 }
@@ -2286,7 +2476,10 @@ function accommodations(s,t,cam,drawActor=null){
  for(const {id,station:k,position:p} of Offshore.crewRoutine(s)){
   function actor(x,z,a,base=0){
    const ph=((Math.floor(t*(k==='meal'?3:4))+id*5)%12+12)%12;
-   const shape=indoorCrew(id,k,ph,crewLook(s,id));
+   const beat=(t+id*5.71)%(14+id%5);
+   const rest=Math.round(5*(ramp(beat,0,1)-ramp(beat,2,3)))/5;
+   const idle=rest&&['lookout','rest','engine','command','serve'].includes(k);
+   const shape=indoorCrew(id,k,ph,crewLook(s,id),idle?{rest,pace:0,clock:ph*.52,gesture:k==='lookout'?'observe':k==='command'?'radio':habits[id][4]}:null);
    if(drawActor)drawActor(shape,x,y+base,z,a);
    else g.append(poseGeo(shape,x,y+base,z,a));
   }
@@ -2341,19 +2534,36 @@ function holdDeck(s,id,x,z,yaw,phase,t){
 }
 function crewCycle(t,s){
  if(s.rescue||Offshore.dockCycle(s))return [];
- const routes=[[-.85,-34+5*Math.sin(t*.27),Math.cos(t*.27)>0?0:Math.PI,t*5.6],[.85,-11+4*Math.sin(t*.21+2),Math.cos(t*.21+2)>0?0:Math.PI,t*5.6+1.6]];
  return Offshore.crewRoutine(s).filter(m=>m.station==='deck').map(({id,position})=>{
-  const [x,z,yaw,phase]=routes[position],old=deckTracks.get(s)?.get(id);
-  if(!old||Math.abs(old.t-t)>15)return holdDeck(s,id,x,z,yaw,phase,t);
-  const dt=Offshore.clamp(t-old.t,0,.28);
-  const dx=x-old.x,dz=Math.abs(old.x)>1.22?0:z-old.z;
-  const d=Math.hypot(dx,dz),step=Math.min(d,1.52*dt),f=step/(d||1);
-  const turn=Offshore.angle((d>.01?Math.atan2(dx,dz):yaw)-old.yaw);
-  return holdDeck(s,id,old.x+dx*f,old.z+dz*f,old.yaw+Offshore.clamp(turn,-5*dt,5*dt),old.phase+step*4.5,t);
+  const [speed,length,,,gesture]=habits[id],old=deckTracks.get(s)?.get(id);
+  const x=position?.77:-.77,center=position?-12:-34,span=position?4.6:5.4;
+  const duration=2*span/speed+.52,pause=3+id%4*.83,period=duration+pause;
+  const clock=t+id*3.72,leg=Math.floor(clock/period),u=clock-leg*period;
+  const dir=leg%2?-1:1;
+  // Ease out of each stop and take a moment to look around before turning.
+  const travel=Math.min(duration,u),accel=.52;
+  const dist=travel<accel?travel**2/(2*accel):travel>duration-accel?
+   duration-accel-(duration-travel)**2/(2*accel):travel-accel/2;
+  const z=center+dir*(speed*dist-span);
+  const yaw=(dir<0?Math.PI:0)+Math.PI*ramp(u,period-1.25,period);
+  const dt=old?Offshore.clamp(t-old.t,0,.28):0;
+  let row,pace=0;
+  if(!old||Math.abs(old.t-t)>15)row=holdDeck(s,id,x,z,yaw,0,t);
+  else{
+   const dx=x-old.x,dz=Math.abs(old.x)>1.22?0:z-old.z;
+   const d=Math.hypot(dx,dz),step=Math.min(d,speed*dt),f=step/(d||1);
+   const turn=Offshore.angle((d>.012?Math.atan2(dx,dz):yaw)-old.yaw);
+   pace=dt?Math.min(1,step/(speed*dt)):0;
+   row=holdDeck(s,id,old.x+dx*f,old.z+dz*f,old.yaw+Offshore.clamp(turn,-4*dt,4*dt),old.phase+step*Math.PI/length,t);
+  }
+  const rest=(1-pace)*(ramp(u,duration,duration+.65)-ramp(u,period-2,period-1.25));
+  row.push({pace:Math.round(pace*5)/5,rest:Math.round(rest*6)/6,clock:Math.floor(clock%10*2)/2,
+   gesture:leg%3===0?'rest':leg%3===1?gesture:'observe'});
+  return row;
  });
 }
-function deckPose(s,id,phase){
- return indoorCrew(id,'deck',Math.round(phase*6/Math.PI)%12,crewLook(s,id));
+function deckPose(s,id,phase,mood){
+ return indoorCrew(id,'deck',Math.round(phase*6/Math.PI)%12,crewLook(s,id),mood);
 }
 function crewMeshes(){return Array.from({length:8},(_,i)=>{let g=new Geo();deckWorker(g,[0,0,0],0,0,i*Math.PI/4);return g})}
 // The quay closes one side of the enclosure. Follow the water side from
@@ -2600,7 +2810,7 @@ function deckCranePose(anim,time){
  const start=anim.load?boat:pier,end=anim.load?pier:boat;
  const swing=smooth((p-.48)/.24);
  const angle=p<.08?craneRest+(start-craneRest)*smooth(p/.08):
-  p>.95?end+(craneRest-end)*smooth((p-.95)/.05):start+(end-start)*swing;
+  p>.984?end+(craneRest-end)*smooth((p-.984)/.016):start+(end-start)*swing;
  const tip=tipAt(angle),source=tipAt(start),dest=tipAt(end);
  // Keep the bag on its support until the slings are taut. The tender and
  // its load share the same heave while in contact, including at release.
@@ -2610,30 +2820,33 @@ function deckCranePose(anim,time){
  const bottom=p<.48?from+(high-from)*smooth((p-.32)/.16):high+(to-high)*smooth((p-.72)/.14);
  const point=p<.48?source:p>.72?dest:tip;
  const bag=[point[0],bottom,point[2]];
- const pick=ramp(p,.14,.215)-ramp(p,.903,.947);
+ const pick=ramp(p,.124,.18)-ramp(p,.955,.989);
+ const latch=ramp(p,.16,.18)-ramp(p,.217,.239)+ramp(p,.916,.924)-ramp(p,.954,.968);
+ const insertion=ramp(p,.182,.214)-ramp(p,.93,.952);
  const tension=ramp(p,.265,.32)-ramp(p,.86,.895);
  const hookY=bottom+1.58+.30*tension;
- const extension=smooth((p-.08)/.12)*(1-smooth((p-.90)/.05));
+ const extension=smooth((p-.08)/.07)*(1-smooth((p-.955)/.029));
  const hook=[tip[0],restY+(hookY-restY)*extension,tip[2]];
- const link=[bag[0]-.55*(1-pick),bottom+1.245+.095*pick+.30*tension,bag[2]];
- return {tip,hook,bag,p,link,tension,attached:p>=.215&&p<=.90};
+ const [u,v]=throatPath(insertion);
+ const link=[bag[0]-.55*(1-pick)-u*.40*pick,bottom+1.245+(.335+v*.40)*pick+.30*tension,bag[2]];
+ return {tip,hook,bag,p,link,tension,latch,insertion,attached:insertion>.999};
 }
 function deckCraneAssembly(anim,time=0,s=null){
- const g=new Geo(),{tip,hook,bag,p,link,tension}=deckCranePose(anim,time);
+ const g=new Geo(),{tip,hook,bag,p,link,tension,latch}=deckCranePose(anim,time);
  g.beam(cranePivot,tip,.17,C.yellow,8);
- g.beam(tip,hook,.025,C.dark,8);drawHook(g,hook,.40,bag?ramp(p,.178,.198)-ramp(p,.215,.234)+ramp(p,.895,.90)-ramp(p,.918,.938):0);
+ g.beam(tip,hook,.025,C.dark,8);const block=new Geo();drawHook(block,[0,0,0],.40,latch);g.append(poseGeo(block,...hook,Math.PI));
  if(!bag)return g;
  g.append(bagModel(!anim.load),...bag);
  for(const x of [-.48,.48])for(const z of [-.35,.35]){
   const a=[bag[0]+x,bag[1]+1.24,bag[2]+z];
   const mid=interpolate(a,link,.5);mid[2]+=.23*Math.sign(z)*(1-tension);
-  riggingLine(g,[a,mid,link],.029,'#e38a36',6);
+  riggingLine(g,[a,mid,V.add(link,[0,-.085,0])],.029,'#e38a36',6);
  }
  for(let i=0;i<12;i++){
-  const u=k=>[link[0],link[1]+.076*Math.cos(k*Math.PI/6),link[2]+.052*Math.sin(k*Math.PI/6)];
-  g.beam(u(i),u(i+1),.017,'#35a678',5);
+  const u=k=>[link[0],link[1]-.0136+.0788*Math.cos(k*Math.PI/6),link[2]+.054*Math.sin(k*Math.PI/6)];
+  g.beam(u(i),u(i+1),.0112,'#35a678',8);
  }
- const engage=anim.load?ramp(p,.858,.891)-ramp(p,.948,.993):ramp(p,.09,.157)-ramp(p,.218,.268);
+ const engage=anim.load?ramp(p,.896,.922)-ramp(p,.963,.999):ramp(p,.09,.157)-ramp(p,.218,.264);
  if(s&&!Offshore.roughWeather(s)){
   const x=6.64+.92*engage+.30*engage*(link[0]-bag[0]);
   const z=deckCrane.z+deckCrane.radius*Math.sin(deckCrane.landing);
@@ -2843,10 +3056,12 @@ function sling(g,spec,link,tension=0,F=(...v)=>v){
  const {w,h,l,side,edge}=spec,metal='#344349',silver='#a6aba4',green='#30b989';
  const beam=(a,b,r,c)=>{if(Math.hypot(...V.sub(a,b))>.001)g.beam(F(...a),F(...b),r,c,5)};
  for(const u of [-1,1])for(const v of [-1,1]){
-  const a=[w*u,h,l*v],end=[link[0],link[1]-.123,.047*v];
+  const a=[w*u,h,l*v],end=[link[0],link[1]-.209,.047*v];
   // Contact with the rim supports slack legs until the ring clears the top.
   const lift=ramp(tension,.31,.94);
-  const rim=[side*(edge-.023),h+.058,v*(.32+.095*u)];
+  // Leave a clear throat. Gather the slack legs beside the link, on
+  // the far side of the operator, before they fan out under tension.
+  const rim=[side*(edge-.023),h+.058,side*Math.min(l*.86,.83)+v*(.12+.041*u)];
   const bend=interpolate(rim,interpolate(a,end,.62),lift);
   let prev=a;
   for(let j=1;j<=10;j++){
@@ -2859,6 +3074,7 @@ function sling(g,spec,link,tension=0,F=(...v)=>v){
    }else{
     b[0]+=side*bow*(.10+.04*u);
     b[1]-=bow*.075;
+    b[2]+=side*bow*.36;
    }
    beam(prev,b,.024,metal);prev=b;
   }
@@ -2866,16 +3082,16 @@ function sling(g,spec,link,tension=0,F=(...v)=>v){
   beam(end,interpolate(end,bend,.11),.042,silver);
  }
  // Elongated master link with a contrasting inspection band.
- for(let j=0;j<20;j++){
-  const q=i=>[link[0],link[1]+.163*Math.sin(i*Math.PI/10),link[2]+.115*Math.cos(i*Math.PI/10)];
-  beam(q(j),q(j+1),.028,j===9?'#ffd85b':green);
+ for(let j=0;j<40;j++){
+  const q=i=>[link[0],link[1]-.034+.197*Math.sin(i*Math.PI/20),link[2]+.135*Math.cos(i*Math.PI/20)];
+  beam(q(j),q(j+1),.028,j>=18&&j<=20?'#ffd85b':green);
  }
 }
 function parkedSling(g,item,i,pos,a,side){
  const spec=tackleSpec(item,i,side);
  sling(g,spec,masterLink(spec),0,localFrame(pos,a));
 }
-function liftPose(s,anim,t,local,positions){
+function liftPose(s,anim,t,local,positions=cargoPositions,pathOnly=false){
  const [x,z]=anim.landing?[anim.landing.x,anim.landing.z]:anim.item?[anim.item.x,anim.item.z]:positions[anim.i];
  const unit=anim.load&&!anim.voyage?'port':anim.unit,deck=local(x,3.30,z);
  const land=shoreCargo(anim.i,unit,s,anim.item),from=anim.load?land:deck,to=anim.load?deck:land;
@@ -2893,33 +3109,39 @@ function liftPose(s,anim,t,local,positions){
  const shoreAngle=shoreYaw(unit,s);
  const heading=shoreAngle+Offshore.angle(s.h-shoreAngle)*(anim.load?swing:1-swing);
  const side=x>0?-1:1,spec=tackleSpec(anim.item,anim.i,side);
+ if(pathOnly)return {x,z,pos,heading,spec,land,unit};
  // The empty hook comes down beside the load, then goes up clear of the rim.
- const pick=ramp(p,.141,.203)-ramp(p,.881,.935);
+ const pick=ramp(p,.112,.174)-ramp(p,.910,.946);
  const tension=ramp(p,.255,.326)-ramp(p,.749,.824);
  const link=masterLink(spec,pick,tension),F=localFrame(pos,heading);
- const empty=1-ramp(p,.036,.125)+ramp(p,.956,1);
- const away=1-ramp(p,.119,.18)+ramp(p,.931,.98);
- let hook=F(link[0]-.09+side*away*(.035+.151*(1-pick)),link[1]+.594+(1-pick)*.27+empty*9,.57*away);
+ const empty=1-ramp(p,.036,.139)+ramp(p,.946,1);
+ const latch=ramp(p,.151,.18)-ramp(p,.215,.224)+ramp(p,.858,.868)-ramp(p,.907,.922);
+ const insertion=ramp(p,.198,.214)-ramp(p,.873,.904);
+ const [u,v]=throatPath(insertion),hookYaw=heading+(side<0?Math.PI:0);
+ const hx=link[0]-side*.09,hy=link[1]+.594;
+ const grip=ramp(p,.095,.13)-ramp(p,.946,.983);
+ link[0]+=side*(u-.09)*grip;link[1]+=(v+.594)*grip;
+ let hook=F(hx,hy+empty*9,0);
  if(anim.k==='references'&&p<.13){
   const base=craneBases[craneKey(anim)],dir=anim.side==='leste'?1:-1;
   const home=[base[0]+dir*36,base[1]+19,base[2]+(anim.crane==='vante'?9:-9)];
   const above=[hook[0],home[1],hook[2]];
   hook=interpolate(interpolate(home,above,ramp(p,0,.066)),hook,ramp(p,.066,.127));
  }
- const connected=p>=.21&&p<.868;
- const approach=ramp(p,.042,.137)-ramp(p,.214,.254)+ramp(p,.819,.857)-ramp(p,.938,1);
+ const connected=insertion>=1-1e-8;
+ const approach=ramp(p,.042,.137)-ramp(p,.214,.254)+ramp(p,.826,.857)-ramp(p,.938,1);
  const reach=ramp(p,.103,.163)-ramp(p,.215,.242)+ramp(p,.828,.857)-ramp(p,.936,.968);
- const present=p<.34||p>.737,aboard=anim.load?p>.5:p<.5;
+ const present=p<.255||p>.824,aboard=anim.load?p>.5:p<.5;
  // Put the ring handler and latch operator on opposite sides of the hook.
  // Feet stay on the support while the wire takes up and the load clears it.
  const floor=localFrame(p<.5?from:to,heading);
  const alongside=pick*(1-ramp(p,.254,.337)+ramp(p,.74,.814));
  const worker=floor(side*(spec.edge+.48+.2*alongside+.19*(1-approach)),.016,-.398-1.48*(1-approach));
  const helper=floor(side*(spec.edge+.52+.17*alongside+.18*(1-approach)),.016,.435+1.48*(1-approach));
- const latch=ramp(p,.16,.198)-ramp(p,.215,.23)+ramp(p,.858,.868)-ramp(p,.886,.905);
- const latchGrip=localFrame(hook,heading)(.14-.17*latch,-.26-.072*latch,0);
+ const handle=interpolate(...hookGate(latch),.33);
+ const latchGrip=localFrame(hook,hookYaw)(handle[0],handle[1],side*.096);
  const assist=ramp(p,.138,.171)-ramp(p,.225,.248)+ramp(p,.833,.858)-ramp(p,.901,.939);
- return {x,z,p,from,to,deck,land,high,pos,h:spec.h,hw:spec.w,hl:spec.l,heading,spec,F,link,hook,connected,worker,helper,latch,latchGrip,assist,reach,approach,aboard,present,tension,ring:F(...link)};
+ return {x,z,p,from,to,deck,land,high,pos,h:spec.h,hw:spec.w,hl:spec.l,heading,spec,F,link,hook,hookYaw,insertion,connected,worker,helper,latch,latchGrip,assist,reach,approach,aboard,present,tension,ring:F(...link)};
 }
 function liftFocus(s,anim,t,local,positions){return liftPose(s,anim,t,local,positions).hook}
 function rigCamera(s,anim,t,local,positions,aspect){
@@ -2936,7 +3158,7 @@ function rigCamera(s,anim,t,local,positions,aspect){
   const foot=rigFoot(anim,0,t),id=anim.routes[0].id;
   const height=portrait(id,crewLook(s,id)).height;
   const active=q.present&&q.aboard;
-  const base=foot?local(foot.x,3.316,foot.z):active?worker:localFrame(q.deck,s.h)(spec.side*(spec.edge+.67),.016,-1.878);
+  const base=teamPosition(s,anim,q,local,true,0,foot);
   const eye=V.add(base,[0,(1.55-.06*(active?q.reach:0))*height+(foot?.018*Math.sin(2*foot.walk):0),0]);
   // Look along the path when changing bays, then track the master link.
   const localWeight=q.aboard?(anim.load?ramp(p,.73,.82):1-ramp(p,.25,.34)):0;
@@ -2963,17 +3185,101 @@ function rigCamera(s,anim,t,local,positions,aspect){
  const dir=unit?(s.x>unit.x?1:-1):1;
  const awayFromPedestal=unit?(anim.crane==='ré'?1:-1): -1;
  const wide=[focus[0]+dir*13*k,focus[1]+10*k,focus[2]+awayFromPedestal*7*k];
- return {eye:interpolate(wide,eye,close),look:interpolate(focus,near,close)};
+ // Close profile of the throat through the gap between the two riggers.
+ const detail=ramp(p,.134,.173)-ramp(p,.218,.245)+ramp(p,.823,.858)-ramp(p,.91,.95);
+ const lens=localFrame(hook,q.hookYaw);
+ return {eye:interpolate(interpolate(wide,eye,close),lens(.002,-.28,-.87*k),detail),
+  look:interpolate(interpolate(focus,near,close),lens(.14,-.405,0),detail)};
 }
+// Model the footprint swept by the actual crane, in the ship's reference frame.
+// Sample spacing and rotation are included in the buffer, even during a slew.
+const liftAreas=new WeakMap();
+function liftGuard(s,a,positions=cargoPositions){
+ const local=localFrame([s.x,0,s.z],s.h),ghost={...a,start:0};
+ const pose=p=>liftPose(s,ghost,p*LIFT_DURATION,local,positions||cargoPositions,true);
+ const {x,z,spec,land,unit}=pose(0);
+ const w=Math.max(spec.edge,(a.item?.w||0)/2),l=Math.max(spec.l,(a.item?.l||0)/2);
+ const c=Math.cos(s.h),b=Math.sin(s.h);
+ const inverse=([X,,Z])=>[(X-s.x)*c-(Z-s.z)*b,(X-s.x)*b+(Z-s.z)*c];
+ const samples=[];
+ let gap=0;
+ for(let i=0;i<=100;i++){
+  const {pos,heading}=pose(.445+.185*i/100),[u,v]=inverse(pos),h=heading-s.h;
+  const prev=samples.at(-1);
+  if(prev)gap=Math.max(gap,Math.hypot(u-prev.u,v-prev.v)+Math.hypot(w,l)*Math.abs(h-prev.h));
+  samples.push({u,v,h,C:Math.cos(h),B:Math.sin(h)});
+ }
+ const margin=1.15+.55*gap;
+ function unsafe(X,Z,extra=0){
+  return samples.some(({u,v,C,B})=>{
+   const dx=X-u,dz=Z-v;
+   return Math.abs(dx*C-dz*B)<=w+margin+extra&&Math.abs(dx*B+dz*C)<=l+margin+extra;
+  });
+ }
+ const turn=shoreYaw(unit,s),shore=localFrame(land,turn);
+ // Keep the pair on the same clear side when a load crosses the central aisle.
+ const lane=[];
+ for(let delta=0;delta<=55&&!lane.length;delta+=.5)for(const k of [-1,1]){
+  const v=z+k*delta;
+  if(v>=-47&&v<=.25&&[-.5,.5].every(u=>!unsafe(u,v,.55)))lane.push(v);
+ }
+ const wait=[[-.5,lane[0]],[.5,lane[0]]];
+ const ashore=[];
+ for(const k of [-1,1]){
+  let station;
+  for(let r=0;r<12&&!station;r+=.5)for(const d of [spec.side,-spec.side]){
+   const point=shore(d*(w+2.45),.016,k*(1.35+r));
+   if(!unsafe(...inverse(point),.5)){station=point;break}
+  }
+  if(station)ashore.push(station);
+ }
+ // No clear muster point means no lift.
+ const clear=lane.length>0&&ashore.length>=2;
+ const distance=Math.max(3.4,...wait.map(([u,v])=>Math.hypot(x+spec.side*(w+.67)-u,z-v)+.6),
+  ...ashore.slice(0,2).map(q=>Math.hypot(q[0]-land[0],q[2]-land[2])));
+ const zone={unsafe,wait,ashore,clear,distance};
+ liftAreas.set(a,zone);
+ return zone;
+}
+function teamPosition(s,a,q,local,ship,i,foot){
+ if(foot)return local(foot.x,3.316,foot.z);
+ const zone=liftAreas.get(a)||liftGuard(s,a);
+ const [x,z]=zone.wait[i];
+ const safe=ship?local(x,3.316,z??0):zone.ashore[i]||q.land;
+ if(!zone.clear||!q.present||ship!==q.aboard)return safe;
+ const p=q.p;
+ const near=p<.5?1-ramp(p,.224,.254):ramp(p,.826,.856);
+ return interpolate(safe,i?q.helper:q.worker,near);
+}
+// Give the crew time to walk and the operator time to see the gate cycle. Time outside these intervals is unchanged.
+function transitTime(a,dt){
+ const zone=liftAreas.get(a);
+ if(!zone?.clear&&!(a.unit==='interno'&&a.k!=='crew'))return dt;
+ let t=a.elapsed;
+ const walk=zone?.distance/1.14;
+ const intervals=zone?[[.151,.198,1.32],[.198,.224,1.68],[.224,.254,walk],
+  [.826,.856,walk],[.858,.919,2.85]]:[[.16,.239,2.6],[.895,.984,3.65]];
+ for(const [first,last,seconds] of intervals){
+  const start=first*LIFT_DURATION,end=last*LIFT_DURATION;
+  if(t>=end||t+dt<=start)continue;
+  if(t<start){dt-=start-t;t=start}
+  const factor=Math.max(1,seconds/(end-start));
+  const used=Math.min(dt,(end-t)*factor);
+  t+=used/factor;dt-=used;
+ }
+ return t+dt-a.elapsed;
+}
+
 // Use the centre passage between bays, then step out to the sling.
 // The next lift starts at the last position of each member of the watch.
 function planRiggers(s,a,positions){
  if(a.unit==='interno'||a.k==='hose'||a.k==='crew')return;
  const [x,z]=a.landing?[a.landing.x,a.landing.z]:a.item?[a.item.x,a.item.z]:positions[a.i];
  const side=x>0?-1:1,spec=tackleSpec(a.item,a.i,side);
+ const zone=liftGuard(s,a,positions);
  a.walkStart=a.elapsed||0;a.walkDelay=0;a.walkTime=0;
  a.routes=[0,1].map(i=>{
-  const id=deckId(s,i),end=[x+side*(spec.edge+(i?.70:.67)),z+(i?1.915:-1.878)];
+  const id=deckId(s,i),speed=habits[id][0],end=a.load&&zone.clear?zone.wait[i]:[x+side*(spec.edge+(i?.70:.67)),z+(i?1.915:-1.878)];
   const old=deckTracks.get(s)?.get(id),path=[];
   const add=(x,z)=>{
    const prev=path.at(-1),len=prev?Math.hypot(prev.x-x,prev.z-z):0;
@@ -2988,19 +3294,19 @@ function planRiggers(s,a,positions){
   }
   add(...end);
   const length=path.at(-1).total;
-  a.walkDelay=Math.max(a.walkDelay,length/1.92+a.walkStart-(a.load?.804:.036)*LIFT_DURATION);
-  return {id,path,length,yaw:old?.yaw};
+  a.walkDelay=Math.max(a.walkDelay,length/speed+a.walkStart-Math.max(a.walkStart,.036*LIFT_DURATION));
+  return {id,path,length,speed,yaw:old?.yaw};
  });
 }
 function rigFoot(a,i,t){
  const route=a.routes?.[i];
  if(!route||!route.length)return null;
- const d=Math.max(0,(t-a.start-a.walkStart+(a.walkTime||0))*1.92);
+ const d=Math.max(0,(t-a.start-a.walkStart+(a.walkTime||0))*route.speed);
  if(d>=route.length)return null;
  const j=route.path.findIndex(pt=>pt.total>d),b=route.path[j],p=route.path[j-1];
  const f=(d-p.total)/(b.total-p.total);
  const yaw=Math.atan2(b.x-p.x,b.z-p.z);
- return {x:p.x+(b.x-p.x)*f,z:p.z+(b.z-p.z)*f,yaw,walk:d*4.5,remaining:route.length-d};
+ return {x:p.x+(b.x-p.x)*f,z:p.z+(b.z-p.z)*f,yaw,walk:d*Math.PI/habits[route.id][1],remaining:route.length-d};
 }
 function lifting(s,anim,t,local,positions){
  const q=liftPose(s,anim,t,local,positions);
@@ -3013,7 +3319,7 @@ function lifting(s,anim,t,local,positions){
   crawlerBase(g,Math.atan2(dx,dz)-h,false);
   geo.append(poseGeo(g,base[0],base[1],base[2],h));
  }
- workingBoom(geo,base,hook,shore,heading,q.latch);
+ workingBoom(geo,base,hook,shore,q.hookYaw,q.latch);
  sling(geo,spec,link,tension,q.F);
  if(!Offshore.roughWeather(s)){
   // Two distinct teams stay on their respective floors even at mid-lift.
@@ -3021,19 +3327,18 @@ function lifting(s,anim,t,local,positions){
   for(const ship of [true,false]){
    const active=ship===aboard&&present;
    const turn=ship?s.h:shoreYaw(shore?'port':anim.unit,s);
-   const d=spec.side,origin=ship?q.deck:q.land;
-   const stand=localFrame(origin,turn);
+   const d=spec.side;
    for(let i=0;i<2;i++){
     const id=ship?(anim.routes?.[i].id??deckId(s,i)):i+2;
     const k=i?-1:1;
     const foot=ship?rigFoot(anim,i,t):null;
     const amount=active&&!foot?(i?q.assist:reach):0;
-    const goal=i?q.latchGrip:ring;
-    const base=foot?local(foot.x,3.316,foot.z):active?(i?q.helper:worker):
-     stand(d*(spec.edge+(i?.70:.67)),.016,i?1.915:-1.878);
+    const goal=i?q.latchGrip:V.add(ring,[0,-.132,-.07]);
+    const base=teamPosition(s,anim,q,local,ship,i,foot);
     const entering=p<.14||p>.8&&p<.86;
     const stride=active&&approach>0&&approach<1?Math.sin(Math.PI*approach):0;
-    const walk=foot?foot.walk:stride?Math.PI*2*approach:0;
+    const stepSize=habits[id][1];
+    const walk=foot?foot.walk:stride?Math.PI*approach*(p>.8&&p<.86||p>.214&&p<.255?liftAreas.get(anim).distance:1.48)/stepSize:0;
     const face=turn-d*Math.PI/2+d*k*(.47+.31*amount);
     const yaw=foot?turn+foot.yaw:face+Offshore.angle(turn+(entering===!!i?Math.PI:0)-face)*stride*(1-amount);
     if(ship){
@@ -3041,7 +3346,7 @@ function lifting(s,anim,t,local,positions){
      holdDeck(s,id,q.x+dx*Math.cos(s.h)-dz*Math.sin(s.h),q.z+dx*Math.sin(s.h)+dz*Math.cos(s.h),yaw-s.h,walk,t);
     }
     const free=localFrame(base,yaw)(0,1.065,.36);
-    deckWorker(geo,base,yaw,amount,walk,amount>.001?interpolate(free,goal,amount):null,id,ship?crewLook(s,id):id,ship&&!i&&anim.eyes);
+    deckWorker(geo,base,yaw,amount,walk,amount>.001?interpolate(free,goal,amount):null,id,ship?crewLook(s,id):id,ship&&!i&&anim.eyes,{pace:foot?1:stride,clock:t});
    }
   }
  }
@@ -3184,7 +3489,7 @@ function wildlifeGeo(s,t){
  if(!Offshore.localMap(s.x,s.z)){for(let i=0;i<2;i++){let cycle=(t+3.4*i)%9,phase=cycle/1.35,x=(i?1:-1)*(15+4*i),z=-4+8*i+phase*4;if(phase<1){let h=.08+Math.sin(phase*Math.PI)*1.45,tilt=Math.cos(phase*Math.PI)*.85,co=Math.cos(tilt),si=Math.sin(tilt),P=(a,b,c)=>[x+a,h+b*co+c*si,z+c*co-b*si];oval(g,0,0,0,.12,.16,.55,'#718f9c',9,5,P);g.tri(P(0,0,-.45),P(0,.26,-.78),P(0,-.24,-.78),'#4e7385');g.tri(P(0,.09,0),P(0,.35,-.18),P(0,.13,-.32),'#446c7e');}if(cycle<.8||cycle>1.35&&cycle<2.25){let p=cycle<.8?cycle:cycle-1.35,zz=-4+8*i+(cycle<.8?0:4);g.ring(x,.045,zz,.25+p*1.22,.027,'#cee3e2');}}}
  return g
 }
-function shiftGeo(g,x,z){for(let i=0;i<g.d.length;i+=9){g.d[i]-=x;g.d[i+2]-=z}return g}
+function shiftGeo(g,x,z){for(const h of g.heads||[]){h.matrix[12]-=x;h.matrix[14]-=z}for(let i=0;i<g.d.length;i+=9){g.d[i]-=x;g.d[i+2]-=z}return g}
 // External camera follows position, never the ship heading. Drag changes the world bearing.
 function externalCamera(s,orbit,pitch,zoom,aspect=1){let dist=zoom*Math.max(1,.95/Math.max(.3,aspect));return {eye:[s.x+Math.sin(orbit)*Math.cos(pitch)*dist,8+Math.sin(pitch)*dist,s.z-Math.cos(orbit)*Math.cos(pitch)*dist],look:[s.x,4,s.z]}}
 const propellerWash=Offshore.propellerWash;
@@ -3365,7 +3670,7 @@ function buildingFeatures(g,b,ox,oz){
 // Original terminal architecture based on the user's aerial references. Dock-space
 // coordinates match the actual navigable cuts in the game geography.
 function dockMesh(g){let out=new Geo(),h=Offshore.dockHeading,c=Math.cos(h),si=Math.sin(h);for(let i=0;i<g.d.length;i+=9){let [x,y,z,nx,ny,nz,r,gg,b]=g.d.slice(i,i+9),p=Offshore.dockLocal(x,z);out.d.push(p.x,y,p.z,c*nx+si*nz,ny,-si*nx+c*nz,r,gg,b)}return out}
-function poseGeo(geo,x,y,z,a){let out=new Geo(),c=Math.cos(a),s=Math.sin(a);for(let i=0;i<geo.d.length;i+=9){let [u,v,w,nx,ny,nz,r,gg,b]=geo.d.slice(i,i+9);out.d.push(x+u*c+w*s,y+v,z-u*s+w*c,nx*c+nz*s,ny,-nx*s+nz*c,r,gg,b)}return out}
+function poseGeo(geo,x,y,z,a){let out=new Geo();if(geo.heads)copyHeads(out,geo,M.pose(x,y,z,a));let c=Math.cos(a),s=Math.sin(a);for(let i=0;i<geo.d.length;i+=9){let [u,v,w,nx,ny,nz,r,gg,b]=geo.d.slice(i,i+9);out.d.push(x+u*c+w*s,y+v,z-u*s+w*c,nx*c+nz*s,ny,-nx*s+nz*c,r,gg,b)}return out}
 const portRoof='#c2c5c1',portSteel='#809096',portConcrete='#889599';
 // A crawler undercarriage, revolving upperworks, A-frame and lattice boom.
 // Local Z follows the crawler track. The upperworks turn independently.
@@ -5224,7 +5529,7 @@ g.bindAttribLocation(p,0,'aP');
 g.bindAttribLocation(p,1,'aN');
 g.bindAttribLocation(p,2,'aC');
 g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));return p}
-mesh(b){let g=this.g,buf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,buf);g.bufferData(g.ARRAY_BUFFER,new Float32Array(b.d),g.STATIC_DRAW);return{buf,count:b.d.length/9}}
+mesh(b){let g=this.g,buf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,buf);g.bufferData(g.ARRAY_BUFFER,new Float32Array(b.d),g.STATIC_DRAW);return{buf,count:b.d.length/9,heads:b.heads}}
 // Reuse the buffer object across frames. bufferData replaces its store for each draw.
 drawPerson(shape,pose){
  const cache=this.people||(this.people=new Map());
@@ -5248,9 +5553,20 @@ drawTransient(geo,pose){
  if(!this.stream)this.stream=g.createBuffer();
  g.bindBuffer(g.ARRAY_BUFFER,this.stream);
  g.bufferData(g.ARRAY_BUFFER,new Float32Array(geo.d),g.STREAM_DRAW);
- this.draw({buf:this.stream,count:geo.d.length/9},pose);
+ this.draw({buf:this.stream,count:geo.d.length/9,heads:geo.heads},pose);
 }
-att(p,n,stride,off){let g=this.g,l=g.getAttribLocation(p,n);if(l>=0){g.enableVertexAttribArray(l);g.vertexAttribPointer(l,3,g.FLOAT,false,stride,off)}}uni(p,k,v){let g=this.g,l=g.getUniformLocation(p,k);if(v.length===16)g.uniformMatrix4fv(l,false,v);else g.uniform3fv(l,v)}draw(o,m=M.pose()){let g=this.g;g.bindBuffer(g.ARRAY_BUFFER,o.buf);this.att(this.p,'aP',36,0);this.att(this.p,'aN',36,12);this.att(this.p,'aC',36,24);m=m.slice();m[12]-=this.ox||0;m[14]-=this.oz||0;this.uni(this.p,'uM',m);g.drawArrays(g.TRIANGLES,0,o.count)}
+att(p,n,stride,off){let g=this.g,l=g.getAttribLocation(p,n);if(l>=0){g.enableVertexAttribArray(l);g.vertexAttribPointer(l,3,g.FLOAT,false,stride,off)}}uni(p,k,v){let g=this.g,l=g.getUniformLocation(p,k);if(v.length===16)g.uniformMatrix4fv(l,false,v);else g.uniform3fv(l,v)}draw(o,m=M.pose()){let g=this.g;
+ if(o.heads){
+  const cache=this.facesGPU||(this.facesGPU=new Map());
+  for(const {shape,matrix} of o.heads){
+   if(!cache.has(shape)){
+    if(cache.size>=32){const old=cache.keys().next().value;g.deleteBuffer(cache.get(old).buf);cache.delete(old)}
+    cache.set(shape,this.mesh(shape));
+   }
+   this.draw(cache.get(shape),M.mul(m,matrix));
+  }
+ }
+ g.bindBuffer(g.ARRAY_BUFFER,o.buf);this.att(this.p,'aP',36,0);this.att(this.p,'aN',36,12);this.att(this.p,'aC',36,24);m=m.slice();m[12]-=this.ox||0;m[14]-=this.oz||0;this.uni(this.p,'uM',m);g.drawArrays(g.TRIANGLES,0,o.count)}
 frame(s,eye,look,t,anim,cam=0,nav=null,anchorAge=Infinity){applyDents(this,s);let g=this.g,c=this.c,quality=graphicsConfig(this.quality,c.clientWidth),d=Math.min(devicePixelRatio||1,quality.pixel),w=Math.floor(c.clientWidth*d),h=Math.floor(c.clientHeight*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}g.viewport(0,0,w,h);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);this.ox=s.x;this.oz=s.z;let realEye=eye;eye=[eye[0]-s.x,eye[1],eye[2]-s.z];look=[look[0]-s.x,look[1],look[2]-s.z];const ocean=oceanState(s),motion=shipMotion(s,ocean),vertical=onboardUp(cam,motion);let vp=M.mul(M.persp(w/Math.max(1,h),cam===10?.067:.25),M.look(eye,look,vertical));let forward=V.norm(V.sub(look,eye)),right=V.norm(V.cross(vertical,forward)),up=V.cross(forward,right);g.disable(g.DEPTH_TEST);g.depthMask(false);let lightingNow=lighting(s),weather=seaWeather(s),uniformLight=p=>{waveUniforms(this,p,ocean);this.uni(p,'uWeather',[weather.cloud,weather.rain,weather.wind]);this.uni(p,'uSun',lightingNow.sun);g.uniform1f(g.getUniformLocation(p,'uDay'),lightingNow.day);g.uniform1f(g.getUniformLocation(p,'uDusk'),lightingNow.dusk);g.uniform1f(g.getUniformLocation(p,'uQuality'),quality.detail)};
  // Closed lower rooms do not need an ocean, port, deck shadows or distant traffic.
  const below=cam===10&&typeof walker!=='undefined'&&walker.level===-1;
@@ -5338,13 +5654,13 @@ g.depthMask(true);g.enable(g.DEPTH_TEST);g.useProgram(this.p);uniformLight(this.
   this.draw(this.panes[level],motion.matrix);
   g.disable(g.BLEND);g.depthMask(true);g.uniform1f(inside,0);
  }
- if(!anim&&!s.mooringOp)for(let [x,z,a,ph,id] of crewCycle(t,s))this.drawPerson(deckPose(s,id,ph),M.mul(motion.matrix,M.pose(x,3.32,z,a)));this.drawTransient(wildlifeGeo(s,t),M.pose(s.x,0,s.z));if(!s.stowage)for(let i=0;i<s.cargo.length;i++){
+ if(!anim&&!s.mooringOp)for(let [x,z,a,ph,id,mood] of crewCycle(t,s))this.drawPerson(deckPose(s,id,ph,mood),M.mul(motion.matrix,M.pose(x,3.32,z,a)));this.drawTransient(wildlifeGeo(s,t),M.pose(s.x,0,s.z));if(!s.stowage)for(let i=0;i<s.cargo.length;i++){
   if(anim?.i===i||s.cargo[i]!==1)continue;
   const [x,z]=this.pos[i];this.draw(this.cargo[i],M.mul(motion.matrix,M.pose(x,3.3,z)));
  }
  const waiting=waitingBag(s,anim);if(waiting)this.drawTransient(waiting,motion.matrix);
  staging(this,s,anim,(g,p)=>this.draw(g,M.pose(...p)));
- platformWalkers(s,t,(x,y,z,a,ph)=>this.draw(this.crew[walkFrame(ph)],M.pose(x,y,z,a)));
+ platformWalkers(s,t,(x,y,z,a,ph,id)=>this.drawPerson(deckPose(s,id,ph),M.pose(x,y,z,a)),anim);
  if(Offshore.dockCycle(s))this.drawTransient(dockTeam(s),motion.matrix);
  if(s.rescue)this.drawTransient(survivalScene(s),M.pose(s.x,0,s.z,s.h));else if(s.voyage?.index<3)this.drawTransient(launchScene(s,anim,t),motion.matrix);const armPose=motion.matrix;if(!gateOpen(anim))this.draw(this.gate,armPose);
 if(anim?.unit==='interno'&&anim.k!=='crew')this.drawTransient(deckCraneAssembly(anim,t,s),armPose);
@@ -5560,7 +5876,9 @@ let faces=[],illum=lighting(s),weather=seaWeather(s);
 const nearest=illum.day<.99?nearestFacility(s):null;
 this.deckMask=deckShadows(this,s,illum,anim?.i??-1);
 this.surfaceView={eye,forward,right,up,f,co:Math.cos(s.h),si:Math.sin(s.h),x:s.x,z:s.z,day:illum.day,rain:weather.rain,cloud:weather.cloud};
-const clipNear=cam===10?.067:.4;let deckBase=(cam===1||cam===6)?this.bridge:this.ship;function mesh(geo,x=0,y=0,z=0,ang=0,mat=null,unit=nearest){let co=Math.cos(ang),si=Math.sin(ang),d=geo.d;for(let i=0;i<d.length;i+=27){if(cam!==11&&!mat&&d[i+1]+y<0&&d[i+10]+y<0&&d[i+19]+y<0)continue;let p=[],distance=0,cx=0,cy=0,cz=0;for(let j=0;j<3;j++){let k=i+j*9,xx=d[k]*co+d[k+2]*si+x,zz=-d[k]*si+d[k+2]*co+z,yy=d[k+1]+y;
+const clipNear=cam===10?.067:.4;let deckBase=(cam===1||cam===6)?this.bridge:this.ship;function mesh(geo,x=0,y=0,z=0,ang=0,mat=null,unit=nearest){
+ if(geo.heads)for(const part of geo.heads)mesh(part.shape,0,0,0,0,M.mul(mat||M.pose(x,y,z,ang),part.matrix),unit);
+ let co=Math.cos(ang),si=Math.sin(ang),d=geo.d;for(let i=0;i<d.length;i+=27){if(cam!==11&&!mat&&d[i+1]+y<0&&d[i+10]+y<0&&d[i+19]+y<0)continue;let p=[],distance=0,cx=0,cy=0,cz=0;for(let j=0;j<3;j++){let k=i+j*9,xx=d[k]*co+d[k+2]*si+x,zz=-d[k]*si+d[k+2]*co+z,yy=d[k+1]+y;
  if(mat){
   const a=d[k],b=d[k+1],c=d[k+2];
   xx=mat[0]*a+mat[4]*b+mat[8]*c+mat[12];
@@ -5607,13 +5925,13 @@ const local=motion.point;
  // Always composite the ship and quay already projected, even if a later
  // dynamic model fails. Let the frame handler report the original error.
  try{
- if(cam===10&&eye[1]<7){aboard(machinery());aboard(ccmDisplays(s));if(s.balance?.tons)aboard(floodedRooms(s));for(const z of doorFrames)aboard(pressureDoor(),leafPose(s,z))}if(exteriorGlazing(s,eye,cam))aboard(this.glazing);let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){this.lashGeo=s.stowage?stowageGeo(s,anim):cargoLashings(s,anim?.i);this.lashKey=lashKey}aboard(this.lashGeo);if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])aboard(bridgeInstruments(s,time,cam===6,true));aboard(accommodations(s,time,cam));if(!anim&&!s.mooringOp)for(let [x,z,a,ph,id] of crewCycle(time,s))aboard(deckPose(s,id,ph),M.pose(x,3.32,z,a));mesh(wildlifeGeo(s,time),s.x,0,s.z);const barrier=containmentGeo(s,time);if(barrier)mesh(barrier,s.x,0,s.z,s.h);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){
+ if(cam===10&&eye[1]<7){aboard(machinery());aboard(ccmDisplays(s));if(s.balance?.tons)aboard(floodedRooms(s));for(const z of doorFrames)aboard(pressureDoor(),leafPose(s,z))}if(exteriorGlazing(s,eye,cam))aboard(this.glazing);let lashKey=stowKey(s)+':'+(anim?.i??-1);if(this.lashKey!==lashKey){this.lashGeo=s.stowage?stowageGeo(s,anim):cargoLashings(s,anim?.i);this.lashKey=lashKey}aboard(this.lashGeo);if(cam===1||cam===6||cam===10&&eye[1]>walkLevels[3])aboard(bridgeInstruments(s,time,cam===6,true));aboard(accommodations(s,time,cam));if(!anim&&!s.mooringOp)for(let [x,z,a,ph,id,mood] of crewCycle(time,s))aboard(deckPose(s,id,ph,mood),M.pose(x,3.32,z,a));mesh(wildlifeGeo(s,time),s.x,0,s.z);const barrier=containmentGeo(s,time);if(barrier)mesh(barrier,s.x,0,s.z,s.h);let ropes=mooringGeo(s,time,local);if(ropes)mesh(shiftGeo(ropes,s.x,s.z),s.x,0,s.z);if(!s.stowage)for(let i=0;i<s.cargo.length;i++){
   if(anim?.i===i||s.cargo[i]!==1)continue;
   const [x,z]=this.pos[i];aboard(this.cargo[i],M.pose(x,3.3,z));
  }
  const waiting=waitingBag(s,anim);if(waiting)aboard(waiting);
  staging(this,s,anim,(g,p)=>mesh(g,...p));
- platformWalkers(s,time,(x,y,z,a,ph)=>mesh(this.crew[walkFrame(ph)],x,y,z,a));
+ platformWalkers(s,time,(x,y,z,a,ph,id)=>mesh(deckPose(s,id,ph),x,y,z,a),anim);
  if(Offshore.dockCycle(s))aboard(dockTeam(s));
  if(s.rescue)mesh(survivalScene(s),s.x,0,s.z,s.h);else if(s.voyage?.index<3)aboard(launchScene(s,anim,time));if(!gateOpen(anim))aboard(this.gate);aboard(anim?.unit==='interno'&&anim.k!=='crew'?deckCraneAssembly(anim,time,s):this.deckArm);
 if(s.hose||anim?.k==='hose')mesh(hoseScene(s,anim?.k==='hose'?anim:null,time,local),0,0,0);
@@ -5628,4 +5946,1092 @@ if(drops)mesh(drops,s.x,0,s.z);
  }
 }
 }
-
+// HM08 head geometry, CC0. Generated by tools/build-heads.py.
+const hmHeads=[
+[
+1408,0,1,1407,4,2,3,5,1409,1408,2,7,7,2,4,8,10,7,8,11,1410,1409,7,10,13,10,11,14,1411,1410,10,13,16,13,14,17,1412,1411,13,16,19,16,17,20,1413,1412,16,19,22,19,20,23,1414,1413,19,22,25,22,23,26,1415,1414,22,25,
+28,25,26,29,1416,1415,25,28,1487,28,29,1486,1537,1416,28,1487,37,34,35,38,1419,1418,34,37,1422,1421,43,46,46,43,42,45,1423,1422,46,49,49,46,45,48,1538,1423,49,1489,1489,49,48,1491,1425,1407,1,54,56,5,3,55,59,56,55,58,1426,1425,54,57,
+62,59,58,61,1427,1426,57,60,101,62,61,100,1432,1427,60,102,68,65,64,67,1429,1428,63,66,71,68,67,70,1430,1429,66,69,74,71,70,73,1431,1430,69,72,1445,38,35,1450,1540,1491,48,1449,1449,48,45,1447,1447,1446,78,79,1539,1486,29,1443,1443,29,26,1441,
+1441,26,23,1440,1440,23,20,1439,1439,20,17,1438,1438,17,14,1437,1458,11,8,1436,1456,4,5,1457,1457,5,56,1455,1436,8,4,1456,1434,59,62,1435,1455,56,59,1434,1437,1458,92,82,1453,65,68,1454,1454,68,71,1452,1452,71,74,1433,1451,1453,96,103,65,101,100,64,
+1428,1432,102,63,1435,1451,103,95,108,103,96,104,104,96,97,105,105,97,98,106,106,98,99,107,118,113,109,114,115,110,111,116,116,111,112,117,114,109,110,115,124,118,114,120,120,114,115,121,121,115,116,122,122,116,117,123,130,124,120,126,119,125,129,123,
+126,120,121,127,127,121,122,128,128,122,123,129,136,130,126,132,125,131,135,129,132,126,127,133,133,127,128,134,134,128,129,135,78,140,141,79,142,80,79,141,1494,1492,80,142,138,76,75,137,147,85,84,146,149,87,86,148,146,84,83,145,148,86,85,147,
+145,83,82,144,154,92,91,153,155,93,94,156,153,91,89,151,152,90,93,155,156,94,95,157,151,89,90,152,108,157,95,103,82,92,154,144,113,118,166,165,118,124,167,166,124,130,168,167,130,136,169,168,180,174,175,181,177,171,174,180,178,172,170,176,
+179,173,172,178,176,170,171,177,165,166,181,175,194,186,185,193,193,185,158,188,195,187,186,194,188,158,159,189,189,159,160,190,173,179,190,160,207,179,178,206,179,207,212,190,205,177,180,208,208,180,181,209,216,194,193,215,215,193,188,210,217,195,194,216,
+210,188,189,211,204,176,177,205,1499,1497,195,217,211,189,190,212,206,178,176,204,166,167,209,181,167,168,221,209,168,169,220,221,225,207,206,224,224,206,204,222,222,204,205,223,228,221,220,227,233,208,228,235,229,222,223,230,208,209,221,228,232,225,224,231,
+235,228,227,234,231,224,222,229,236,233,235,238,238,235,234,237,1640,242,241,1639,1639,241,239,1641,1641,239,240,1642,258,217,216,257,256,215,210,253,257,216,215,256,254,211,212,255,1501,1499,217,258,253,210,211,254,261,254,255,262,260,253,254,261,263,256,253,260,
+225,255,212,207,225,232,262,255,1643,265,266,1644,1640,249,272,1644,1601,242,266,1610,1649,1643,271,854,863,952,951,861,294,1544,882,293,280,278,279,281,1504,280,281,1503,198,202,281,279,1503,281,202,1498,289,1480,882,290,291,201,200,290,200,199,289,290,1480,292,293,882,
+1544,291,290,882,197,203,1479,283,199,198,279,289,274,298,299,275,336,337,318,319,300,305,306,301,298,303,304,299,307,302,301,306,305,310,311,306,303,308,309,304,312,307,306,311,310,315,316,311,308,313,314,309,317,312,311,316,333,360,359,285,286,333,334,320,
+365,327,274,364,324,321,322,323,325,324,323,326,298,274,327,328,303,298,328,329,308,303,329,330,313,308,330,331,285,313,331,332,333,285,332,334,286,320,325,326,318,326,323,319,319,323,322,287,1464,1462,296,297,364,367,287,322,277,278,280,338,1504,282,339,1506,
+282,284,340,339,358,286,326,318,1477,1557,1558,1478,315,341,342,316,343,317,316,342,320,344,347,325,344,320,334,354,330,351,352,331,327,348,349,328,346,324,325,347,328,349,350,329,365,366,348,327,331,352,353,332,345,321,324,346,354,334,332,353,329,350,351,330,
+1482,343,342,1481,377,378,368,363,405,371,370,406,285,359,314,313,360,333,286,358,321,365,364,322,274,275,367,364,321,345,366,365,404,373,371,405,455,362,357,454,1752,1482,1481,1753,352,389,390,353,383,346,347,384,391,354,353,390,344,381,384,347,348,385,386,349,
+349,386,387,350,381,344,354,391,392,366,345,382,350,387,388,351,366,392,385,348,351,388,389,352,382,345,346,383,395,392,382,393,393,382,383,394,398,395,393,396,396,393,394,397,395,386,385,392,383,384,381,394,381,391,397,394,397,391,390,389,396,397,389,388,
+398,396,388,387,395,398,387,386,373,399,400,371,371,400,401,370,363,368,407,408,1754,1753,1481,1484,408,412,413,411,412,414,415,413,498,416,417,497,416,418,419,417,418,420,421,419,425,422,423,426,500,425,426,501,431,428,429,432,434,431,432,435,439,442,441,440,
+446,445,444,437,424,412,408,407,414,412,424,427,498,414,427,499,418,416,430,433,420,418,433,436,369,361,403,402,502,503,442,439,437,444,443,438,404,405,440,441,356,355,456,450,1761,447,448,1762,1771,504,449,1763,1755,1548,1483,1756,1774,1750,410,1764,506,505,453,459,
+457,451,452,458,507,506,459,462,460,457,458,461,508,507,462,465,463,460,461,464,509,508,465,468,466,463,464,467,1772,470,453,1763,459,453,470,471,462,459,471,472,465,462,472,473,468,465,473,474,1764,410,447,1761,451,457,456,409,450,456,457,460,460,463,454,450,
+455,454,463,466,477,439,440,478,475,437,438,476,510,502,439,477,405,406,478,440,480,484,478,406,477,478,484,483,510,477,483,511,511,482,476,510,475,476,482,481,512,511,483,489,489,483,484,490,1746,1745,479,485,480,486,490,484,487,481,482,488,414,498,497,415,
+428,500,501,429,416,498,499,430,438,443,503,502,1762,448,504,1771,458,452,505,506,461,458,506,507,464,461,507,508,467,464,508,509,476,438,502,510,481,518,519,475,488,482,511,512,518,481,487,517,470,515,514,471,471,514,522,472,1772,1770,515,470,518,535,536,519,
+446,437,475,519,473,521,520,474,472,522,521,473,526,434,435,527,521,538,537,520,524,420,436,528,515,532,531,514,529,445,446,530,535,552,553,536,522,539,538,521,535,518,517,534,514,531,539,522,530,446,519,536,1770,1769,532,515,420,524,525,421,538,555,554,537,
+531,548,556,539,539,556,555,538,552,535,534,551,1769,1760,549,532,546,529,530,547,541,524,528,545,524,541,542,525,532,549,548,531,570,553,552,569,547,530,536,553,543,526,527,544,564,547,553,570,560,543,544,561,555,572,571,554,548,565,573,556,556,573,572,555,
+569,552,551,568,1760,1759,566,549,563,546,547,564,558,541,545,562,541,558,559,542,549,566,565,548,569,586,587,570,604,587,586,603,581,564,570,587,577,560,561,578,572,589,588,571,565,582,590,573,573,590,589,572,586,569,568,585,1759,1758,583,566,580,563,564,581,
+575,558,562,579,558,575,576,559,670,676,693,687,566,583,582,565,592,575,579,596,575,592,593,576,653,659,676,670,583,600,599,582,603,620,621,604,598,581,587,604,659,653,636,642,594,577,578,595,589,606,605,588,642,636,619,625,582,599,607,590,590,607,606,589,
+603,586,585,602,1758,1757,600,583,597,580,581,598,606,623,622,605,619,602,608,625,599,616,624,607,607,624,623,606,620,603,602,619,1757,1768,617,600,614,597,598,615,609,592,596,613,592,609,610,593,591,608,602,585,600,617,616,599,638,621,620,637,615,598,604,621,
+585,568,574,591,611,594,595,612,632,615,621,638,568,551,557,574,628,611,612,629,623,640,639,622,551,534,540,557,616,633,641,624,624,641,640,623,637,620,619,636,1768,1767,634,617,631,614,615,632,626,609,613,630,609,626,627,610,534,517,523,540,617,634,633,616,
+638,637,654,655,671,672,655,654,649,632,638,655,517,487,493,523,645,628,629,646,640,657,656,639,487,488,494,493,633,650,658,641,641,658,657,640,654,637,636,653,1767,1766,651,634,648,631,632,649,643,626,630,647,626,643,644,627,513,494,488,512,634,651,650,633,
+657,674,673,656,512,489,495,513,650,667,675,658,658,675,674,657,671,654,653,670,1766,1765,668,651,665,648,649,666,660,643,647,664,643,660,661,644,489,490,496,495,651,668,667,650,688,689,672,671,666,649,655,672,492,496,490,486,662,645,646,663,677,660,664,681,
+660,677,678,661,668,685,684,667,683,666,672,689,679,662,663,680,674,691,690,673,667,684,692,675,675,692,691,674,688,671,670,687,1765,1776,685,668,682,665,666,683,699,682,683,700,705,706,689,688,687,693,710,704,694,677,681,698,677,694,695,678,686,678,695,703,
+700,683,689,706,696,679,680,697,691,708,707,690,684,701,709,692,692,709,708,691,688,687,704,705,1776,1775,702,685,702,701,684,685,1775,703,695,694,699,700,694,698,1642,240,250,1655,723,485,479,722,712,725,380,379,399,729,730,400,402,403,423,422,730,721,401,400,
+726,727,746,744,741,876,877,740,749,745,748,750,751,749,750,752,753,751,752,754,755,753,754,756,757,755,756,758,759,757,758,760,763,761,762,764,765,763,764,766,767,765,766,768,769,767,768,770,771,769,770,772,740,877,878,739,971,780,779,970,780,784,783,779,
+784,788,787,783,788,793,791,787,796,798,799,792,792,1018,790,795,769,771,777,776,767,769,776,775,783,787,789,785,742,875,876,741,249,1640,1639,248,745,749,764,762,749,751,766,764,751,753,768,766,753,755,770,768,755,757,772,770,757,759,773,772,750,800,801,752,
+758,804,805,760,756,803,804,758,754,802,803,756,752,801,802,754,800,806,807,801,804,810,811,805,801,807,808,802,802,808,809,803,803,809,810,804,806,812,813,807,810,816,817,811,807,813,814,808,808,814,815,809,809,815,816,810,812,818,819,813,816,822,823,817,
+813,819,820,814,814,820,821,815,815,821,822,816,818,824,825,819,822,828,829,823,819,825,826,820,820,826,827,821,821,827,828,822,824,830,831,825,828,834,835,829,825,831,832,826,826,832,833,827,827,833,834,828,999,836,837,1000,1013,840,841,998,1000,837,838,1012,
+1012,838,839,1011,1011,839,840,1013,949,845,1781,1030,1030,1781,1780,1002,947,1777,844,948,988,1779,846,945,948,844,845,949,945,846,847,946,1645,1646,850,851,1646,1647,853,850,956,958,959,968,1656,1645,851,1508,917,924,925,918,1647,1649,854,853,860,955,952,863,958,956,955,860,
+925,926,919,918,1650,1651,878,877,750,748,868,800,806,800,868,869,812,806,869,870,818,812,870,871,824,818,871,872,830,824,872,873,219,213,884,885,1493,87,149,1495,138,137,886,183,1509,887,150,1495,1509,187,195,1497,888,183,886,889,884,213,888,889,144,154,173,160,
+147,146,158,185,108,104,109,113,149,148,186,187,155,156,175,174,105,106,111,110,151,152,171,170,145,144,160,159,104,105,110,109,148,147,185,186,156,157,165,175,152,155,174,171,154,153,172,173,113,165,157,108,146,145,159,158,153,151,170,172,106,107,112,111,
+739,878,895,894,1651,1652,895,878,787,791,794,789,727,726,902,901,897,899,905,904,903,896,904,905,874,905,899,900,874,743,903,905,782,786,907,906,799,1019,1018,792,793,788,1019,799,796,792,795,797,906,907,908,909,975,974,896,903,975,976,782,906,898,737,876,875,
+1015,910,774,1014,775,776,912,911,980,982,761,774,978,977,748,745,981,980,774,910,978,979,739,894,982,979,762,761,973,868,748,977,944,843,1779,988,856,848,843,944,1507,1508,851,842,1002,1780,1778,950,946,847,1777,947,894,895,852,849,940,1787,1784,941,983,869,868,973,
+1693,1694,915,1004,1956,1024,1009,1955,1957,921,1024,1956,1690,1691,873,872,1689,1690,872,871,1688,1689,871,870,1695,1688,870,869,1020,830,873,1023,925,932,933,926,1008,1007,936,929,924,931,932,925,927,934,935,928,985,986,931,924,926,933,934,927,1801,987,938,1794,1797,940,941,1796,
+1798,939,940,1797,1802,1003,943,1799,1794,938,939,1798,1796,941,942,1800,1784,948,949,1783,1790,988,945,1785,1787,947,948,1784,1788,946,947,1787,1791,1002,950,1789,1785,945,946,1788,1010,865,864,1005,953,866,951,952,248,246,961,957,954,273,272,249,954,249,248,957,1033,1031,861,951,
+926,927,920,919,927,928,921,920,1654,252,251,1653,961,246,247,962,1655,250,252,1654,1961,954,957,1958,1961,1962,273,954,921,928,1029,1024,969,966,956,968,966,967,955,956,1958,957,961,1959,746,971,970,744,1024,1029,1008,1009,906,909,974,975,903,743,976,975,741,740,982,980,
+894,738,977,978,742,741,980,981,745,762,979,978,740,739,979,982,867,973,977,738,914,983,973,867,1687,1695,869,983,923,930,986,985,1795,937,987,1801,1786,944,988,1790,966,991,990,967,966,969,992,991,1009,1008,929,922,967,990,993,953,1966,995,996,1964,1025,1012,1011,1032,
+864,862,1006,1005,1968,1969,916,984,1022,866,997,1035,230,223,233,236,995,965,964,996,1029,1028,1007,1008,866,953,993,997,1034,1000,1012,1025,1792,1030,1002,1791,967,953,952,955,1001,994,865,1010,1021,1013,998,1026,1020,999,1000,1034,1803,1027,1003,1802,836,999,1004,915,1032,1011,1013,1021,
+1022,1010,1005,1033,1959,1965,997,993,205,208,233,223,370,401,479,1745,722,479,401,721,1746,485,491,1747,485,723,724,491,897,904,727,901,904,896,746,727,971,746,896,974,974,909,780,971,784,780,909,908,779,783,785,781,970,779,781,972,972,778,744,970,778,747,726,744,
+902,726,747,732,1542,1717,892,1657,1705,900,899,1704,1704,899,897,1703,1703,897,901,1702,1702,901,902,1701,282,283,1479,284,1017,1015,1014,1016,761,763,1014,774,763,765,1016,1014,907,786,790,1018,908,907,1018,1019,788,784,908,1019,1017,1016,775,911,765,767,775,1016,930,923,858,859,
+1793,857,937,1795,987,1790,1785,938,965,995,226,963,963,226,962,247,999,1020,1023,1004,1005,1006,1031,1033,832,1025,1032,833,1010,1022,1035,1001,928,935,1028,1029,831,1034,1025,832,1783,949,1030,1792,834,1021,1026,835,830,1020,1034,831,1800,942,1027,1803,833,1032,1021,834,866,1022,1033,951,
+1966,1001,1035,1970,1970,1035,997,1965,2182,1036,1037,2181,2184,15,18,2183,2185,12,15,2184,2186,9,12,2185,2187,6,9,2186,2188,54,1,2181,2190,72,69,2189,2193,1061,1057,2192,2189,69,66,2194,2207,1490,53,2191,2194,66,63,2192,2197,47,50,2196,2193,102,60,2198,2199,44,47,2197,
+2198,60,57,2200,2200,57,54,2188,2203,33,36,2202,2208,1488,30,2195,2205,24,27,2204,2182,0,6,2187,2206,21,24,2205,2183,18,21,2206,1076,1050,1051,1077,1073,1047,1048,1074,1068,1042,1043,1069,1062,1036,1038,1064,1082,1056,1055,1081,1077,1051,1052,1078,1069,1043,1044,1070,1064,1038,1039,1065,
+1061,1087,1083,1057,1087,1061,1056,1082,1514,1512,1053,1079,1070,1044,1045,1071,1065,1039,1040,1066,1084,1058,1057,1083,1513,1511,1046,1072,1066,1040,1041,1067,1085,1059,1058,1084,1080,1054,1037,1063,1067,1041,1042,1068,1036,1062,1063,1037,1086,1060,1059,1085,1081,1055,1054,1080,1107,1081,1080,1106,1102,1076,1077,1103,
+1099,1073,1074,1100,1094,1068,1069,1095,1088,1062,1064,1090,1108,1082,1081,1107,1103,1077,1078,1104,1095,1069,1070,1096,1090,1064,1065,1091,1087,1113,1109,1083,1113,1087,1082,1108,1516,1514,1079,1105,1096,1070,1071,1097,1091,1065,1066,1092,1110,1084,1083,1109,1515,1513,1072,1098,1092,1066,1067,1093,1111,1085,1084,1110,
+1106,1080,1063,1089,1093,1067,1068,1094,1062,1088,1089,1063,1112,1086,1085,1111,1137,1111,1110,1136,1132,1106,1089,1115,1119,1093,1094,1120,1088,1114,1115,1089,1138,1112,1111,1137,1133,1107,1106,1132,1128,1102,1103,1129,1125,1099,1100,1126,1120,1094,1095,1121,1114,1088,1090,1116,1134,1108,1107,1133,1129,1103,1104,1130,
+1121,1095,1096,1122,1116,1090,1091,1117,1113,1139,1135,1109,1139,1113,1108,1134,1518,1516,1105,1131,1122,1096,1097,1123,1117,1091,1092,1118,1136,1110,1109,1135,1517,1515,1098,1124,1118,1092,1093,1119,1140,1114,1116,1142,1160,1134,1133,1159,1155,1129,1130,1156,1147,1121,1122,1148,1142,1116,1117,1143,1139,1165,1161,1135,
+1165,1139,1134,1160,1520,1518,1131,1157,1148,1122,1123,1149,1143,1117,1118,1144,1162,1136,1135,1161,1519,1517,1124,1150,1144,1118,1119,1145,1163,1137,1136,1162,1158,1132,1115,1141,1145,1119,1120,1146,1114,1140,1141,1115,1164,1138,1137,1163,1159,1133,1132,1158,1154,1128,1129,1155,1151,1125,1126,1152,1146,1120,1121,1147,
+1140,1166,1167,1141,1190,1164,1163,1189,1185,1159,1158,1184,1180,1154,1155,1181,1177,1151,1152,1178,1172,1146,1147,1173,1166,1140,1142,1168,1186,1160,1159,1185,1181,1155,1156,1182,1173,1147,1148,1174,1168,1142,1143,1169,1165,1191,1187,1161,1191,1165,1160,1186,1522,1520,1157,1183,1174,1148,1149,1175,1169,1143,1144,1170,
+1188,1162,1161,1187,1521,1519,1150,1176,1170,1144,1145,1171,1189,1163,1162,1188,1184,1158,1141,1167,1171,1145,1146,1172,1196,1170,1171,1197,1171,1172,1209,1197,1172,1173,1198,1209,1174,1175,1206,1199,1216,1190,1189,1215,1521,1176,1201,1523,1177,1178,1203,1202,1180,1181,1200,1205,1192,1166,1168,1194,1181,1182,1207,1200,
+1184,1211,1210,1185,1198,1173,1174,1199,1189,1188,1193,1215,1191,1217,1213,1187,1188,1187,1213,1193,1524,1522,1183,1208,1191,1186,1195,1217,1186,1185,1210,1195,1184,1167,1214,1211,1192,1214,1167,1166,1168,1169,1212,1194,1169,1170,1196,1212,1176,1177,1202,1201,1151,1177,1176,1150,1125,1151,1150,1124,1124,1098,1099,1125,
+1196,1222,1238,1212,1217,1243,1239,1213,1195,1221,1243,1217,1524,1526,1233,1207,1200,1226,1231,1205,1211,1237,1236,1210,1206,1232,1225,1199,1194,1220,1218,1192,1210,1236,1221,1195,1523,1525,1232,1206,1197,1223,1222,1196,1212,1238,1220,1194,1214,1240,1237,1211,1193,1219,1241,1215,1203,1229,1228,1202,1209,1235,1223,1197,
+1215,1241,1242,1216,1213,1239,1219,1193,1207,1233,1226,1200,1198,1224,1235,1209,1192,1218,1240,1214,1202,1228,1227,1201,1199,1225,1224,1198,1525,1527,1258,1232,1223,1249,1248,1222,1237,1263,1262,1236,1241,1267,1268,1242,1219,1245,1267,1241,1229,1255,1254,1228,1235,1261,1249,1223,1218,1244,1266,1240,1239,1265,1245,1219,
+1233,1259,1252,1226,1224,1250,1261,1235,1243,1269,1265,1239,1221,1247,1269,1243,1228,1254,1253,1227,1225,1251,1250,1224,1238,1264,1246,1220,1236,1262,1247,1221,1526,1528,1259,1233,1226,1252,1257,1231,1232,1258,1251,1225,1220,1246,1244,1218,1222,1248,1264,1238,1240,1266,1263,1237,1245,1271,1293,1267,1255,1281,1280,1254,
+1261,1287,1275,1249,1244,1270,1292,1266,1265,1291,1271,1245,1259,1285,1278,1252,1250,1276,1287,1261,1269,1295,1291,1265,1247,1273,1295,1269,1254,1280,1279,1253,1251,1277,1276,1250,1264,1290,1272,1246,1262,1288,1273,1247,1528,1530,1285,1259,1252,1278,1283,1257,1258,1284,1277,1251,1246,1272,1270,1244,1248,1274,1290,1264,
+1266,1292,1289,1263,1527,1529,1284,1258,1249,1275,1274,1248,1263,1289,1288,1262,1267,1293,1294,1268,1718,1332,1331,1296,1315,1312,1300,1327,1323,1304,1724,1533,1723,1532,1531,1722,1328,1299,1298,1329,1532,1723,1306,1321,1299,1328,1333,1719,1296,1331,1330,1297,1305,1322,1319,1308,1722,1531,1324,1303,1727,1536,1534,1725,
+1302,1325,1317,1310,1304,1323,1322,1305,1719,1333,1326,1301,1310,1317,1318,1309,1335,1721,1303,1324,1313,1314,1325,1302,1312,1315,1332,1718,1536,1727,1308,1319,1721,1335,1334,1720,1314,1313,1301,1326,1309,1318,1535,1726,1316,1311,1307,1320,1327,1300,1720,1334,1533,1724,1311,1316,1297,1330,1329,1298,1726,1535,1320,1307,
+1536,1270,1272,1534,1284,1327,1334,1277,1333,1278,1285,1326,1288,1323,1533,1273,1534,1272,1290,1321,1530,1314,1326,1285,1335,1276,1277,1334,1328,1283,1278,1333,1273,1533,1316,1295,1295,1316,1320,1291,1315,1529,1279,1332,1276,1335,1324,1287,1332,1279,1280,1331,1535,1271,1291,1320,1270,1536,1319,1292,1283,1328,1329,1282,
+1531,1275,1287,1324,1331,1280,1281,1330,1318,1293,1271,1535,218,259,885,884,1648,852,895,1652,849,913,738,894,196,218,884,889,889,886,887,196,886,137,150,887,88,150,137,75,1450,35,32,1442,31,32,35,34,1417,31,34,1418,2203,1047,1046,2195,1047,1073,1072,1046,1073,1099,1098,1072,
+1341,817,823,1340,1336,1026,998,1337,1342,811,817,1341,1026,1336,1338,835,1343,805,811,1342,1345,759,760,1344,1339,829,835,1338,1344,760,805,1343,1340,823,829,1339,1346,1347,911,912,1347,1348,1017,911,1348,1349,1015,1017,1349,1350,910,1015,1351,1350,782,976,1351,1352,742,981,1353,1352,743,874,
+1353,1354,898,875,1707,1354,900,1705,294,293,1462,1464,1463,1462,293,292,1357,1356,729,399,1748,1357,399,373,1359,1358,404,441,1360,1359,441,442,1361,1360,442,503,1361,1362,429,501,1363,1362,443,444,1364,1363,444,445,1365,1364,445,529,1365,1366,544,527,1367,1366,546,563,1368,1367,563,580,
+1368,1369,595,578,1369,1370,612,595,1371,1370,614,631,1372,1371,631,648,1372,1373,663,646,1373,1374,680,663,1374,1375,697,680,1376,1375,699,698,1376,1377,679,696,1377,1378,662,679,1379,1378,664,647,1379,1380,628,645,1381,1380,630,613,1382,1381,613,596,1382,1383,577,594,1383,1384,560,577,
+1385,1384,562,545,1386,1385,545,528,1386,1387,434,526,1388,1387,436,433,1389,1388,433,430,1390,1389,430,499,1390,1391,425,500,1392,1391,427,424,1392,1393,402,422,1749,1394,379,369,1394,1395,712,379,277,1460,1463,292,277,338,1467,1460,797,795,1347,1346,795,790,1348,1347,790,786,1349,1348,
+786,782,1350,1349,981,910,1350,1351,976,743,1352,1351,875,742,1352,1353,874,900,1354,1353,276,335,367,275,1541,1467,338,1506,1541,1506,339,1465,380,725,1356,1357,361,380,1357,1748,423,403,1358,1359,426,423,1359,1360,501,426,1360,1361,503,443,1362,1361,432,429,1362,1363,435,432,1363,1364,
+527,435,1364,1365,529,546,1366,1365,561,544,1366,1367,578,561,1367,1368,580,597,1369,1368,597,614,1370,1369,629,612,1370,1371,646,629,1371,1372,648,665,1373,1372,665,682,1374,1373,682,699,1375,1374,696,697,1375,1376,698,681,1377,1376,681,664,1378,1377,645,662,1378,1379,647,630,1380,1379,
+611,628,1380,1381,594,611,1381,1382,596,579,1383,1382,579,562,1384,1383,543,560,1384,1385,526,543,1385,1386,528,436,1387,1386,431,434,1387,1388,428,431,1388,1389,500,428,1389,1390,499,427,1391,1390,422,425,1391,1392,424,407,1393,1392,368,378,1394,1749,378,711,1395,1394,1466,1465,339,340,
+1674,1673,1397,1396,1673,1672,1398,1397,1672,1671,1399,1398,1670,1669,1401,1400,1669,879,1402,1401,879,1728,1403,1402,1728,1675,1404,1403,1675,1729,1405,1404,1729,1730,1406,1405,2,1408,1407,3,6,0,1408,1409,9,6,1409,1410,12,9,1410,1411,15,12,1411,1412,18,15,1412,1413,21,18,1413,1414,
+24,21,1414,1415,27,24,1415,1416,1488,27,1416,1537,36,33,1418,1419,47,44,1421,1422,50,47,1422,1423,1490,50,1423,1538,55,3,1407,1425,58,55,1425,1426,61,58,1426,1427,100,61,1427,1432,67,64,1428,1429,70,67,1429,1430,73,70,1430,1431,64,100,1432,1428,30,1417,1418,33,
+90,1457,1455,93,83,1438,1437,82,80,1449,1447,79,76,1445,1450,75,92,1458,1436,91,97,1454,1452,98,98,1452,1433,99,14,11,1458,1437,85,1440,1439,84,62,101,1451,1435,86,1441,1440,85,75,1450,1442,88,1493,1539,1443,87,96,1453,1454,97,91,1436,1456,89,89,1456,1457,90,
+101,65,1453,1451,94,1434,1435,95,84,1439,1438,83,45,42,1446,1447,93,1455,1434,94,1492,1540,1449,80,87,1443,1441,86,31,1487,1486,32,1461,1466,340,284,1479,1549,1461,284,1470,1469,1468,1471,1510,182,214,1500,163,1472,1474,162,1496,890,182,1510,163,162,199,200,337,336,1465,1466,
+164,1473,1472,163,164,163,200,201,1471,1468,890,1496,337,288,358,318,1713,1716,1658,1619,1405,1406,244,245,1404,1405,245,243,1403,1404,243,713,713,714,1402,1403,314,359,1483,1548,1545,1483,359,360,1546,1547,358,288,309,314,341,315,304,309,315,310,299,304,310,305,305,300,275,299,
+275,300,295,276,292,1480,278,277,377,376,711,378,300,301,296,295,297,296,301,302,1417,1537,1487,31,1424,1538,1489,52,52,1489,1491,51,1448,51,1491,1540,1442,32,1486,1539,143,81,1492,1494,218,196,1497,1499,259,218,1499,1501,282,1504,1503,283,283,1503,1498,197,714,715,1401,1402,
+203,1556,1549,1479,280,1504,1506,338,1648,1656,1508,852,88,1493,1495,150,187,1509,1495,149,887,1509,1497,196,1659,1470,1471,1713,849,852,1508,1507,142,141,1619,1658,2196,50,1490,2207,2204,27,1488,2208,1078,1052,1512,1514,1071,1045,1511,1513,1104,1078,1514,1516,1097,1071,1513,1515,1130,1104,1516,1518,
+1123,1097,1515,1517,1156,1130,1518,1520,1149,1123,1517,1519,1182,1156,1520,1522,1175,1149,1519,1521,1175,1521,1523,1206,1207,1182,1522,1524,1208,1234,1526,1524,1201,1227,1525,1523,1227,1253,1527,1525,1234,1260,1528,1526,1260,1286,1530,1528,1253,1279,1529,1527,1317,1294,1293,1318,1323,1288,1289,1322,1532,1274,1275,1531,
+1529,1315,1327,1284,1330,1281,1282,1329,1325,1286,1294,1317,1314,1530,1286,1325,715,716,1400,1401,30,1488,1537,1417,53,1490,1538,1424,88,1442,1539,1493,81,1448,1540,1492,731,733,724,723,1629,1659,1713,1619,1505,336,319,287,1480,289,279,278,287,367,335,1505,1484,341,314,1548,1598,1739,1674,1396,
+1546,288,1461,1549,341,1484,1481,342,723,722,728,731,1549,1556,1485,1546,734,728,722,721,721,730,881,734,880,881,730,729,295,296,1462,1463,276,295,1463,1460,1460,1467,335,276,1505,335,1467,1541,1541,1465,336,1505,161,184,203,197,288,337,1466,1461,1355,880,729,1356,1356,725,1552,1355,
+1553,1552,725,712,1554,1553,712,1395,1395,711,1555,1554,711,376,1668,1555,1556,1477,1478,1485,1732,1551,883,1731,1556,203,184,1477,892,1500,123,117,1399,1400,716,720,720,719,1398,1399,1717,1510,1500,892,719,717,1397,1398,717,718,1396,1397,1716,1496,1510,1717,1587,1615,1616,1564,1396,718,1599,1598,
+1596,1595,1598,1599,1595,1596,1593,1592,1592,1593,1590,1589,1587,1586,1589,1590,1562,1586,1587,1564,1707,1708,898,1354,1624,1621,1572,1567,131,125,1472,1473,125,119,1474,1472,1628,1617,1566,1565,1667,1474,119,214,1625,1577,1578,1624,1617,1622,1574,1566,1627,1582,1575,1620,1623,1576,1577,1625,1620,1575,1576,1623,
+1626,1622,1579,1580,1630,1635,1581,1578,1626,1580,1582,1627,1577,1631,1630,1578,1576,1632,1631,1577,1734,1735,1586,1562,1590,1614,1615,1587,1735,1736,1589,1586,1736,1737,1592,1589,1665,1667,214,182,182,890,1663,1665,1737,1738,1595,1592,1738,1739,1598,1595,1611,1612,268,269,1612,1605,267,268,257,256,263,1597,
+258,257,1597,1594,1501,258,1594,1591,1591,1588,259,1501,1588,1585,885,259,1585,1476,219,885,1613,1611,269,1502,252,1603,1602,251,250,1604,1603,252,239,1600,1606,240,242,1601,1607,241,241,1607,1600,239,240,1606,1604,250,267,1605,1608,264,264,1608,1609,265,265,1609,1610,266,1502,270,1614,1613,
+270,893,1615,1614,893,736,1616,1615,140,1629,1619,141,1564,1616,1618,1563,1578,1581,1621,1624,1583,1584,1617,1628,1568,1625,1624,1567,1584,1579,1622,1617,1571,1627,1620,1570,1569,1623,1625,1568,1570,1620,1623,1569,1573,1574,1622,1626,1573,1626,1627,1571,1575,1633,1632,1576,1661,1663,890,1468,1660,1661,1468,1469,
+1459,1557,1660,1469,1459,1560,1558,1557,1628,1565,1559,1550,1582,1634,1633,1575,1580,1636,1634,1582,1580,1579,1637,1636,1701,1706,1635,1630,1579,1584,1638,1637,1709,1708,1637,1638,1618,1616,736,735,248,1639,1641,246,246,1641,1642,247,271,1643,1644,272,242,1640,1644,266,264,265,1643,1649,247,1642,1655,963,
+269,268,1646,1645,268,267,1647,1646,1502,269,1645,1656,267,264,1649,1647,735,736,1651,1650,736,893,1652,1651,965,1654,1653,964,963,1655,1654,965,270,1648,1652,893,270,1502,1656,1648,1650,877,876,737,1634,1705,1704,1633,142,1658,1542,1494,1494,1542,1657,143,1471,1496,1716,1713,119,123,1500,214,
+1562,1564,1563,1561,883,1551,1550,1559,1557,1477,184,1660,1555,1559,1565,1554,1565,1566,1553,1554,1661,1660,184,161,161,1662,1663,1661,1566,1574,1552,1553,1574,1573,1355,1552,1498,1662,161,197,1573,1571,880,1355,1662,1664,1665,1663,881,880,1571,1570,1498,202,1664,1662,1666,1664,202,198,162,1666,198,199,
+1666,1667,1665,1664,1667,1666,162,1474,734,881,1570,1569,728,734,1569,1568,1568,1567,731,728,1567,1572,733,731,1731,883,1668,1740,1400,1399,1671,1670,1955,1954,1676,1677,1692,1678,1677,1693,1691,1679,1678,1692,1960,1957,1679,1680,1963,1960,1680,1681,1967,1963,1681,1682,1971,1967,1682,1683,1968,1971,1683,1684,
+1687,1686,1685,1684,1680,1679,1691,1690,1677,1676,1694,1693,1683,1682,1688,1695,1684,1683,1695,1687,1023,1692,1693,1004,1681,1680,1690,1689,1682,1681,1689,1688,873,1691,1692,1023,983,914,1686,1687,1668,883,1559,1555,1698,1696,1697,1699,1628,1550,1698,1583,1696,1698,1550,1551,1732,1742,1696,1551,1698,1699,1700,1583,
+1700,1638,1584,1583,1633,1704,1703,1632,1632,1703,1702,1631,1631,1702,1701,1630,1636,1707,1705,1634,1636,1637,1708,1707,902,732,1706,1701,737,898,1708,1709,1561,1563,1711,1712,1714,1715,1543,1475,1709,1638,1700,1710,1715,1470,192,1543,1709,1710,1618,735,1459,1715,1714,1560,1470,1715,1459,1469,1710,1711,1563,1618,
+737,1709,735,1650,1699,1711,1710,1700,1658,1716,1717,1542,1711,1699,1697,1712,1475,1543,219,1476,213,219,1543,192,192,891,888,213,891,191,183,888,138,183,191,139,139,77,76,138,1445,76,77,1444,1444,39,38,1445,37,38,39,40,1419,37,40,1420,1593,1613,1614,1590,1593,1596,1611,1613,
+1596,1599,1612,1611,1605,1612,1599,718,1608,1605,718,717,1609,1608,717,719,1610,1609,719,720,1322,1289,1292,1319,1281,1255,1256,1282,1255,1229,1230,1256,1204,1230,1229,1203,1179,1204,1203,1178,1178,1152,1153,1179,1152,1126,1127,1153,1126,1100,1101,1127,1100,1074,1075,1101,1074,1048,1049,1075,2201,1049,1048,2202,
+1420,41,36,1419,720,716,1601,1610,1607,1601,716,715,1600,1607,715,714,1606,1600,714,713,713,243,1604,1606,243,245,1603,1604,245,244,1602,1603,1274,1532,1321,1290,1282,1256,1257,1283,1268,1294,1286,1260,891,192,1470,1659,1659,1629,191,891,139,191,1629,140,140,78,77,139,1657,892,117,112,
+143,1657,112,107,81,143,107,99,1725,1534,1321,1306,1727,1725,1305,1308,1725,1306,1304,1305,1306,1723,1724,1304,1723,1722,1311,1724,1722,1303,1307,1311,1726,1307,1303,1721,1721,1720,1309,1726,1310,1309,1720,1300,1302,1310,1300,1312,1313,1302,1312,1718,1718,1296,1301,1313,1296,1297,1719,1301,1299,1719,1297,1298,
+1256,1230,1231,1257,1205,1231,1230,1204,1204,1179,1180,1205,1154,1180,1179,1153,1153,1127,1128,1154,1127,1101,1102,1128,1076,1102,1101,1075,1050,1076,1075,1049,2199,1050,1049,2201,1421,44,41,1420,1420,40,43,1421,40,39,42,43,1446,42,39,1444,1444,77,78,1446,1448,81,99,1433,1433,74,51,1448,
+52,51,74,73,1424,52,73,1431,1431,72,53,1424,2190,1060,1053,2191,1079,1053,1060,1086,1105,1079,1086,1112,1112,1138,1131,1105,1157,1131,1138,1164,1164,1190,1183,1157,1190,1216,1208,1183,1234,1208,1216,1242,1242,1268,1260,1234,1561,1733,1734,1562,1696,1742,1741,1697,1712,1697,1741,1743,1712,1743,1733,1561,
+1740,1668,376,372,374,372,376,377,375,363,408,411,450,454,357,356,379,380,361,369,1754,1755,355,356,456,355,1744,409,1750,1751,374,375,486,480,1745,1746,406,370,1745,480,486,1746,1747,492,1358,1748,373,404,1393,1749,369,402,403,361,1748,1358,407,368,1749,1393,374,377,363,375,
+417,419,469,449,497,417,449,504,504,448,415,497,413,415,448,447,411,413,447,410,375,411,410,1750,1740,372,1547,1546,374,1751,1547,372,1546,1485,1731,1740,1485,1478,1732,1731,1478,1558,1742,1732,1558,1560,1741,1742,1560,1714,1743,1741,1733,1743,1714,1475,1475,1476,1734,1733,362,1752,1753,357,
+356,357,1753,1754,355,1755,1756,1744,1484,1548,1755,1754,469,516,1770,1772,505,1771,1763,453,1773,1774,1744,1756,452,1762,1771,505,409,1764,1761,451,1744,1774,1764,409,451,1761,1762,452,469,1772,1763,449,516,533,1769,1770,533,550,1760,1769,550,567,1759,1760,567,584,1758,1759,584,601,1757,1758,
+601,618,1768,1757,618,635,1767,1768,635,652,1766,1767,652,669,1765,1766,669,686,1776,1765,686,703,1775,1776,1751,1750,1774,1773,1547,1545,360,358,1547,1751,1773,1545,1756,1483,1545,1773,700,706,1775,694,706,705,702,1775,702,708,709,701,705,704,708,702,704,710,707,708,661,678,686,669,
+669,652,644,661,652,635,627,644,635,618,610,627,618,601,593,610,576,593,601,584,584,567,559,576,567,550,542,559,550,533,525,542,533,516,421,525,419,421,516,469,1735,1734,1476,1585,1736,1735,1585,1588,1737,1736,1588,1591,1738,1737,1591,1594,1739,1738,1594,1597,1674,1739,1597,263,
+263,260,1673,1674,260,261,1672,1673,261,262,1671,1672,1670,1671,262,232,232,231,1669,1670,231,229,879,1669,229,230,1728,879,230,236,1675,1728,236,238,1729,1675,238,237,1730,1729,941,1784,1783,942,939,1788,1787,940,1003,1791,1789,943,938,1785,1788,939,937,1786,1790,987,1027,1792,1791,1003,
+942,1783,1792,1027,856,944,1786,1782,1786,937,857,1782,984,985,924,917,916,923,985,984,1962,1972,1804,273,1807,992,969,1806,968,1805,1806,969,1805,1809,1810,1806,1972,1973,1808,1804,1811,1807,1806,1810,1809,1813,1814,1810,1973,1974,1812,1808,1815,1811,1810,1814,1686,1820,1819,1685,1969,1975,1818,916,
+867,1816,1817,914,1820,1686,914,1817,867,738,913,1816,858,923,916,1818,853,854,1808,1812,1804,1808,854,271,1813,1809,960,855,968,959,989,1805,989,960,1809,1805,271,272,273,1804,850,853,1812,1821,842,851,850,1821,2168,848,856,2158,2157,859,858,2159,2169,1507,842,2160,2140,1827,1832,2139,
+2171,913,849,2162,2172,1820,1817,2163,2146,1834,1843,2145,2144,1842,1841,2147,2175,1815,1814,2165,2160,842,1821,2173,2152,1825,1835,2151,2142,1830,1838,2153,2151,1835,1836,2148,2159,858,1818,2167,2153,1838,1839,2143,2155,1976,1834,2146,2150,1833,1827,2140,2158,856,1782,2170,2138,1831,1824,2141,2156,1977,1840,2154,
+1859,1837,1836,1858,1852,1830,1824,1846,1844,1822,1843,1865,1842,1864,1863,1841,1835,1857,1858,1836,1853,1831,1822,1844,1833,1855,1849,1827,1830,1852,1860,1838,1976,1978,1856,1834,1848,1826,1832,1854,1851,1829,1828,1850,1850,1828,1840,1862,1838,1860,1861,1839,1827,1849,1854,1832,1831,1853,1846,1824,1825,1847,1857,1835,
+1977,1979,1862,1840,1845,1823,1826,1848,1834,1856,1865,1843,1864,1842,1839,1861,1847,1869,1879,1857,1979,1981,1884,1862,1867,1845,1848,1870,1856,1878,1887,1865,1886,1864,1861,1883,1881,1859,1858,1880,1874,1852,1846,1868,1866,1844,1865,1887,1864,1886,1885,1863,1857,1879,1880,1858,1875,1853,1844,1866,1855,1877,1871,1849,
+1852,1874,1882,1860,1978,1980,1878,1856,1870,1848,1854,1876,1873,1851,1850,1872,1872,1850,1862,1884,1860,1882,1883,1861,1849,1871,1876,1854,1853,1875,1868,1846,2048,1982,1900,2071,2077,1904,1905,2068,2076,1893,1898,2024,2083,1897,1890,2065,2082,1891,1901,2064,2047,1983,1906,2078,2071,1900,1909,2020,2019,1908,1907,2081,
+2064,1901,1902,2080,2063,1899,1893,2076,2027,1896,1904,2077,2119,1888,1909,2109,2122,1897,1888,2119,2126,1892,1898,2115,2127,1895,1894,2116,2116,1894,1906,2117,2130,1889,1892,2126,2110,1908,1905,2128,2114,1903,1902,2121,2113,1896,1890,2129,1949,2050,2029,1941,1935,1932,2023,1945,2018,1953,1947,2031,2050,1949,1987,2060,
+1933,1934,1938,2039,1946,2030,2055,1952,2054,1951,1939,2040,1941,2029,2028,1940,1952,2055,2031,1947,2049,1948,1989,2034,2051,1950,1951,2054,1986,2059,2022,1944,1934,1933,2040,1939,1951,1916,1928,1939,1950,1917,1916,1951,1953,1914,1920,1947,1984,1935,1945,1922,1935,1984,1925,1942,1918,1949,1941,1926,1921,1946,1952,1915,
+1948,1919,1910,1989,1923,1944,1943,1924,1930,1937,1938,1929,1989,1910,1931,1936,1949,1918,1912,1987,1942,1925,1924,1943,1937,1930,1927,1940,1922,1945,1936,1931,1988,1911,1914,1953,1985,1934,1939,1928,1913,1986,1944,1923,2082,2064,1879,1869,2064,2080,1880,1879,1881,1880,2080,2025,1980,1881,2025,2048,2048,2071,1878,1980,
+2071,2020,1887,1878,1866,1887,2020,2026,1678,1956,1955,1677,1679,1957,1956,1678,991,1961,1958,990,991,992,1962,1961,990,1958,1959,993,1001,1966,1964,994,1684,1685,1969,1968,961,962,1965,1959,995,1966,1970,226,226,1970,1965,962,1009,922,1954,1955,920,921,1957,1960,919,920,1960,1963,918,919,1963,1967,
+917,918,1967,1971,984,917,1971,1968,992,1807,1972,1962,1807,1811,1973,1972,1811,1815,1974,1973,1685,1819,1975,1969,2149,1837,1976,2155,2147,1841,1977,2156,1837,1859,1978,1976,1841,1863,1979,1977,1863,1885,1981,1979,1859,1881,1980,1978,2025,1903,1982,2048,2081,1907,1983,2047,1919,1948,1987,1912,1915,1952,1947,1920,
+1926,1941,1940,1927,1934,1985,1929,1938,1875,1866,2026,2083,2083,2065,1868,1875,2110,1994,1993,2120,2111,1996,1995,2121,2112,1999,1998,2123,2113,2001,2000,2124,2131,2012,2002,2125,2124,2000,2009,2128,2123,1998,2004,2115,2122,1997,2010,2129,2118,1990,1996,2111,2132,2013,2008,2117,2125,2002,1991,2109,2114,2003,2012,2131,
+2120,1993,2013,2132,1896,2027,2065,1890,1874,1868,2065,2027,2027,2077,1882,1874,2077,2068,1883,1882,1886,1883,2068,2019,2019,2081,1885,1886,1894,2079,2078,1906,1981,1885,2081,2047,1944,2022,2042,1943,2034,1989,1936,2037,1908,2019,2068,1905,2033,1988,1953,2018,1897,2083,2026,1888,1895,2069,2079,1894,2047,2078,1884,1981,
+1892,2070,2024,1898,1872,1884,2078,2079,1903,2025,2080,1902,1888,2026,2020,1909,1873,1872,2079,2069,1889,2021,2070,1892,2063,2076,1871,1877,2076,2024,1876,1871,1870,1876,2024,2070,1867,1870,2070,2021,1937,2038,2039,1938,1932,1935,1942,2041,2041,1942,1943,2042,1948,2049,2060,1987,2041,2042,2017,2016,1945,2023,2037,1936,
+1932,2041,2016,2057,2057,2073,2023,1932,2073,2015,2037,2023,2034,2037,2015,2062,2049,2034,2062,2052,2052,2075,2060,2049,2050,2060,2075,2053,2053,2046,2029,2050,2046,2045,2028,2029,2038,2028,2045,2014,2038,1937,1940,2028,2014,2067,2039,2038,1933,2039,2067,2058,2058,2066,2040,1933,2054,2040,2066,2035,2051,2054,2035,2032,
+2043,2036,2055,2030,2036,2044,2031,2055,2018,2031,2044,2056,2033,2018,2056,2061,2074,2072,2022,2059,2072,2017,2042,2022,2105,2106,2066,2058,2099,2097,2017,2072,1911,1913,1990,2011,2093,2105,2058,2067,2094,2093,2067,2014,1911,1988,1986,1913,2098,2097,2086,2085,2101,2103,2086,2084,2074,2059,2033,2061,2089,2098,2085,2087,
+2100,2089,2087,2088,2096,2075,2052,2088,2087,2085,2102,2095,1988,2033,2059,1986,2085,2086,2103,2102,2095,2102,2091,2107,2084,2086,2097,2099,2016,2017,2097,2098,2057,2016,2098,2089,2073,2057,2089,2100,2091,2090,2106,2105,2092,2090,2103,2101,2088,2087,2095,2096,2061,2056,2084,2099,2056,2044,2101,2084,2102,2103,2090,2091,
+2100,2062,2015,2073,2032,2035,2104,2043,2092,2101,2044,2036,2104,2106,2090,2092,2096,2095,2107,2108,2035,2066,2106,2104,2108,2107,2093,2094,2107,2091,2105,2093,2108,2053,2075,2096,2088,2052,2062,2100,2014,2045,2046,2094,2094,2046,2053,2108,1992,2119,2109,1991,1997,2122,2119,1992,2005,2126,2115,2004,2007,2127,2116,2006,
+2006,2116,2117,2008,2011,2130,2126,2005,1994,2110,2128,2009,2003,2114,2121,1995,2001,2113,2129,2010,1908,2110,2120,1907,1901,2111,2121,1902,1899,2112,2123,1893,1896,2113,2124,1904,1982,2131,2125,1900,1904,2124,2128,1905,1893,2123,2115,1898,1897,2122,2129,1890,1891,2118,2111,1901,1983,2132,2117,1906,1900,2125,2109,1909,
+1903,2114,2131,1982,1907,2120,2132,1983,2003,1995,1924,1925,2012,2003,1925,1984,1984,1922,2002,2012,1922,1931,1991,2002,1992,1991,1931,1910,1997,1992,1910,1919,1919,1912,2010,1997,2001,2010,1912,1918,1918,1926,2000,2001,1926,1927,2009,2000,1994,2009,1927,1930,1930,1929,1993,1994,2013,1993,1929,1985,1985,1928,2008,2013,
+2006,2008,1928,1916,2007,2006,1916,1917,1921,1915,1998,1999,1915,1920,2004,1998,2005,2004,1920,1914,2011,2005,1914,1911,1913,1923,1996,1990,1923,1924,1995,1996,1823,2135,2134,1826,1829,2133,2136,1828,1831,2138,2137,1822,2161,2140,2139,2170,1830,2142,2141,1824,1842,2144,2143,1839,1867,2021,2082,1869,2164,2146,2145,2173,
+2172,2144,2147,2174,1837,2149,2148,1836,1822,2137,2145,1843,2166,2152,2151,2177,2171,2142,2153,2178,2177,2151,2148,2165,2021,1889,1891,2082,1828,2136,2154,1840,2178,2153,2143,2163,2179,2155,2146,2164,2176,2150,2140,2161,1826,2134,2139,1832,2169,2138,2141,2162,2180,2156,2154,2167,2175,2149,2155,2179,2174,2147,2156,2180,
+2135,2168,2158,2134,2133,2157,2159,2136,2138,2169,2160,2137,2142,2171,2162,2141,2144,2172,2163,2143,2149,2175,2165,2148,2137,2160,2173,2145,2136,2159,2167,2154,2134,2158,2170,2139,2043,2030,2051,2032,857,2161,2170,1782,2118,1891,1889,2130,1812,2164,2173,1821,1820,2172,2174,1819,855,2166,2177,1813,913,2171,2178,1816,
+1813,2177,2165,1814,2118,2130,2011,1990,1816,2178,2163,1817,1974,2179,2164,1812,1793,2176,2161,857,1507,2169,2162,849,1975,2180,2167,1818,1815,2175,2179,1974,1819,2174,2180,1975,2104,2092,2036,2043,2061,2099,2072,2074,1950,2051,2030,1946,1917,1950,1946,1921,1921,1999,2007,1917,2127,2007,1999,2112,2112,1899,1895,2127,
+2069,1895,1899,2063,1873,2069,2063,1877,1851,1873,1877,1855,1855,1833,1829,1851,2133,1829,1833,2150,2157,2133,2150,2176,2176,1793,859,2157,1793,1795,930,859,986,930,1795,1801,1801,1794,931,986,1794,1798,932,931,1869,1847,1845,1867,1823,1845,1847,1825,2135,1823,1825,2152,2168,2135,2152,2166,2166,855,848,2168,
+843,848,855,960,1779,843,960,989,846,1779,989,959,847,846,959,958,1777,847,958,860,844,1777,860,863,845,844,863,861,1781,845,861,1031,1780,1781,1031,1006,1778,1780,1006,862,1798,1797,933,932,1797,1796,934,933,1796,1800,935,934,1028,935,1800,1803,1803,1802,1007,1028,1802,1799,936,1007,
+0,2182,2181,1,1041,2184,2183,1042,1040,2185,2184,1041,1039,2186,2185,1040,1038,2187,2186,1039,1054,2188,2181,1037,1060,2190,2189,1059,102,2193,2192,63,1059,2189,2194,1058,1512,2207,2191,1053,1058,2194,2192,1057,1051,2197,2196,1052,1061,2193,2198,1056,1050,2199,2197,1051,1056,2198,2200,1055,1055,2200,2188,1054,
+1047,2203,2202,1048,1511,2208,2195,1046,1044,2205,2204,1045,1036,2182,2187,1038,1043,2206,2205,1044,1042,2183,2206,1043,33,2203,2195,30,1052,2196,2207,1512,1045,2204,2208,1511,41,2201,2202,36,44,2199,2201,41,72,2190,2191,53,3527,3526,2210,2209,2213,2214,2212,2211,3528,2216,2211,3527,2216,2217,2213,2211,
+2219,2220,2217,2216,3529,2219,2216,3528,2222,2223,2220,2219,3530,2222,2219,3529,2225,2226,2223,2222,3531,2225,2222,3530,2228,2229,2226,2225,3532,2228,2225,3531,2231,2232,2229,2228,3533,2231,2228,3532,2234,2235,2232,2231,3534,2234,2231,3533,2237,2238,2235,2234,3535,2237,2234,3534,3603,3602,2238,2237,3653,3603,2237,3535,
+2246,2247,2244,2243,3538,2246,2243,3537,3541,2255,2252,3540,2255,2254,2251,2252,3542,2258,2255,3541,2258,2257,2254,2255,3654,3605,2258,3542,3605,3607,2257,2258,3544,2263,2210,3526,2265,2264,2212,2214,2268,2267,2264,2265,3545,2266,2263,3544,2271,2270,2267,2268,3546,2269,2266,3545,2310,2309,2270,2271,3551,2311,2269,3546,
+2277,2276,2273,2274,3548,2275,2272,3547,2280,2279,2276,2277,3549,2278,2275,3548,2283,2282,2279,2280,3550,2281,2278,3549,3564,3569,2244,2247,3656,3568,2257,3607,3568,3566,2254,2257,3566,2288,2287,3565,3655,3562,2238,3602,3562,3560,2235,2238,3560,3559,2232,2235,3559,3558,2229,2232,3558,3557,2226,2229,3557,3556,2223,2226,
+3577,3555,2217,2220,3575,3576,2214,2213,3576,3574,2265,2214,3555,3575,2213,2217,3553,3554,2271,2268,3574,3553,2268,2265,3556,2291,2301,3577,3572,3573,2277,2274,3573,3571,2280,2277,3571,3552,2283,2280,3570,2312,2305,3572,2274,2273,2309,2310,3547,2272,2311,3551,3554,2304,2312,3570,2317,2313,2305,2312,2313,2314,2306,2305,
+2314,2315,2307,2306,2315,2316,2308,2307,2327,2323,2318,2322,2324,2325,2320,2319,2325,2326,2321,2320,2323,2324,2319,2318,2333,2329,2323,2327,2329,2330,2324,2323,2330,2331,2325,2324,2331,2332,2326,2325,2339,2335,2329,2333,2328,2332,2338,2334,2335,2336,2330,2329,2336,2337,2331,2330,2337,2338,2332,2331,136,132,2335,2339,
+2334,2338,135,131,132,133,2336,2335,133,134,2337,2336,134,135,2338,2337,2287,2288,2344,2343,2345,2344,2288,2289,3610,2345,2289,3608,2341,2340,2284,2285,2350,2349,2293,2294,2352,2351,2295,2296,2349,2348,2292,2293,2351,2350,2294,2295,2348,2347,2291,2292,2357,2356,2300,2301,2358,2359,2303,2302,2356,2354,2298,2300,
+2355,2358,2302,2299,2359,2360,2304,2303,2354,2355,2299,2298,2317,2312,2304,2360,2291,2347,2357,2301,2322,2367,2368,2327,2327,2368,2369,2333,2333,2369,2370,2339,2339,2370,169,136,2381,2382,2376,2375,2378,2381,2375,2372,2379,2377,2371,2373,2380,2379,2373,2374,2377,2378,2372,2371,2367,2376,2382,2368,2395,2394,2386,2387,
+2394,2389,2361,2386,2396,2395,2387,2388,2389,2390,2362,2361,2390,2391,2363,2362,2374,2363,2391,2380,2407,2406,2379,2380,2380,2391,2412,2407,2405,2408,2381,2378,2408,2409,2382,2381,2416,2415,2394,2395,2415,2410,2389,2394,2417,2416,2395,2396,2410,2411,2390,2389,2404,2405,2378,2377,3615,2417,2396,3613,2411,2412,2391,2390,
+2406,2404,2377,2379,2368,2382,2409,2369,2369,2409,2420,2370,2370,2420,220,169,2424,2423,2406,2407,2423,2421,2404,2406,2421,2422,2405,2404,2431,2432,2426,2408,2427,2428,2422,2421,2408,2426,2420,2409,2430,2429,2423,2424,2432,234,227,2426,2429,2427,2421,2423,2433,2434,2432,2431,2434,237,234,2432,3750,3749,2437,2438,
+3749,3751,2435,2437,3751,3752,2436,2435,2452,2451,2416,2417,2450,2447,2410,2415,2451,2450,2415,2416,2448,2449,2412,2411,3617,2452,2417,3615,2447,2448,2411,2410,2455,2456,2449,2448,2454,2455,2448,2447,2457,2454,2447,2450,2424,2407,2412,2449,2424,2449,2456,2430,3753,3754,2460,2459,3750,3754,2466,2444,3714,3722,2460,2438,
+3759,2987,2465,3753,2995,2994,3075,3076,294,2486,3012,1544,2474,2475,2473,2472,3620,3619,2475,2474,2399,2473,2475,2402,3619,3614,2402,2475,2483,2484,3012,3597,291,2484,2401,201,2401,2484,2483,2400,3597,3012,2486,2485,1544,3012,2484,291,2398,2477,3596,2403,2400,2483,2473,2399,2468,2469,2490,2489,2523,2506,2505,2524,
+2491,2492,2496,2495,2489,2490,2494,2493,307,2496,2492,302,2495,2496,2500,2499,2493,2494,2498,2497,312,2500,2496,307,2499,2500,2504,2503,2497,2498,2502,2501,317,2504,2500,312,2520,2479,2545,2546,2480,2507,2521,2520,2550,2549,2468,2514,2511,2510,2509,2508,2512,2513,2510,2511,2489,2515,2514,2468,2493,2516,2515,2489,
+2497,2517,2516,2493,2501,2518,2517,2497,2479,2519,2518,2501,2520,2521,2519,2479,2480,2513,2512,2507,2505,2506,2510,2513,2506,2481,2509,2510,1464,297,2488,3581,2549,2509,2481,2552,2471,2525,2474,2472,3620,3622,2526,2476,2476,2526,2527,2478,2544,2505,2513,2480,3594,3595,3673,3672,2503,2504,2529,2528,343,2529,2504,317,
+2507,2512,2533,2530,2530,2540,2521,2507,2517,2518,2538,2537,2514,2515,2535,2534,2532,2533,2512,2511,2515,2516,2536,2535,2550,2514,2534,2551,2518,2519,2539,2538,2531,2532,2511,2508,2540,2539,2519,2521,2516,2517,2537,2536,1482,3598,2529,343,2562,2548,2553,2563,2590,2591,2555,2556,2479,2501,2502,2545,2546,2544,2480,2520,
+2508,2509,2549,2550,2468,2549,2552,2469,2508,2550,2551,2531,2589,2590,2556,2558,455,2639,2543,362,1752,3856,3598,1482,2538,2539,2575,2574,2568,2569,2533,2532,2576,2575,2539,2540,2530,2533,2569,2566,2534,2535,2571,2570,2535,2536,2572,2571,2566,2576,2540,2530,2577,2567,2531,2551,2536,2537,2573,2572,2551,2534,2570,2577,
+2537,2538,2574,2573,2567,2568,2532,2531,2580,2578,2567,2577,2578,2579,2568,2567,2583,2581,2578,2580,2581,2582,2579,2578,2580,2577,2570,2571,2568,2579,2566,2569,2566,2579,2582,2576,2582,2574,2575,2576,2581,2573,2574,2582,2583,2572,2573,2581,2580,2571,2572,2583,2558,2556,2585,2584,2556,2555,2586,2585,2548,2593,2592,2553,
+3857,3600,3598,3856,2593,2596,2598,2597,2597,2598,2600,2599,2672,2671,2602,2601,2601,2602,2604,2603,2603,2604,2606,2605,2610,2611,2608,2607,2674,2675,2611,2610,2616,2617,2614,2613,2619,2620,2617,2616,2624,2625,2626,2627,2631,2622,2629,2630,2609,2592,2593,2597,2599,2612,2609,2597,2672,2673,2612,2599,2603,2618,2615,2601,
+2605,2621,2618,2603,2554,2587,2588,2547,2676,2624,2627,2677,2622,2623,2628,2629,2589,2626,2625,2590,2542,2635,2640,2541,3864,3865,2633,2632,3874,3866,2634,2678,3858,3859,3599,3663,3877,3867,2595,3854,2680,2643,2638,2679,2641,2642,2637,2636,2681,2646,2643,2680,2644,2645,2642,2641,2682,2649,2646,2681,2647,2648,2645,2644,
+509,468,2649,2682,466,467,2648,2647,3875,3866,2638,2651,2643,2652,2651,2638,2646,2653,2652,2643,2649,2654,2653,2646,468,474,2654,2649,3867,3864,2632,2595,2636,2594,2640,2641,2635,2644,2641,2640,2644,2635,2639,2647,455,466,2647,2639,2657,2658,2625,2624,2655,2656,2623,2622,2683,2657,2624,2676,2590,2625,2658,2591,
+2660,2591,2658,2664,2657,2663,2664,2658,2683,2684,2663,2657,2684,2683,2656,2662,2655,2661,2662,2656,2685,2669,2663,2684,2669,2670,2664,2663,3851,2665,2659,3850,2660,2664,2670,2666,2667,2668,2662,2661,2599,2600,2671,2672,2613,2614,2675,2674,2601,2615,2673,2672,2623,2676,2677,2628,3865,3874,2678,2633,2642,2680,2679,2637,
+2645,2681,2680,2642,2648,2682,2681,2645,467,509,2682,2648,2656,2683,2676,2623,2661,2655,2691,2690,2668,2685,2684,2662,2690,2689,2667,2661,2651,2652,2686,2687,2652,2653,2693,2686,3875,2651,2687,3873,2690,2691,2706,2705,2631,2691,2655,2622,2654,474,520,2692,2653,2654,2692,2693,2696,2697,2620,2619,2689,523,493,2667,
+2694,2698,2621,2605,2687,2686,2701,2702,2699,2700,2631,2630,2705,2706,2721,2720,2693,2692,2707,2708,2705,2704,2689,2690,2686,2693,2708,2701,2700,2706,2691,2631,3873,2687,2702,3872,2605,2606,2695,2694,2701,2708,2723,2716,2708,2707,2722,2723,2720,2719,2704,2705,3872,2702,2717,3863,2714,2715,2700,2699,2709,2713,2698,2694,
+2694,2695,2710,2709,2702,2701,2716,2717,2736,2735,2720,2721,2715,2721,2706,2700,2711,2712,2697,2696,2730,2736,2721,2715,2726,2727,2712,2711,2722,554,571,2737,2716,2723,2738,2731,2723,2722,2737,2738,2735,2734,2719,2720,3863,2717,2732,3862,2729,2730,2715,2714,2724,2728,2713,2709,2709,2710,2725,2724,2717,2716,2731,2732,
+2735,2736,2751,2750,2766,2765,2750,2751,2745,2751,2736,2730,2741,2742,2727,2726,2737,571,588,2752,2731,2738,2753,2746,2738,2737,2752,2753,2750,2749,2734,2735,3862,2732,2747,3861,2744,2745,2730,2729,2739,2743,2728,2724,2724,2725,2740,2739,2824,2839,693,676,2732,2731,2746,2747,2754,2758,2743,2739,2739,2740,2755,2754,
+2809,2824,676,659,2747,2746,2761,2762,2765,2766,2781,2780,2760,2766,2751,2745,659,642,2794,2809,2756,2757,2742,2741,2752,588,605,2767,642,625,2779,2794,2746,2753,2768,2761,2753,2752,2767,2768,2765,2764,2749,2750,3861,2747,2762,3860,2759,2760,2745,2744,2767,605,622,2782,2779,625,608,2764,2761,2768,2783,2776,
+2768,2767,2782,2783,2780,2779,2764,2765,3860,2762,2777,3871,2774,2775,2760,2759,2769,2773,2758,2754,2754,2755,2770,2769,591,2749,2764,608,2762,2761,2776,2777,2796,2795,2780,2781,2775,2781,2766,2760,2749,591,574,2734,2771,2772,2757,2756,2790,2796,2781,2775,2734,574,557,2719,2786,2787,2772,2771,2782,622,639,2797,
+2719,557,540,2704,2776,2783,2798,2791,2783,2782,2797,2798,2795,2794,2779,2780,3871,2777,2792,3870,2789,2790,2775,2774,2784,2788,2773,2769,2769,2770,2785,2784,2777,2776,2791,2792,2796,2811,2810,2795,2825,2810,2811,2826,2805,2811,2796,2790,2669,495,496,2670,2801,2802,2787,2786,2797,639,656,2812,2791,2798,2813,2806,
+2798,2797,2812,2813,2810,2809,2794,2795,3870,2792,2807,3869,2804,2805,2790,2789,2799,2803,2788,2784,2784,2785,2800,2799,513,2685,2668,494,2792,2791,2806,2807,2812,656,673,2827,2806,2813,2828,2821,2813,2812,2827,2828,2825,2824,2809,2810,3869,2807,2822,3868,2819,2820,2805,2804,2814,2818,2803,2799,2799,2800,2815,2814,
+2807,2806,2821,2822,2840,2825,2826,2841,2820,2826,2811,2805,3851,1747,491,2665,2816,2817,2802,2801,2829,2833,2818,2814,2814,2815,2830,2829,2822,2821,2836,2837,2835,2841,2826,2820,2831,2832,2817,2816,2827,673,690,2842,2821,2828,2843,2836,2828,2827,2842,2843,2840,2839,2824,2825,3868,2822,2837,3879,2834,2835,2820,2819,
+2849,2850,2835,2834,2855,2840,2841,2856,2839,2854,710,693,2844,2848,2833,2829,2829,2830,2845,2844,2838,2853,2845,2830,2850,2856,2841,2835,2846,2847,2832,2831,2842,690,707,2857,2836,2843,2858,2851,2843,2842,2857,2858,2840,2855,2854,2839,3879,2837,2852,3878,2852,2837,2836,2851,3878,2844,2845,2853,2849,2848,2844,2850,
+3752,3764,2445,2436,2871,2870,2659,2665,2860,2564,2565,2872,2584,2585,2877,2876,2587,2607,2608,2588,2877,2585,2586,2869,2873,2889,2891,2874,2886,2885,3007,3006,2893,2894,2892,2890,2895,2896,2894,2893,2897,2898,2896,2895,2899,2900,2898,2897,2901,2902,2900,2899,2903,2904,2902,2901,2907,2908,2906,2905,2909,2910,2908,2907,
+2911,2912,2910,2909,2913,2914,2912,2911,2915,2916,2914,2913,2885,2884,3008,3007,3094,3093,2922,2923,2923,2922,2925,2926,2926,2925,2928,2929,2929,2928,2931,2933,2935,2932,2938,2937,2932,2934,2930,3138,2913,2920,2921,2915,2911,2919,2920,2913,2925,785,789,2928,2887,2886,3006,3005,2444,2443,3749,3750,2890,2906,2908,2893,
+2893,2908,2910,2895,2895,2910,2912,2897,2897,2912,2914,2899,2899,2914,2916,2901,2901,2916,2917,2903,2894,2896,2940,2939,2902,2904,2944,2943,2900,2902,2943,2942,2898,2900,2942,2941,2896,2898,2941,2940,2939,2940,2946,2945,2943,2944,2950,2949,2940,2941,2947,2946,2941,2942,2948,2947,2942,2943,2949,2948,2945,2946,2952,2951,
+2949,2950,2956,2955,2946,2947,2953,2952,2947,2948,2954,2953,2948,2949,2955,2954,2951,2952,2958,2957,2955,2956,2962,2961,2952,2953,2959,2958,2953,2954,2960,2959,2954,2955,2961,2960,2957,2958,2964,2963,2961,2962,2968,2967,2958,2959,2965,2964,2959,2960,2966,2965,2960,2961,2967,2966,2963,2964,2970,2969,2967,2968,2974,2973,
+2964,2965,2971,2970,2965,2966,2972,2971,2966,2967,2973,2972,3119,3120,837,836,3133,3118,841,840,3120,3132,838,837,3132,3131,839,838,3131,3133,840,839,3074,3150,3883,2978,3150,3122,3882,3883,3072,3073,2977,3880,3110,3070,2979,3881,3073,3074,2978,2977,3070,3071,2980,2979,3755,2984,2983,3756,3756,2983,2986,3757,
+3080,3091,3083,3082,3765,3624,2984,3755,3046,3047,3053,3052,3757,2986,2987,3759,2993,2995,3076,3079,3082,2993,3079,3080,3053,3047,3048,3054,3760,3007,3008,3761,2894,2939,2998,2892,2945,2999,2998,2939,2951,3000,2999,2945,2957,3001,3000,2951,2963,3002,3001,2957,2969,3003,3002,2963,2419,3015,3014,2413,3609,3611,2352,2296,
+2341,2384,3016,2340,3625,3611,2353,3017,3625,3613,2396,2388,3018,3019,3016,2384,3014,3019,3018,2413,2347,2363,2374,2357,2350,2386,2361,2349,2317,2322,2318,2313,2352,2388,2387,2351,2358,2375,2376,2359,2314,2319,2320,2315,2354,2371,2372,2355,2348,2362,2363,2347,2313,2318,2319,2314,2351,2387,2386,2350,2359,2376,2367,2360,
+2355,2372,2375,2358,2357,2374,2373,2356,2322,2317,2360,2367,2349,2361,2362,2348,2356,2373,2371,2354,2315,2320,2321,2316,2884,3024,3025,3008,3761,3008,3025,3762,2928,789,794,2931,2874,3031,3032,2873,3027,3034,3035,3029,3033,3035,3034,3026,3004,3030,3029,3035,3004,3035,3033,2888,2924,3036,3037,2927,2938,2932,3138,3139,
+2933,2938,3139,2929,2935,2936,2934,2932,3036,3039,3038,3037,3097,3033,3026,3096,3097,3036,2924,3098,3028,3005,3006,2882,3135,3134,2918,3040,2919,3041,3042,2920,3102,2918,2905,3104,3100,2890,2892,3099,3103,3040,2918,3102,3100,3024,2884,3101,3104,2905,2906,3101,3095,3099,2892,2998,3069,3110,3881,2976,2989,3069,2976,2981,
+3623,2975,2984,3624,3122,950,1778,3882,3071,3072,3880,2980,3024,2982,2985,3025,3066,3067,3886,3889,3105,3095,2998,2999,3801,3124,915,1694,4055,4054,3129,3144,4056,4055,3144,3050,3798,3002,3003,3799,3797,3001,3002,3798,3796,3000,3001,3797,3802,2999,3000,3796,3140,3143,3003,2969,3053,3054,3060,3059,3128,929,936,3127,
+3052,3053,3059,3058,3055,3056,3062,3061,3107,3052,3058,3108,3054,3055,3061,3060,3901,3895,3064,3109,3898,3897,3067,3066,3899,3898,3066,3065,3902,1799,943,3123,3895,3899,3065,3064,3897,3900,3068,3067,3886,3885,3074,3073,3891,3887,3070,3110,3889,3886,3073,3072,3890,3889,3072,3071,3892,1789,950,3122,3887,3890,3071,3070,
+3130,3125,864,865,3077,3076,3075,2996,2443,3081,3085,2441,3078,2444,2466,2467,3078,3081,2443,2444,3153,3075,2994,3151,3054,3048,3049,3055,3055,3049,3050,3056,3763,1653,251,2446,3085,3086,2442,2441,3764,3763,2446,2445,4060,4057,3081,3078,4060,3078,2467,4061,3050,3144,3149,3056,3092,3091,3080,3089,3089,3080,3079,3090,
+4057,4058,3085,3081,2891,2889,3093,3094,3144,3129,3128,3149,3036,3097,3096,3039,3033,3097,3098,2888,2886,3102,3104,2885,3024,3100,3099,2883,2887,3103,3102,2886,2890,3100,3101,2906,2885,3104,3101,2884,2997,2883,3099,3095,3044,2997,3095,3105,3795,3105,2999,3802,3051,3107,3108,3057,3896,3901,3109,3063,3888,3891,3110,3069,
+3089,3090,3112,3113,3089,3113,3114,3092,3129,922,929,3128,3090,3077,3115,3112,4064,1964,996,3116,3145,3152,3131,3132,864,3125,3126,862,4066,3106,3045,4067,3142,3155,3117,2996,2428,2433,2431,2422,3116,996,964,3088,3149,3128,3127,3148,2996,3117,3115,3077,3154,3145,3132,3120,3893,3892,3122,3150,3090,3079,3076,3077,
+3121,3130,865,994,3141,3146,3118,3133,3140,3154,3120,3119,3903,3902,3123,3147,836,915,3124,3119,3152,3141,3133,3131,3142,3153,3125,3130,4058,3115,3117,4063,2405,2422,2431,2408,2555,3850,2659,2586,2870,2869,2586,2659,2878,2871,724,733,3027,3031,2874,3034,3034,2874,2891,3026,3094,3096,3026,2891,3096,3094,2923,3039,
+2926,3038,3039,2923,2922,781,785,2925,3093,972,781,2922,972,3093,2889,778,778,2889,2873,747,3032,732,747,2873,3658,3766,3022,3823,3812,3811,3029,3030,3811,3810,3027,3029,3810,3809,3031,3027,3809,3808,3032,3031,2476,2478,3596,2477,3137,3136,3134,3135,2905,2918,3134,2907,2907,3134,3136,2909,3037,3138,2930,2927,
+3038,3139,3138,3037,2929,3139,3038,2926,3137,3041,2919,3136,2909,3136,2919,2911,3057,2992,2991,3051,3894,3896,3063,2990,3109,3064,3887,3891,3088,3087,2425,3116,3087,2442,3086,2425,3119,3124,3143,3140,3125,3153,3151,3126,2971,2972,3152,3145,3130,3121,3155,3142,3056,3149,3148,3062,2970,2971,3145,3154,3885,3893,3150,3074,
+2973,2974,3146,3141,2969,2970,3154,3140,3900,3903,3147,3068,2972,2973,3141,3152,2996,3075,3153,3142,4064,4068,3155,3121,4068,4063,3117,3155,4280,4279,3157,3156,4282,4281,2227,2224,4283,4282,2224,2221,4284,4283,2221,2218,4285,4284,2218,2215,4286,4279,2210,2263,4288,4287,2278,2281,4291,4290,3177,3181,4287,4292,2275,2278,
+4305,4289,2262,3606,4292,4290,2272,2275,4295,4294,2259,2256,4291,4296,2269,2311,4297,4295,2256,2253,4296,4298,2266,2269,4298,4286,2263,2266,4301,4300,2245,2242,4306,4293,2239,3604,4303,4302,2236,2233,4280,4285,2215,2209,4304,4303,2233,2230,4281,4304,2230,2227,3196,3197,3171,3170,3193,3194,3168,3167,3188,3189,3163,3162,
+3182,3184,3158,3156,3202,3201,3175,3176,3197,3198,3172,3171,3189,3190,3164,3163,3184,3185,3159,3158,3181,3177,3203,3207,3207,3202,3176,3181,3630,3199,3173,3628,3190,3191,3165,3164,3185,3186,3160,3159,3204,3203,3177,3178,3629,3192,3166,3627,3186,3187,3161,3160,3205,3204,3178,3179,3200,3183,3157,3174,3187,3188,3162,3161,
+3156,3157,3183,3182,3206,3205,3179,3180,3201,3200,3174,3175,3227,3226,3200,3201,3222,3223,3197,3196,3219,3220,3194,3193,3214,3215,3189,3188,3208,3210,3184,3182,3228,3227,3201,3202,3223,3224,3198,3197,3215,3216,3190,3189,3210,3211,3185,3184,3207,3203,3229,3233,3233,3228,3202,3207,3632,3225,3199,3630,3216,3217,3191,3190,
+3211,3212,3186,3185,3230,3229,3203,3204,3631,3218,3192,3629,3212,3213,3187,3186,3231,3230,3204,3205,3226,3209,3183,3200,3213,3214,3188,3187,3182,3183,3209,3208,3232,3231,3205,3206,3257,3256,3230,3231,3252,3235,3209,3226,3239,3240,3214,3213,3208,3209,3235,3234,3258,3257,3231,3232,3253,3252,3226,3227,3248,3249,3223,3222,
+3245,3246,3220,3219,3240,3241,3215,3214,3234,3236,3210,3208,3254,3253,3227,3228,3249,3250,3224,3223,3241,3242,3216,3215,3236,3237,3211,3210,3233,3229,3255,3259,3259,3254,3228,3233,3634,3251,3225,3632,3242,3243,3217,3216,3237,3238,3212,3211,3256,3255,3229,3230,3633,3244,3218,3631,3238,3239,3213,3212,3260,3262,3236,3234,
+3280,3279,3253,3254,3275,3276,3250,3249,3267,3268,3242,3241,3262,3263,3237,3236,3259,3255,3281,3285,3285,3280,3254,3259,3636,3277,3251,3634,3268,3269,3243,3242,3263,3264,3238,3237,3282,3281,3255,3256,3635,3270,3244,3633,3264,3265,3239,3238,3283,3282,3256,3257,3278,3261,3235,3252,3265,3266,3240,3239,3234,3235,3261,3260,
+3284,3283,3257,3258,3279,3278,3252,3253,3274,3275,3249,3248,3271,3272,3246,3245,3266,3267,3241,3240,3260,3261,3287,3286,3310,3309,3283,3284,3305,3304,3278,3279,3300,3301,3275,3274,3297,3298,3272,3271,3292,3293,3267,3266,3286,3288,3262,3260,3306,3305,3279,3280,3301,3302,3276,3275,3293,3294,3268,3267,3288,3289,3263,3262,
+3285,3281,3307,3311,3311,3306,3280,3285,3638,3303,3277,3636,3294,3295,3269,3268,3289,3290,3264,3263,3308,3307,3281,3282,3637,3296,3270,3635,3290,3291,3265,3264,3309,3308,3282,3283,3304,3287,3261,3278,3291,3292,3266,3265,3316,3317,3291,3290,3291,3317,3329,3292,3292,3329,3318,3293,3294,3319,3326,3295,3336,3335,3309,3310,
+3637,3639,3321,3296,3297,3322,3323,3298,3300,3325,3320,3301,3312,3314,3288,3286,3301,3320,3327,3302,3304,3305,3330,3331,3318,3319,3294,3293,3309,3335,3313,3308,3311,3307,3333,3337,3308,3313,3333,3307,3640,3328,3303,3638,3311,3337,3315,3306,3306,3315,3330,3305,3304,3331,3334,3287,3312,3286,3287,3334,3288,3314,3332,3289,
+3289,3332,3316,3290,3296,3321,3322,3297,3271,3270,3296,3297,3245,3244,3270,3271,3244,3245,3219,3218,3316,3332,3358,3342,3337,3333,3359,3363,3315,3337,3363,3341,3640,3327,3353,3642,3320,3325,3351,3346,3331,3330,3356,3357,3326,3319,3345,3352,3314,3312,3338,3340,3330,3315,3341,3356,3639,3326,3352,3641,3317,3316,3342,3343,
+3332,3314,3340,3358,3334,3331,3357,3360,3313,3335,3361,3339,3323,3322,3348,3349,3329,3317,3343,3355,3335,3336,3362,3361,3333,3313,3339,3359,3327,3320,3346,3353,3318,3329,3355,3344,3312,3334,3360,3338,3322,3321,3347,3348,3319,3318,3344,3345,3641,3352,3378,3643,3343,3342,3368,3369,3357,3356,3382,3383,3361,3362,3388,3387,
+3339,3361,3387,3365,3349,3348,3374,3375,3355,3343,3369,3381,3338,3360,3386,3364,3359,3339,3365,3385,3353,3346,3372,3379,3344,3355,3381,3370,3363,3359,3385,3389,3341,3363,3389,3367,3348,3347,3373,3374,3345,3344,3370,3371,3358,3340,3366,3384,3356,3341,3367,3382,3642,3353,3379,3644,3346,3351,3377,3372,3352,3345,3371,3378,
+3340,3338,3364,3366,3342,3358,3384,3368,3360,3357,3383,3386,3365,3387,3413,3391,3375,3374,3400,3401,3381,3369,3395,3407,3364,3386,3412,3390,3385,3365,3391,3411,3379,3372,3398,3405,3370,3381,3407,3396,3389,3385,3411,3415,3367,3389,3415,3393,3374,3373,3399,3400,3371,3370,3396,3397,3384,3366,3392,3410,3382,3367,3393,3408,
+3644,3379,3405,3646,3372,3377,3403,3398,3378,3371,3397,3404,3366,3364,3390,3392,3368,3384,3410,3394,3386,3383,3409,3412,3643,3378,3404,3645,3369,3368,3394,3395,3383,3382,3408,3409,3387,3388,3414,3413,3824,3416,3451,3452,3435,3447,3420,3432,3443,3649,3830,3424,3829,3828,3647,3648,3448,3449,3418,3419,3648,3441,3426,3829,
+3419,3825,3453,3448,3416,3417,3450,3451,3425,3428,3439,3442,3828,3423,3444,3647,3833,3831,3650,3652,3422,3430,3437,3445,3424,3425,3442,3443,3825,3421,3446,3453,3430,3429,3438,3437,3455,3444,3423,3827,3433,3422,3445,3434,3432,3824,3452,3435,3652,3439,3428,3833,3827,3826,3454,3455,3434,3446,3421,3433,3429,3832,3651,3438,
+3436,3440,3427,3431,3447,3454,3826,3420,3649,3436,3431,3830,3417,3418,3449,3450,3832,3427,3440,3651,3652,3650,3392,3390,3404,3397,3454,3447,3453,3446,3405,3398,3408,3393,3649,3443,3650,3441,3410,3392,3646,3405,3446,3434,3455,3454,3397,3396,3448,3453,3398,3403,3393,3415,3436,3649,3415,3411,3440,3436,3435,3452,3399,3645,
+3396,3407,3444,3455,3452,3451,3400,3399,3651,3440,3411,3391,3390,3412,3439,3652,3403,3402,3449,3448,3647,3444,3407,3395,3451,3450,3401,3400,3438,3651,3391,3413,2418,3014,3015,2453,3758,3762,3025,2985,2982,3024,2883,3043,2397,3019,3014,2418,3019,2397,3017,3016,3016,3017,2353,2340,2297,2284,2340,2353,3569,3561,2241,2244,
+2240,2243,2244,2241,3536,3537,2243,2240,4301,4293,3166,3167,3167,3166,3192,3193,3193,3192,3218,3219,3461,3460,2962,2956,3456,3457,3118,3146,3462,3461,2956,2950,3146,2974,3458,3456,3463,3462,2950,2944,3465,3464,2904,2903,3459,3458,2974,2968,3464,3463,2944,2904,3460,3459,2968,2962,3466,3042,3041,3467,3467,3041,3137,3468,
+3468,3137,3135,3469,3469,3135,3040,3470,3471,3098,2924,3470,3471,3103,2887,3472,3473,3004,2888,3472,3473,3005,3028,3474,3813,3812,3030,3474,294,1464,3581,2486,3582,2485,2486,3581,3477,2584,2876,3476,3852,2558,2584,3477,3479,2626,2589,3478,3480,2627,2626,3479,3481,2677,2627,3480,3481,2675,2614,3482,3483,2629,2628,3482,
+3484,2630,2629,3483,3485,2699,2630,3484,3485,2697,2712,3486,3487,2729,2714,3486,3488,2744,2729,3487,3488,2742,2757,3489,3489,2757,2772,3490,3491,2789,2774,3490,3492,2804,2789,3491,3492,2802,2817,3493,3493,2817,2832,3494,3494,2832,2847,3495,3496,2848,2849,3495,3496,2846,2831,3497,3497,2831,2816,3498,3499,2803,2818,3498,
+3499,2801,2786,3500,3501,2773,2788,3500,3502,2758,2773,3501,3502,2756,2741,3503,3503,2741,2726,3504,3505,2713,2728,3504,3506,2698,2713,3505,3506,2696,2619,3507,3508,2618,2621,3507,3509,2615,2618,3508,3510,2673,2615,3509,3510,2674,2610,3511,3512,2609,2612,3511,3512,2607,2587,3513,3853,2554,2564,3514,3514,2564,2860,3515,
+2471,2485,3582,3579,2471,3579,3585,2525,2936,3466,3467,2934,2934,3467,3468,2930,2930,3468,3469,2927,2927,3469,3470,2924,3103,3471,3470,3040,3098,3471,3472,2888,3005,3473,3472,2887,3004,3473,3474,3030,2470,2469,2552,2522,3657,3622,2525,3585,3657,3583,2526,3622,2565,3477,3476,2872,2547,3852,3477,2565,2608,3479,3478,2588,
+2611,3480,3479,2608,2675,3481,3480,2611,2677,3481,3482,2628,2617,3483,3482,2614,2620,3484,3483,2617,2697,3485,3484,2620,2699,3485,3486,2714,2727,3487,3486,2712,2742,3488,3487,2727,2744,3488,3489,2759,2759,3489,3490,2774,2787,3491,3490,2772,2802,3492,3491,2787,2804,3492,3493,2819,2819,3493,3494,2834,2834,3494,3495,2849,
+2846,3496,3495,2847,2848,3496,3497,2833,2833,3497,3498,2818,2801,3499,3498,2816,2803,3499,3500,2788,2771,3501,3500,2786,2756,3502,3501,2771,2758,3502,3503,2743,2743,3503,3504,2728,2711,3505,3504,2726,2696,3506,3505,2711,2698,3506,3507,2621,2616,3508,3507,2619,2613,3509,3508,2616,2674,3510,3509,2613,2673,3510,3511,2612,
+2607,3512,3511,2610,2609,3512,3513,2592,2553,3853,3514,2563,2563,3514,3515,2859,3584,2527,2526,3583,3783,3516,3517,3782,3782,3517,3518,3781,3781,3518,3519,3780,3779,3520,3521,3778,3778,3521,3522,3009,3009,3522,3523,3834,3834,3523,3524,3784,3784,3524,3525,3835,2211,2212,3526,3527,2215,3528,3527,2209,2218,3529,3528,2215,
+2221,3530,3529,2218,2224,3531,3530,2221,2227,3532,3531,2224,2230,3533,3532,2227,2233,3534,3533,2230,2236,3535,3534,2233,3604,3653,3535,2236,2245,3538,3537,2242,2256,3541,3540,2253,2259,3542,3541,2256,3606,3654,3542,2259,2264,3544,3526,2212,2267,3545,3544,2264,2270,3546,3545,2267,2309,3551,3546,2270,2276,3548,3547,2273,
+2279,3549,3548,2276,2282,3550,3549,2279,2273,3547,3551,2309,2239,2242,3537,3536,2299,2302,3574,3576,2292,2291,3556,3557,2289,2288,3566,3568,2285,2284,3569,3564,2301,2300,3555,3577,2306,2307,3571,3573,2307,2308,3552,3571,2223,3556,3577,2220,2294,2293,3558,3559,2271,3554,3570,2310,2295,2294,3559,3560,2284,2297,3561,3569,
+3609,2296,3562,3655,2305,2306,3573,3572,2300,2298,3575,3555,2298,2299,3576,3575,2310,3570,3572,2274,2303,2304,3554,3553,2293,2292,3557,3558,2254,3566,3565,2251,2302,2303,3553,3574,3608,2289,3568,3656,2296,2295,3560,3562,2240,2241,3602,3603,3580,2478,2527,3584,3596,2478,3580,3664,3588,3589,3586,3587,3626,3616,2414,2383,
+2366,2365,3591,3590,3612,3626,2383,3020,2366,2401,2400,2365,2524,3584,3583,2523,164,2366,3590,1473,164,201,2401,2366,3589,3612,3020,3586,2524,2505,2544,2482,3819,3731,3767,3822,3525,2440,244,1406,3524,2439,2440,3525,3523,2861,2439,3524,2861,3523,3522,2862,2502,3663,3599,2545,3660,2546,2545,3599,3661,2482,2544,3662,
+2498,2503,2528,2502,2494,2499,2503,2498,2490,2495,2499,2494,2495,2490,2469,2491,2469,2470,2487,2491,2485,2471,2472,3597,2562,2563,2859,2561,2491,2487,2488,2492,297,302,2492,2488,3536,2240,3603,3653,3543,2261,3605,3654,2261,2260,3607,3605,3567,3656,3607,2260,3561,3655,3602,2241,2346,3610,3608,2290,2418,3615,3613,2397,
+2453,3617,3615,2418,2476,2477,3619,3620,2477,2398,3614,3619,2862,3522,3521,2863,2403,3596,3664,3671,2474,2525,3622,3620,3758,2985,3624,3765,2297,2353,3611,3609,2388,2352,3611,3625,3017,2397,3613,3625,3768,3819,3589,3588,2982,3623,3624,2985,2345,3767,3731,2344,4294,4305,3606,2259,4302,4306,3604,2236,3198,3630,3628,3172,
+3191,3629,3627,3165,3224,3632,3630,3198,3217,3631,3629,3191,3250,3634,3632,3224,3243,3633,3631,3217,3276,3636,3634,3250,3269,3635,3633,3243,3302,3638,3636,3276,3295,3637,3635,3269,3295,3326,3639,3637,3327,3640,3638,3302,3328,3640,3642,3354,3321,3639,3641,3347,3347,3641,3643,3373,3354,3642,3644,3380,3380,3644,3646,3406,
+3373,3643,3645,3399,3437,3438,3413,3414,3443,3442,3409,3408,3648,3647,3395,3394,3645,3404,3447,3435,3450,3449,3402,3401,3445,3437,3414,3406,3434,3445,3406,3646,2863,3521,3520,2864,2239,3536,3653,3604,2262,3543,3654,3606,2297,3609,3655,3561,2290,3608,3656,3567,3735,3682,1572,1621,3740,3731,3819,3768,3621,2481,2506,2523,
+3597,2472,2473,2483,2481,3621,2522,2552,3600,3663,2502,2528,3711,3516,3783,3844,3661,3664,3580,2482,2528,2529,3598,3600,2871,2878,2875,2870,3664,3661,3601,3671,2879,2869,2870,2875,2869,2879,3011,2877,3010,2876,2877,3011,2487,3582,3581,2488,2470,3579,3582,2487,3579,2470,2522,3585,3621,3657,3585,2522,3657,3621,2523,3583,
+2364,2398,2403,2385,2482,3580,3584,2524,3475,3476,2876,3010,3476,3475,3667,2872,3668,2860,2872,3667,3669,3515,2860,3668,3515,3669,3670,2859,2859,3670,3777,2561,3671,3601,3595,3594,3837,3836,3013,3666,3671,3594,2385,2403,3022,2326,2332,3616,3519,2868,2864,3520,2868,3519,3518,2867,3823,3022,3616,3626,2867,3518,3517,2865,
+2865,3517,3516,2866,3822,3823,3626,3612,3700,3679,3728,3727,3516,3711,3712,2866,3709,3712,3711,3708,3708,3705,3706,3709,3705,3702,3703,3706,3700,3703,3702,3699,3677,3679,3700,3699,3813,3474,3028,3814,3741,3692,1581,1635,131,1473,3590,2334,2334,3590,3591,2328,3739,3680,3681,3729,3776,2414,2328,3591,3736,3735,3692,3691,
+3729,3681,3688,3733,3738,3732,3689,3695,3734,3736,3691,3690,3732,3734,3690,3689,3737,3694,3693,3733,3032,3808,1706,732,3737,3738,3695,3694,3691,3692,3741,3742,3690,3691,3742,3743,3839,3677,3699,3840,3703,3700,3727,3726,3840,3699,3702,3841,3841,3702,3705,3842,3774,2383,2414,3776,2383,3774,3772,3020,3842,3705,3708,3843,
+3843,3708,3711,3844,3723,2463,2462,3724,3724,2462,2461,3717,2451,3710,2457,2450,2452,3707,3710,2451,3617,3704,3707,2452,3704,3617,2453,3701,3701,2453,3015,3698,3698,3015,2419,3593,3725,3618,2463,3723,2446,251,1602,3715,2445,2446,3715,3716,2435,2436,3718,3713,2438,2437,3719,3714,2437,2435,3713,3719,2436,2445,3716,3718,
+2461,2458,3720,3717,2458,2459,3721,3720,2459,2460,3722,3721,3618,3725,3726,2464,2464,3726,3727,3023,3023,3727,3728,2881,2343,2344,3731,3740,3679,3678,3730,3728,3696,3739,3729,3697,3683,3682,3735,3736,3697,3729,3733,3693,3686,3685,3732,3738,3684,3683,3736,3734,3685,3684,3734,3732,3687,3737,3733,3688,3687,3686,3738,3737,
+3689,3690,3743,3744,3770,3586,3020,3772,3769,3587,3586,3770,3578,3587,3769,3672,3578,3672,3673,3675,3739,3665,3674,3680,3695,3689,3744,3745,3694,3695,3745,3746,3694,3746,3747,3693,3693,3747,3748,3697,3815,3748,3747,3814,3730,2880,2881,3728,2443,2441,3751,3749,2441,2442,3752,3751,2465,2466,3754,3753,2438,2460,3754,3750,
+2458,3759,3753,2459,2442,3087,3764,3752,2463,3755,3756,2462,2462,3756,3757,2461,3618,3765,3755,2463,2461,3757,3759,2458,2880,3760,3761,2881,2881,3761,3762,3023,3088,964,1653,3763,3087,3088,3763,3764,2464,3023,3762,3758,2464,3758,3765,3618,3760,2882,3006,3007,3745,3744,3811,3812,2345,3610,3658,3767,3610,2346,3766,3658,
+3589,3819,3822,3612,2328,2414,3616,2332,3677,3676,3678,3679,3013,3674,3665,3666,3672,3769,2385,3594,3670,3669,3680,3674,3680,3669,3668,3681,3770,2364,2385,3769,2364,3770,3772,3771,3681,3668,3667,3688,3688,3667,3475,3687,3614,2398,2364,3771,3687,3475,3010,3686,3771,3772,3774,3773,3011,3685,3686,3010,3614,3771,3773,2402,
+3775,2399,2402,3773,2365,2400,2399,3775,3775,3773,3774,3776,3776,3591,2365,3775,2879,3684,3685,3011,2875,3683,3684,2879,3683,2875,2878,3682,3836,3845,3777,3013,3520,3779,3780,3519,4054,3785,1676,1954,3800,3801,3785,3786,3799,3800,3786,3787,4059,3788,3787,4056,4062,3789,3788,4059,4065,3790,3789,4062,4069,3791,3790,4065,
+4066,3792,3791,4069,3795,3792,3793,3794,3788,3798,3799,3787,3785,3801,1694,1676,3791,3802,3796,3790,3792,3795,3802,3791,3143,3124,3801,3800,3789,3797,3798,3788,3790,3796,3797,3789,3003,3143,3800,3799,3105,3795,3794,3044,3777,3670,3674,3013,3805,3806,3804,3803,3739,3696,3805,3665,3803,3666,3665,3805,3837,3666,3803,3847,
+3805,3696,3807,3806,3807,3696,3697,3748,3744,3743,3810,3811,3743,3742,3809,3810,3742,3741,3808,3809,3746,3745,3812,3813,3746,3813,3814,3747,2882,3815,3814,3028,3676,3818,3817,3678,3820,3592,3659,3821,3815,3816,3807,3748,3821,3659,2393,3588,3815,2880,3730,3816,3578,3675,3820,3821,3588,3587,3578,3821,3816,3730,3678,3817,
+2882,3760,2880,3815,3806,3807,3816,3817,3767,3658,3823,3822,3817,3818,3804,3806,3592,3593,2419,3659,2413,2393,3659,2419,2393,2413,3018,3021,3021,3018,2384,2392,2341,2342,2392,2384,2342,2341,2285,2286,3564,3563,2286,2285,3563,3564,2247,2248,2246,2249,2248,2247,3538,3539,2249,2246,3706,3703,3726,3725,3706,3725,3723,3709,
+3709,3723,3724,3712,3717,2866,3712,3724,3720,2865,2866,3717,3721,2867,2865,3720,3722,2868,2867,3721,3442,3439,3412,3409,3401,3402,3376,3375,3375,3376,3350,3349,3324,3323,3349,3350,3299,3298,3323,3324,3298,3299,3273,3272,3272,3273,3247,3246,3246,3247,3221,3220,3220,3221,3195,3194,3194,3195,3169,3168,4299,4300,3168,3169,
+3539,3538,2245,2250,2868,3722,3714,2864,3719,2863,2864,3714,3713,2862,2863,3719,3718,2861,2862,3713,2861,3718,3716,2439,2439,3716,3715,2440,2434,3835,1730,237,3394,3410,3441,3648,3402,3403,3377,3376,3388,3380,3406,3414,3021,3768,3588,2393,3768,3021,2392,3740,2342,2343,3740,2392,2343,2342,2286,2287,3766,2321,2326,3022,
+2346,2316,2321,3766,2290,2308,2316,2346,3831,3426,3441,3650,3833,3428,3425,3831,3831,3425,3424,3426,3426,3424,3830,3829,3829,3830,3431,3828,3828,3431,3427,3423,3832,3827,3423,3427,3827,3832,3429,3826,3430,3420,3826,3429,3422,3432,3420,3430,3433,3824,3432,3422,3824,3433,3421,3416,3416,3421,3825,3417,3419,3418,3417,3825,
+3376,3377,3351,3350,3325,3324,3350,3351,3324,3325,3300,3299,3274,3273,3299,3300,3273,3274,3248,3247,3247,3248,3222,3221,3196,3195,3221,3222,3170,3169,3195,3196,4297,4299,3169,3170,3540,3539,2250,2253,3539,3540,2252,2249,2249,2252,2251,2248,3565,3563,2248,2251,3563,3565,2287,2286,3567,3552,2308,2290,3552,3567,2260,2283,
+2261,2282,2283,2260,3543,3550,2282,2261,3550,3543,2262,2281,4288,4289,3173,3180,3199,3206,3180,3173,3225,3232,3206,3199,3232,3225,3251,3258,3277,3284,3258,3251,3284,3277,3303,3310,3310,3303,3328,3336,3354,3362,3336,3328,3362,3354,3380,3388,3676,3677,3839,3838,3803,3804,3846,3847,3818,3848,3846,3804,3818,3676,3838,3848,
+3845,2557,2561,3777,2559,2562,2561,2557,2560,2596,2593,2548,2635,2542,2543,2639,2564,2554,2547,2565,3857,2542,2541,3858,2640,2594,3849,2541,3854,2560,2559,3855,2666,3851,3850,2660,2591,2660,3850,2555,3478,2589,2558,3852,3513,2587,2554,3853,2588,3478,3852,2547,2592,3513,3853,2553,2559,2560,2548,2562,2602,2634,2650,2604,
+2671,2678,2634,2602,2678,2671,2600,2633,2598,2632,2633,2600,2596,2595,2632,2598,2560,3854,2595,2596,3845,3661,3662,2557,2559,2557,3662,3855,3661,3845,3836,3601,3601,3836,3837,3595,3595,3837,3847,3673,3673,3847,3846,3675,3675,3846,3848,3820,3838,3592,3820,3848,3592,3838,3839,3593,362,2543,3856,1752,2542,3857,3856,2543,
+2541,3849,3859,3858,3600,3857,3858,3663,2650,3875,3873,2688,2679,2638,3866,3874,3876,3859,3849,3877,2637,2679,3874,3865,2594,2636,3864,3867,3849,2594,3867,3877,2636,2637,3865,3864,2650,2634,3866,3875,2688,3873,3872,2703,2703,3872,3863,2718,2718,3863,3862,2733,2733,3862,3861,2748,2748,3861,3860,2763,2763,3860,3871,2778,
+2778,3871,3870,2793,2793,3870,3869,2808,2808,3869,3868,2823,2823,3868,3879,2838,2838,3879,3878,2853,3855,3876,3877,3854,3662,2544,2546,3660,3662,3660,3876,3855,3859,3876,3660,3599,2850,2844,3878,2856,2856,3878,2852,2855,2852,2851,2858,2857,2855,2852,2857,2854,2854,2857,707,710,2815,2823,2838,2830,2823,2815,2800,2808,
+2808,2800,2785,2793,2793,2785,2770,2778,2778,2770,2755,2763,2740,2748,2763,2755,2748,2740,2725,2733,2733,2725,2710,2718,2718,2710,2695,2703,2703,2695,2606,2688,2604,2650,2688,2606,3840,3698,3593,3839,3841,3701,3698,3840,3842,3704,3701,3841,3843,3707,3704,3842,3844,3710,3707,3843,3783,2457,3710,3844,2457,3783,3782,2454,
+2454,3782,3781,2455,2455,3781,3780,2456,3779,2430,2456,3780,2430,3779,3778,2429,2429,3778,3009,2427,2427,3009,3834,2428,2428,3834,3784,2433,2433,3784,3835,2434,3067,3068,3885,3886,3065,3066,3889,3890,3123,943,1789,3892,3064,3065,3890,3887,3063,3109,3891,3888,3147,3123,3892,3893,3068,3147,3893,3885,2989,3884,3888,3069,
+3888,3884,2990,3063,3106,3046,3052,3107,3045,3106,3107,3051,4061,2467,3904,4070,3907,3906,3092,3114,3091,3092,3906,3905,3905,3906,3910,3909,4070,3904,3908,4071,3911,3910,3906,3907,3909,3910,3914,3913,4071,3908,3912,4072,3915,3914,3910,3911,3794,3793,3919,3920,4067,3045,3918,4073,2997,3044,3917,3916,3920,3917,3044,3794,
+2997,3916,3043,2883,2991,3918,3045,3051,2986,3912,3908,2987,3904,2465,2987,3908,3913,2988,3084,3909,3091,3905,3111,3083,3111,3905,3909,3084,2465,3904,2467,2466,2983,3921,3912,2986,2975,3921,2983,2984,4266,4256,2989,2981,4255,4257,2991,2992,4267,4258,2975,3623,4238,4237,3932,3927,4269,4260,2982,3043,4270,4261,3917,3920,
+4244,4243,3943,3934,4242,4245,3941,3942,4273,4263,3914,3915,4258,4271,3921,2975,4250,4249,3935,3925,4240,4251,3938,3930,4249,4246,3936,3935,4257,4265,3918,2991,4251,4241,3939,3938,4253,4244,3934,4074,4248,4238,3927,3933,4256,4268,3884,2989,4236,4239,3924,3931,4254,4252,3940,4075,3959,3958,3936,3937,3952,3946,3924,3930,
+3944,3965,3943,3922,3942,3941,3963,3964,3935,3936,3958,3957,3953,3944,3922,3931,3933,3927,3949,3955,3930,3938,3960,3952,4074,3934,3956,4076,3948,3954,3932,3926,3951,3950,3928,3929,3950,3962,3940,3928,3938,3939,3961,3960,3927,3932,3954,3949,3931,3924,3946,3953,3925,3935,3957,3947,4075,3940,3962,4077,3945,3948,3926,3923,
+3934,3943,3965,3956,3964,3961,3939,3942,3947,3957,3979,3969,4077,3962,3984,4079,3967,3970,3948,3945,3956,3965,3987,3978,3986,3983,3961,3964,3981,3980,3958,3959,3974,3968,3946,3952,3966,3987,3965,3944,3964,3963,3985,3986,3957,3958,3980,3979,3975,3966,3944,3953,3955,3949,3971,3977,3952,3960,3982,3974,4076,3956,3978,4078,
+3970,3976,3954,3948,3973,3972,3950,3951,3972,3984,3962,3950,3960,3961,3983,3982,3949,3954,3976,3971,3953,3946,3968,3975,4146,4169,4000,4080,4175,4166,4005,4004,4174,4122,3998,3993,4181,4163,3990,3997,4180,4162,4001,3991,4145,4176,4006,4081,4169,4118,4009,4000,4117,4179,4007,4008,4162,4178,4002,4001,4161,4174,3993,3999,
+4125,4175,4004,3996,4217,4207,4009,3988,4220,4217,3988,3997,4224,4213,3998,3992,4225,4214,3994,3995,4214,4215,4006,3994,4228,4224,3992,3989,4208,4226,4005,4008,4212,4219,4002,4003,4211,4227,3990,3996,4049,4041,4127,4148,4035,4045,4121,4032,4116,4129,4047,4053,4148,4158,4085,4049,4033,4137,4038,4034,4046,4052,4153,4128,
+4152,4138,4039,4051,4041,4040,4126,4127,4052,4047,4129,4153,4147,4132,4087,4048,4149,4152,4051,4050,4084,4044,4120,4157,4034,4039,4138,4033,4051,4039,4028,4016,4050,4051,4016,4017,4053,4047,4020,4014,4082,4022,4045,4035,4035,4042,4025,4082,4018,4026,4041,4049,4021,4015,4052,4046,4048,4087,4010,4019,4023,4024,4043,4044,
+4030,4029,4038,4037,4087,4036,4031,4010,4049,4085,4012,4018,4042,4043,4024,4025,4037,4040,4027,4030,4022,4031,4036,4045,4086,4053,4014,4011,4083,4028,4039,4034,4013,4023,4044,4084,4180,3969,3979,4162,4162,3979,3980,4178,3981,4123,4178,3980,4078,4146,4123,3981,4146,4078,3978,4169,4169,3978,3987,4118,3966,4124,4118,3987,
+3786,3785,4054,4055,3787,3786,4055,4056,3113,3112,4057,4060,3113,4060,4061,3114,3112,3115,4058,4057,3121,994,1964,4064,3792,4066,4067,3793,3085,4058,4063,3086,3116,2425,4068,4064,2425,3086,4063,4068,3129,4054,1954,922,3049,4059,4056,3050,3048,4062,4059,3049,3047,4065,4062,3048,3046,4069,4065,3047,3106,4066,4069,3046,
+3114,4061,4070,3907,3907,4070,4071,3911,3911,4071,4072,3915,3793,4067,4073,3919,4247,4253,4074,3937,4245,4254,4075,3941,3937,4074,4076,3959,3941,4075,4077,3963,3963,4077,4079,3985,3959,4076,4078,3981,4123,4146,4080,4003,4179,4145,4081,4007,4019,4012,4085,4048,4015,4020,4047,4052,4026,4027,4040,4041,4034,4038,4029,4083,
+3975,4181,4124,3966,4181,3975,3968,4163,4208,4218,4091,4092,4209,4219,4093,4094,4210,4221,4096,4097,4211,4222,4098,4099,4229,4223,4100,4110,4222,4226,4107,4098,4221,4213,4102,4096,4220,4227,4108,4095,4216,4209,4094,4088,4230,4215,4106,4111,4223,4207,4089,4100,4212,4229,4110,4101,4218,4230,4111,4091,3996,3990,4163,4125,
+3974,4125,4163,3968,4125,3974,3982,4175,4175,3982,3983,4166,3986,4117,4166,3983,4117,3986,3985,4179,3994,4006,4176,4177,4079,4145,4179,3985,4044,4043,4140,4120,4132,4135,4036,4087,4008,4005,4166,4117,4131,4116,4053,4086,3997,3988,4124,4181,3995,3994,4177,4167,4145,4079,3984,4176,3992,3998,4122,4168,3972,4177,4176,3984,
+4003,4002,4178,4123,3988,4009,4118,4124,3973,4167,4177,3972,3989,3992,4168,4119,4161,3977,3971,4174,4174,3971,3976,4122,3970,4168,4122,3976,3967,4119,4168,3970,4037,4038,4137,4136,4032,4139,4042,4035,4139,4140,4043,4042,4048,4085,4158,4147,4139,4114,4115,4140,4045,4036,4135,4121,4032,4155,4114,4139,4155,4032,4121,4171,
+4171,4121,4135,4113,4132,4160,4113,4135,4147,4150,4160,4132,4150,4147,4158,4173,4148,4151,4173,4158,4151,4148,4127,4144,4144,4127,4126,4143,4136,4112,4143,4126,4136,4126,4040,4037,4112,4136,4137,4165,4033,4156,4165,4137,4156,4033,4138,4164,4152,4133,4164,4138,4149,4130,4133,4152,4141,4128,4153,4134,4134,4153,4129,4142,
+4116,4154,4142,4129,4131,4159,4154,4116,4172,4157,4120,4170,4170,4120,4140,4115,4203,4156,4164,4204,4197,4170,4115,4195,4011,4109,4088,4013,4191,4165,4156,4203,4192,4112,4165,4191,4011,4013,4084,4086,4196,4183,4184,4195,4199,4182,4184,4201,4172,4159,4131,4157,4187,4185,4183,4196,4198,4186,4185,4187,4194,4186,4150,4173,
+4185,4193,4200,4183,4086,4084,4157,4131,4183,4200,4201,4184,4193,4205,4189,4200,4182,4197,4195,4184,4114,4196,4195,4115,4155,4187,4196,4114,4171,4198,4187,4155,4189,4203,4204,4188,4190,4199,4201,4188,4186,4194,4193,4185,4159,4197,4182,4154,4154,4182,4199,4142,4200,4189,4188,4201,4198,4171,4113,4160,4130,4141,4202,4133,
+4190,4134,4142,4199,4202,4190,4188,4204,4194,4206,4205,4193,4133,4202,4204,4164,4206,4192,4191,4205,4205,4191,4203,4189,4206,4194,4173,4151,4186,4198,4160,4150,4112,4192,4144,4143,4192,4206,4151,4144,4090,4089,4207,4217,4095,4090,4217,4220,4103,4102,4213,4224,4105,4104,4214,4225,4104,4106,4215,4214,4109,4103,4224,4228,
+4092,4107,4226,4208,4101,4093,4219,4212,4099,4108,4227,4211,4008,4007,4218,4208,4001,4002,4219,4209,3999,3993,4221,4210,3996,4004,4222,4211,4080,4000,4223,4229,4004,4005,4226,4222,3993,3998,4213,4221,3997,3990,4227,4220,3991,4001,4209,4216,4081,4006,4215,4230,4000,4009,4207,4223,4003,4080,4229,4212,4007,4081,4230,4218,
+4101,4025,4024,4093,4110,4082,4025,4101,4082,4110,4100,4022,4022,4100,4089,4031,4090,4010,4031,4089,4095,4019,4010,4090,4019,4095,4108,4012,4099,4018,4012,4108,4018,4099,4098,4026,4026,4098,4107,4027,4092,4030,4027,4107,4030,4092,4091,4029,4111,4083,4029,4091,4083,4111,4106,4028,4104,4016,4028,4106,4105,4017,4016,4104,
+4021,4097,4096,4015,4015,4096,4102,4020,4103,4014,4020,4102,4109,4011,4014,4103,4013,4088,4094,4023,4023,4094,4093,4024,3923,3926,4232,4233,3929,3928,4234,4231,3931,3922,4235,4236,4259,4268,4237,4238,3930,3924,4239,4240,3942,3939,4241,4242,3967,3969,4180,4119,4262,4271,4243,4244,4270,4272,4245,4242,3937,3936,4246,4247,
+3922,3943,4243,4235,4264,4275,4249,4250,4269,4276,4251,4240,4275,4263,4246,4249,4119,4180,3991,3989,3928,3940,4252,4234,4276,4261,4241,4251,4277,4262,4244,4253,4274,4259,4238,4248,3926,3932,4237,4232,4267,4260,4239,4236,4278,4265,4252,4254,4273,4277,4253,4247,4272,4278,4254,4245,4233,4232,4256,4266,4231,4234,4257,4255,
+4236,4235,4258,4267,4240,4239,4260,4269,4242,4241,4261,4270,4247,4246,4263,4273,4235,4243,4271,4258,4234,4252,4265,4257,4232,4237,4268,4256,4141,4130,4149,4128,2990,3884,4268,4259,4216,4228,3989,3991,3912,3921,4271,4262,3920,3919,4272,4270,2988,3913,4275,4264,3043,3916,4276,4269,3913,3914,4263,4275,4216,4088,4109,4228,
+3916,3917,4261,4276,4072,3912,4262,4277,3894,2990,4259,4274,3623,2982,4260,4267,4073,3918,4265,4278,3915,4072,4277,4273,3919,4073,4278,4272,4202,4141,4134,4190,4159,4172,4170,4197,4050,4046,4128,4149,4017,4021,4046,4050,4021,4017,4105,4097,4225,4210,4097,4105,4210,4225,3995,3999,4167,4161,3999,3995,3973,3977,4161,4167,
+3951,3955,3977,3973,3955,3951,3929,3933,4231,4248,3933,3929,4255,4274,4248,4231,4274,4255,2992,3894,3894,2992,3057,3896,3108,3901,3896,3057,3901,3108,3058,3895,3895,3058,3059,3899,3969,3967,3945,3947,3923,3925,3947,3945,4233,4250,3925,3923,4266,4264,4250,4233,4264,4266,2981,2988,2976,3084,2988,2981,3881,3111,3084,2976,
+2979,3083,3111,3881,2980,3082,3083,2979,3880,2993,3082,2980,2977,2995,2993,3880,2978,2994,2995,2977,3883,3151,2994,2978,3882,3126,3151,3883,1778,862,3126,3882,3899,3059,3060,3898,3898,3060,3061,3897,3897,3061,3062,3900,3148,3903,3900,3062,3903,3148,3127,3902,3902,3127,936,1799,2209,2210,4279,4280,3161,3162,4281,4282,
+3160,3161,4282,4283,3159,3160,4283,4284,3158,3159,4284,4285,3174,3157,4279,4286,3180,3179,4287,4288,2311,2272,4290,4291,3179,3178,4292,4287,3628,3173,4289,4305,3178,3177,4290,4292,3171,3172,4294,4295,3181,3176,4296,4291,3170,3171,4295,4297,3176,3175,4298,4296,3175,3174,4286,4298,3167,3168,4300,4301,3627,3166,4293,4306,
+3164,3165,4302,4303,3156,3158,4285,4280,3163,3164,4303,4304,3162,3163,4304,4281,2242,2239,4293,4301,3172,3628,4305,4294,3165,3627,4306,4302,2250,2245,4300,4299,2253,2250,4299,4297,2281,2262,4289,4288,3835,3525,1406,1730,2426,227,220,2420,2704,540,523,2689,2667,493,494,2668,2685,513,495,2669,492,2666,2670,496,
+2666,492,1747,3851,2665,491,724,2871,3682,2878,733,1572,3692,3735,1621,1581,3808,3741,1635,1706,2440,3715,1602,244,2707,537,554,2722,2692,520,537,2707,
+],
+[
+-364,139,934,-324,141,942,-363,156,936,-322,154,945,-364,168,934,-322,166,945,-404,134,923,-405,148,922,-407,157,918,-441,123,898,-441,137,900,-449,145,897,-464,109,870,-471,118,865,-479,128,866,-468,103,855,-481,111,851,-492,117,842,-477,95,842,-486,101,832,-498,105,825,-477,
+93,831,-489,94,821,-500,94,814,-475,86,826,-487,87,815,-498,85,810,-470,80,826,-482,77,814,-495,74,810,-462,71,838,-470,57,829,-478,47,820,-447,60,866,-451,45,854,-458,36,841,-417,52,897,-420,32,889,-424,21,879,-379,19,901,-376,28,912,-377,48,926,-331,18,
+914,-329,28,920,-326,49,934,-285,22,917,-285,33,921,-287,53,928,-244,29,916,-249,39,917,-248,57,916,-192,49,906,-202,53,902,-218,64,899,-284,132,938,-279,146,938,-277,156,939,-247,118,928,-240,131,935,-235,139,939,-217,104,921,-209,115,924,-203,121,931,-189,90,899,
+-179,94,908,-168,97,909,-183,83,892,-172,86,903,-164,88,904,-184,79,890,-170,75,901,-162,74,905,-192,70,891,-173,66,902,-164,64,905,-471,18,816,-434,3,847,-384,-7,878,-327,-8,897,-274,-4,906,-228,10,910,-168,43,909,-496,145,852,-513,126,826,-523,109,810,-525,
+95,802,-526,84,801,-523,72,799,-498,39,800,-371,191,937,-317,191,948,-419,182,913,-463,165,888,-266,177,945,-225,158,947,-191,143,944,-152,110,921,-142,91,908,-141,74,907,-148,58,906,-192,103,916,-186,107,918,-203,96,912,-168,127,934,-130,124,930,-119,101,916,-118,80,
+917,-127,63,917,-148,145,940,-106,128,949,-98,99,940,-101,74,937,-109,54,937,-125,154,958,-80,123,978,-74,86,968,-84,62,968,-92,36,967,-97,158,984,-66,-46,1077,-52,115,988,-49,80,989,-55,39,1005,-70,-1,1023,-66,147,992,-36,-35,1080,-28,113,998,-27,80,1007,
+-31,42,1021,-37,7,1041,-32,138,998,0,-31,1082,0,107,1007,0,77,1013,0,44,1027,0,12,1046,0,127,1007,-484,9,811,-441,-12,838,-386,-22,867,-324,-23,891,-263,-15,902,-214,1,909,-146,44,914,-513,150,844,-533,132,819,-542,112,803,-544,97,797,-543,84,794,-539,
+71,791,-513,33,795,-372,202,948,-311,203,962,-425,194,920,-472,176,886,-260,193,960,-213,177,957,-175,163,950,-561,121,796,-555,139,814,-535,160,842,-164,-163,976,-64,-135,1139,-31,-139,1164,0,-140,1167,-152,178,968,-116,183,991,-84,179,1006,-41,167,1005,0,169,1014,-373,215,
+960,-303,216,981,-436,207,931,-498,187,888,-242,209,983,-191,193,983,-374,247,985,-287,244,1009,-451,236,948,-524,213,893,-216,235,1015,-155,209,1005,-121,-69,1013,-451,-33,833,-209,-204,950,-560,102,787,-560,83,784,-554,66,782,-578,132,786,-574,157,803,-558,186,835,-391,-46,860,
+-428,-126,865,-580,107,775,-576,83,767,-571,57,768,-549,9,774,-153,-193,987,-95,-162,1118,-69,-169,1162,-40,-179,1190,0,-189,1197,-114,-162,1071,-186,-238,961,-369,290,1007,-273,297,1028,-459,279,957,-538,261,891,-169,294,1041,-113,232,1033,-602,151,762,-594,186,783,-581,226,823,-492,
+-104,825,-95,-56,1049,-602,116,753,-598,81,746,-589,48,746,-570,-10,757,-533,-156,812,0,238,1031,-51,231,1030,-371,347,1001,-273,354,1025,-459,332,951,-542,308,882,-202,992,770,0,314,1040,-74,316,1049,-374,402,991,-273,409,1020,-460,381,934,-542,349,862,-172,358,1040,0,371,
+1036,-72,361,1042,-172,417,1038,0,425,1035,-73,422,1033,-428,656,872,-319,693,926,-528,607,788,-591,527,678,-195,598,987,0,620,996,-93,611,990,-453,786,779,-332,846,838,-549,707,678,-614,609,564,-206,720,952,0,740,959,-98,735,957,-633,172,730,-625,212,755,-599,264,804,
+-628,130,713,-625,83,708,-615,39,709,-596,-40,729,-656,188,678,-643,240,714,-610,300,779,-657,134,659,-691,221,416,-672,332,476,-641,436,569,-707,105,374,-717,-9,350,-715,-127,340,-676,-342,384,-672,374,372,-647,496,457,-654,532,387,-87,-343,1175,-81,-337,1194,-89,-320,1205,-100,
+-291,1201,-102,-257,1188,-101,-200,1148,-128,-249,1125,-122,-199,1086,-159,-247,1010,-154,-223,1000,-170,-272,979,-94,-406,1047,-134,-384,1000,-147,-317,1104,-173,-361,959,-72,-209,1194,-42,-217,1215,0,-226,1219,-70,-286,1226,-34,-285,1242,0,-290,1248,-61,-320,1228,-28,-319,1244,0,-324,1249,-64,-359,
+1177,-59,-360,1190,-53,-341,1217,-26,-348,1230,0,-350,1236,-47,-374,1157,-39,-382,1164,-39,-366,1196,-18,-375,1201,0,-376,1205,-49,-388,1119,-39,-401,1121,-24,-391,1156,-13,-398,1153,0,-400,1150,-62,-399,1082,-58,-426,1084,-22,-411,1114,-11,-418,1110,0,-422,1106,-158,-356,999,-167,-328,1040,
+-127,-375,1011,-124,-342,1099,-130,-332,1103,-149,-340,1051,-135,-349,1060,-136,-362,1026,-146,-360,1011,-88,-349,1161,-69,-358,1163,-55,-369,1145,-55,-375,1113,-68,-380,1076,-88,-384,1046,-117,-402,1016,-113,-385,1020,-118,-312,1163,-173,-311,1027,-179,-337,975,-128,-278,1147,-164,-269,1019,-171,-281,988,-31,
+-438,1092,-15,-445,1092,0,-449,1090,-120,-369,1028,-112,-344,1089,-123,-346,1061,-123,-363,1040,-90,-353,1141,-74,-357,1145,-65,-363,1132,-62,-364,1104,-72,-362,1071,-88,-367,1046,-107,-372,1030,-78,-551,1106,-47,-545,1106,-19,-562,1113,-147,-396,990,-97,-431,1052,-126,-425,1020,-283,-684,915,0,-563,
+1117,-243,-613,977,-109,-335,1152,-106,-345,1139,-103,-348,1123,-114,-324,1163,-263,-634,946,-286,-668,917,-196,-732,973,-241,-714,943,-225,-521,995,-265,-700,925,-211,-571,1012,-212,-598,1009,-252,-551,980,-243,-596,985,-267,-622,946,-307,-668,907,-310,-692,905,-110,-354,1043,-105,-338,1082,-113,-341,1060,
+-117,-357,1047,-89,-354,1127,-80,-352,1125,-71,-346,1119,-71,-344,1094,-78,-341,1068,-89,-356,1050,-100,-353,1043,-96,-338,1110,-95,-331,1079,-105,-333,1058,-87,-334,1106,-84,-332,1085,-91,-331,1059,-80,-335,1106,-281,-720,913,-255,-741,930,-201,-765,966,-276,-667,920,-271,-678,920,-256,-689,930,-237,
+-701,949,-197,-720,979,-258,-637,946,-239,-623,973,-115,-572,1088,-180,-591,1039,-211,-605,1007,-235,-632,969,-208,-620,1003,-227,-637,965,-205,-628,996,-221,-642,954,-202,-637,981,-216,-644,948,-195,-639,972,-210,-644,936,-187,-641,962,-270,-662,921,-266,-674,922,-253,-640,943,-264,-661,922,-262,-670,
+923,-244,-643,941,-254,-662,920,-254,-666,920,-235,-647,934,-250,-661,916,-252,-666,914,-231,-647,927,-250,-656,899,-253,-662,895,-227,-645,916,-221,-648,925,-221,-659,944,-225,-676,952,-231,-688,951,-250,-681,932,-246,-676,932,-238,-664,924,-238,-657,912,-241,-661,888,-228,-651,898,-179,-606,1034,
+-177,-616,1025,-176,-631,1006,-50,-559,1114,-119,-588,1081,-118,-603,1069,-118,-624,1040,-22,-569,1119,0,-571,1121,-86,-565,1104,-87,-583,1096,-89,-600,1084,-90,-622,1051,-54,-582,1106,-58,-600,1094,-59,-622,1059,-25,-587,1111,-25,-603,1099,-30,-624,1064,0,-589,1113,0,-604,1100,0,-624,1066,-172,
+-637,995,-116,-632,1024,-89,-634,1030,-56,-636,1038,-29,-637,1043,0,-637,1044,-177,-646,960,-184,-658,977,-192,-683,985,-195,-699,983,-140,-779,986,-145,-729,1010,-124,-649,1008,-129,-660,1016,-139,-686,1022,-143,-708,1019,-62,-791,994,-72,-741,1038,-58,-653,1034,-58,-660,1041,-66,-690,1051,-70,-712,
+1050,0,-793,1000,0,-749,1054,0,-652,1048,0,-657,1053,0,-693,1058,0,-717,1061,-203,-633,986,-224,-639,960,-238,-645,939,-257,-660,921,-257,-667,922,-223,-668,950,-241,-670,931,-177,-623,1015,-119,-614,1055,-89,-613,1069,-59,-613,1078,-29,-615,1084,0,-615,1085,-187,-669,986,-131,-671,1022,
+-62,-672,1048,0,-671,1056,-88,-639,1007,-111,-639,1001,-160,-638,980,-55,-648,1026,-120,-642,1006,-171,-638,938,0,-648,1002,-24,-645,1001,-53,-639,998,0,-646,1045,-214,-636,923,-178,-634,949,-254,-649,877,-265,-656,869,-227,-639,903,-254,-669,868,-223,-665,883,-87,-625,1002,-108,-622,993,-156,
+-630,971,-63,-645,1008,-111,-639,990,-188,-652,903,0,-631,1006,-23,-626,1004,-54,-626,999,0,-652,1014,-228,-599,915,-183,-598,927,-289,-627,855,-302,-645,850,-246,-603,893,-271,-687,860,-237,-692,870,-70,-592,987,-100,-595,976,-152,-597,949,-73,-676,991,-126,-672,967,-201,-682,888,0,-600,
+1003,-21,-593,997,-44,-592,994,0,-688,999,-231,-543,920,-191,-536,946,-292,-601,848,-309,-641,835,-251,-553,897,-273,-725,854,-235,-735,868,-66,-543,989,-95,-539,982,-155,-534,962,-71,-725,984,-134,-714,952,-195,-727,890,0,-546,999,-17,-547,996,-42,-545,992,0,-735,1006,-235,-485,922,
+-190,-481,950,-297,-569,836,-318,-631,819,-259,-498,898,-274,-750,846,-233,-768,863,-63,-492,994,-91,-487,986,-155,-480,966,-68,-766,972,-137,-759,936,-191,-763,884,0,-499,1005,-16,-498,1000,-40,-492,997,0,-766,993,-240,-416,921,-194,-409,951,-315,-533,814,-333,-622,792,-267,-433,886,-279,
+-781,818,-236,-809,833,-65,-415,989,-94,-415,985,-154,-408,969,-52,-831,913,-145,-814,875,-190,-812,847,0,-441,988,-15,-434,993,-35,-425,993,0,-839,905,-231,-335,839,-185,-317,852,-341,-489,761,-372,-593,733,-270,-359,823,-300,-785,749,-251,-828,756,-60,-303,896,-91,-300,888,-147,-310,
+862,-70,-903,814,-144,-855,788,-199,-841,764,0,-339,893,-7,-328,900,-33,-314,900,0,-918,802,-233,-245,707,-197,-227,711,-373,-426,648,-393,-561,626,-283,-268,700,-326,-762,612,-270,-797,611,-66,-186,737,-98,-184,732,-162,-207,720,-72,-936,627,-160,-892,624,-222,-842,617,0,-236,738,
+-6,-218,741,-36,-199,739,0,-975,640,-281,-192,494,-246,-167,495,-409,-390,462,-422,-530,438,-324,-229,487,-343,-755,437,-294,-802,430,-89,-129,504,-130,-124,503,-204,-151,494,-85,-955,446,-173,-920,442,-246,-874,436,0,-186,520,-8,-166,510,-48,-144,507,0,-986,449,-284,-239,257,-244,
+-215,261,-421,-413,224,-408,-518,211,-330,-276,250,-346,-724,210,-322,-800,186,-92,-176,267,-132,-175,266,-206,-201,257,-89,-1080,93,-198,-937,71,-284,-889,118,0,-217,290,-17,-200,282,-54,-186,271,0,-1094,100,-251,-336,49,-210,-320,56,-379,-447,13,-362,-507,-17,-298,-359,38,-249,-643,
+-38,-240,-741,-44,-80,-293,67,-108,-297,70,-170,-319,74,-74,-876,-41,-131,-851,-47,-193,-808,-40,0,-314,89,-18,-306,77,-43,-298,70,0,-888,-37,-175,-465,-63,-163,-440,-63,-265,-494,-78,-246,-534,-76,-193,-472,-65,-193,-588,-73,-174,-608,-70,-60,-433,-63,-85,-451,-61,-132,-433,-65,
+-51,-643,-72,-95,-631,-65,-143,-626,-76,0,-462,-41,-19,-457,-43,-36,-436,-61,0,-636,-56,-280,-597,950,-331,-668,895,-296,580,965,-402,554,926,-492,512,853,-574,451,770,-690,208,519,-697,112,485,-672,299,575,-641,378,674,-195,-807,952,-140,-824,971,-62,-835,987,0,-825,994,-327,
+-701,887,-76,-1135,790,-156,-1123,765,-138,-873,962,-299,-745,898,-261,-771,920,-73,-894,1000,0,-1125,846,0,-900,1022,-197,-847,922,-581,-616,505,-613,-527,417,-543,-807,463,-649,-481,-18,-597,-731,144,-564,-832,189,-525,-898,255,-480,-946,334,-377,-1024,504,-73,-1160,726,-570,-790,-28,-154,-1144,
+701,0,-1135,794,-612,-719,-121,-564,-895,-72,-605,-837,-170,-567,-1028,-109,-608,-973,-207,-580,-1175,-144,-626,-1118,-242,-633,-1301,-188,-660,-1244,-287,-689,-1405,-250,-730,-1331,-348,-781,-1471,-307,-820,-1409,-404,-507,-919,98,-537,-862,41,-481,-1007,64,-534,-953,4,-493,-1118,25,-540,-1074,-37,-519,-1255,-6,
+-561,-1214,-70,-552,-1395,-48,-602,-1348,-113,-633,-1504,-100,-662,-1458,-174,-759,-1526,-226,-469,-970,156,-473,-1289,58,-507,-1430,26,-572,-1554,-17,0,-1158,726,-74,-1189,570,-151,-1178,540,0,-1193,580,-345,-1074,355,-67,-1209,424,-139,-1206,411,0,-1208,423,-314,-1135,291,-59,-1307,342,-124,-1301,330,0,
+-1312,356,-284,-1228,235,-62,-1464,346,-252,-1406,253,-125,-1451,326,0,-1468,355,-309,-1381,209,-280,-1552,211,-336,-1531,178,-203,-1568,243,-186,-1429,282,-618,-783,-304,-613,-920,-342,-611,-1064,-378,-662,-1173,-418,-738,-1269,-460,-829,-1354,-508,-561,-733,-442,-568,-871,-472,-596,-1004,-501,-635,-1129,-534,-707,-1245,
+-560,-788,-1344,-607,-465,-705,-569,-481,-838,-576,-522,-968,-599,-567,-1093,-618,-643,-1221,-651,-734,-1333,-698,-383,-679,-648,-388,-804,-667,-428,-940,-684,-467,-1065,-702,-553,-1210,-730,-649,-1338,-778,-301,-650,-732,-313,-779,-737,-342,-918,-755,-363,-1051,-771,-447,-1217,-808,-540,-1363,-856,-225,-615,-795,-234,-751,-796,
+-250,-893,-810,-266,-1045,-823,-322,-1220,-871,-408,-1384,-916,0,-570,-850,0,-707,-838,0,-848,-849,0,-1028,-864,0,-1239,-882,0,-1444,-951,-740,-139,123,-799,350,-196,-580,984,-581,-480,1067,-627,-771,603,-317,-744,720,-411,-786,239,-169,-709,-374,69,-737,-10,190,-734,-128,173,-700,-365,155,-729,
+119,214,-701,241,285,-786,278,-98,-791,198,-230,-793,114,-290,-751,-98,-307,-777,-17,-314,-671,942,-246,-455,1177,-305,0,1283,-314,-552,1101,-276,0,1291,53,0,1257,310,-358,1178,277,-658,-446,-120,-642,-658,-251,-597,-586,-397,-491,-573,-551,-405,-561,-644,-309,-528,-742,-224,-507,-798,-377,-1008,
+581,-490,-921,422,-541,-867,345,-584,-797,276,-619,-695,232,-380,455,975,-314,-779,872,-266,-819,901,-38,-263,1237,-292,-492,943,-540,-63,782,-578,-107,765,-498,-6,806,-532,26,789,-467,-65,831,-519,-28,794,-151,-80,975,-408,-85,861,-113,9,959,-640,-432,394,-641,-522,80,-655,-567,213,
+-236,-1107,642,-233,-1073,764,-493,-880,528,-303,-1033,709,-372,-988,651,-159,-1106,812,-78,-1122,840,-311,-1067,572,-235,-1090,713,-307,-1050,647,-287,-1111,422,-261,-1166,343,-204,-1190,382,-222,-1148,486,-441,-998,216,-405,-1321,121,-449,-1478,98,-677,-390,-19,-666,-399,-199,0,-451,-882,-718,-177,-349,-659,
+-189,-505,-576,-158,-645,-499,-128,-786,-392,-110,-887,-291,-96,-950,0,-89,-1059,-736,-101,-368,-683,-84,-542,-596,-50,-678,-515,-10,-825,-405,16,-917,-307,29,-987,0,34,-1107,-752,-20,-380,-688,51,-577,-608,91,-710,-518,131,-852,-422,158,-950,-326,174,-1021,0,189,-1136,-781,171,-366,-707,309,
+-567,-637,386,-719,-552,444,-857,-464,479,-944,-375,513,-1006,0,547,-1137,-789,300,-276,-769,513,-443,-698,625,-563,-623,719,-680,-520,805,-781,-427,883,-845,0,984,-923,-393,1206,28,-513,1128,28,-484,1106,268,-624,659,491,-626,1000,6,-712,800,-9,-567,778,614,-734,793,-213,-757,660,-150,
+-783,384,-111,-460,875,707,-334,944,749,-206,888,864,0,919,868,-94,911,869,-678,788,156,-595,989,235,-737,651,-5,-712,633,112,-73,-1178,662,-153,-1161,629,0,-1179,669,-647,-562,-156,-233,-1125,565,-305,-1084,495,-366,-1042,425,-623,-619,-52,-598,-693,29,-570,-787,87,-504,-921,191,-463,
+-968,264,-538,-866,139,-667,-502,-263,-693,-199,-409,-716,-104,-449,-739,13,-471,-767,229,-446,-782,382,-328,-767,489,-112,-582,918,408,-650,755,296,-691,608,217,-465,1049,476,0,1187,532,-89,1021,778,0,1035,779,-340,1121,498,-108,-1432,-947,-76,-568,-856,-77,-709,-849,-88,1178,532,-184,968,
+-901,-139,555,-1087,-71,-453,-874,-135,1281,52,-196,1264,-319,-122,189,-1112,-110,36,-1080,-95,-87,-1019,-97,1246,316,-77,-1035,-866,-77,-859,-850,-80,-1237,-884,-437,-1042,121,-407,-1061,176,-426,-1155,84,-381,-1172,141,-240,-1265,283,-187,-1289,312,-154,-583,-836,-207,-1227,-886,-225,1228,297,-153,-472,-843,
+-200,-89,-999,-161,-874,-837,-258,-1410,-938,-266,537,-1051,-234,184,-1070,-216,33,-1033,-326,939,-891,-314,1237,-318,-170,-1038,-853,-261,1254,43,-154,-723,-827,-204,1159,534,-364,139,910,-327,137,919,-402,134,899,-433,124,868,-453,116,842,-464,106,830,-467,99,822,-470,94,818,-469,90,818,-463,
+84,817,-454,78,831,-433,68,855,-411,60,881,-373,59,906,-330,57,916,-292,63,912,-256,65,899,-232,71,889,-285,130,917,-250,116,910,-232,106,910,-225,94,900,-219,87,897,-219,81,893,-227,77,891,-228,99,906,-367,137,890,-327,137,900,-407,132,872,-434,127,846,-452,117,
+824,-462,112,814,-467,104,806,-466,99,802,-466,94,799,-467,90,797,-459,79,806,-434,66,828,-411,63,856,-376,57,883,-326,59,896,-291,60,894,-250,68,877,-235,74,870,-281,131,899,-246,120,892,-230,113,884,-226,98,881,-221,91,878,-220,86,877,-225,82,874,-230,104,881,
+-366,184,903,-323,184,913,-407,176,885,-434,163,863,-456,147,843,-471,131,828,-479,119,819,-483,106,813,-485,92,813,-484,80,800,-470,54,816,-449,34,836,-420,15,856,-371,10,875,-315,-2,898,-270,6,893,-238,19,883,-206,40,868,-273,174,913,-235,156,903,-208,136,888,-186,
+103,864,-184,88,858,-185,75,856,-191,60,862,-193,117,876,-366,225,870,-318,225,878,-407,208,854,-437,191,836,-460,171,822,-477,151,810,-487,131,801,-494,111,797,-496,94,794,-493,79,792,-479,44,800,-461,18,811,-426,-9,826,-378,-27,841,-313,-36,847,-263,-24,844,-230,-9,
+836,-192,24,828,-265,215,878,-220,189,869,-192,160,857,-171,111,839,-169,92,835,-170,73,831,-178,51,828,-176,134,845,-363,249,833,-313,250,837,-406,232,822,-436,209,808,-459,189,797,-478,168,786,-489,144,776,-495,120,770,-496,98,767,-493,79,764,-479,40,765,-460,13,773,
+-428,-18,783,-377,-41,791,-311,-51,796,-260,-36,797,-225,-20,796,-188,15,795,-261,242,836,-214,211,831,-182,180,821,-160,119,806,-159,97,802,-161,74,797,-170,47,796,-168,148,814,-359,259,801,-310,260,804,-400,244,793,-432,221,784,-454,202,772,-472,178,763,-484,153,755,-490,
+126,748,-491,102,745,-489,82,740,-474,43,740,-455,12,744,-422,-17,749,-375,-43,754,-311,-53,760,-258,-40,763,-225,-22,765,-187,13,767,-258,250,803,-214,222,799,-182,191,792,-157,126,781,-156,101,778,-159,75,773,-169,47,770,-164,158,786,-355,263,774,-156,105,759,-396,250,
+770,-185,197,769,-451,207,753,-466,183,745,-486,130,732,-488,106,728,-257,-36,738,-469,43,721,-450,16,722,-420,-13,724,-372,-38,727,-309,-49,732,-484,84,723,-226,-20,742,-188,16,746,-479,158,738,-215,228,773,-257,255,776,-428,227,763,-158,133,761,-308,264,776,-159,79,755,
+-169,49,750,-166,165,766,-351,263,750,-158,110,741,-389,250,748,-189,201,748,-444,210,735,-461,187,728,-477,136,716,-478,111,711,-257,-29,714,-462,51,702,-445,22,701,-415,-6,700,-368,-30,702,-307,-41,708,-478,87,707,-226,-14,721,-189,20,726,-472,162,722,-218,229,750,-259,
+254,751,-420,230,741,-160,137,742,-306,262,751,-160,84,737,-170,54,732,-171,170,745,-346,259,726,-163,114,719,-383,250,724,-195,202,724,-436,211,714,-453,190,710,-468,142,697,-470,118,693,-258,-17,689,-453,59,683,-436,32,679,-407,6,676,-363,-16,677,-305,-26,682,-467,95,
+689,-230,-4,697,-192,28,704,-463,167,704,-223,228,725,-261,250,726,-413,230,719,-168,142,720,-304,259,726,-165,89,716,-175,60,710,-177,173,722,-342,249,695,-176,121,690,-374,241,694,-208,200,695,-421,207,686,-438,188,684,-452,145,673,-452,123,668,-264,3,661,-438,70,657,
+-421,48,652,-396,23,649,-356,3,649,-306,-4,654,-451,102,665,-236,13,668,-203,42,675,-448,168,678,-233,222,695,-267,240,695,-400,225,691,-181,147,691,-305,248,695,-178,98,687,-187,71,681,-191,174,693,-353,85,608,-344,73,609,-338,62,611,-316,59,611,-360,117,607,-299,
+74,609,-287,92,607,-358,158,615,-295,191,628,-306,198,632,-343,191,628,-277,152,615,-315,205,636,-275,123,610,-279,107,608,-281,167,619,-360,104,607,-293,82,608,-246,52,634,-416,98,632,-222,172,652,-217,88,642,-209,110,646,-309,228,659,-214,149,651,-380,210,655,-282,221,
+656,-256,207,655,-417,166,645,-231,66,636,-260,42,631,-419,111,634,-310,29,626,-347,36,625,-375,51,625,-396,68,627,-408,86,630,-279,35,629,-420,128,636,-420,147,640,-330,-1556,-996,-140,-1570,-997,-494,-1526,-982,-643,-1482,-927,-763,-1445,-853,-826,-1433,-759,-881,-1425,-660,-943,-1437,-555,
+-946,-1486,-448,-914,-1546,-352,-391,-1507,140,-360,-1354,168,-336,-1198,188,-361,-1093,234,-396,-1033,284,-418,-1005,344,-429,-986,419,-435,-964,504,-437,-937,589,-337,-750,858,-315,-724,889,-302,-710,903,-265,-684,924,-258,-679,926,-254,-674,926,-251,-669,924,-248,-666,919,-247,-661,908,-249,-660,889,-260,
+-665,870,-287,-665,854,-289,-682,845,-293,-693,835,-305,-705,809,-340,-695,744,-376,-661,620,-383,-644,435,-367,-615,209,-304,-572,-37,-219,-560,-75,-230,-483,-72,-338,-403,26,-375,-345,238,-366,-310,475,-339,-336,673,-307,-420,794,-290,-482,852,-276,-534,867,-269,-575,871,-267,-613,874,-239,-643,
+889,-238,-649,903,-241,-654,917,-246,-653,923,-250,-652,926,-256,-652,926,-263,-650,928,-271,-653,927,-289,-645,921,-306,-635,915,-690,120,538,-684,202,568,-667,282,626,-632,351,720,-564,419,809,-478,469,886,-390,503,953,-285,523,986,-184,540,1007,-86,551,1008,0,559,1011,-322,146,944,
+-362,148,936,-401,140,925,-439,128,899,-466,114,867,-474,108,857,-479,99,840,-480,95,829,-478,87,821,-474,79,821,-465,66,835,-450,54,863,-418,44,897,-377,39,921,-327,39,927,-285,43,928,-250,46,918,-208,58,902,-281,138,940,-243,125,932,-215,109,924,-188,91,906,-178,
+86,898,-176,78,895,-181,70,896,-196,99,916,-158,60,907,-234,147,943,-201,130,937,-410,163,913,-485,138,861,-501,121,835,-509,106,818,-511,94,808,-512,83,806,-487,42,810,-506,72,806,-381,7,888,-428,12,862,-330,5,905,-282,9,912,-182,44,910,-239,19,913,-462,27,
+828,-179,115,926,-152,75,906,-160,102,914,-155,89,906,-275,161,941,-365,173,932,-319,170,944,-452,151,892,-353,-218,905,-96,-308,1204,-182,-314,961,-31,-299,1244,-68,-303,1229,0,-306,1248,-174,-293,1020,-183,-309,977,-125,-296,1158,-202,-113,938,-282,-151,917,-328,-121,891,-226,-84,911,
+-32,-88,1124,0,-87,1127,-65,-91,1115,-494,-242,836,-553,-205,787,-251,-263,941,-286,-329,937,-171,-259,973,-71,-258,1219,-20,-475,1088,0,-477,1087,-101,-470,1061,-38,-469,1086,-248,-363,944,-488,64,811,-476,68,819,-466,74,833,-222,48,908,-230,60,902,-216,39,909,-193,26,909,-512,
+57,799,-176,21,913,-531,55,793,-161,-58,944,-563,38,768,-132,-173,1024,-580,21,747,-105,-23,998,-604,0,716,-704,-232,352,-138,-207,1034,-145,-241,1056,-156,-299,1095,-152,-262,1073,-728,-279,98,-717,-254,159,-547,48,785,-131,-38,965,-461,82,823,-242,68,890,-464,83,800,-240,72,
+870,-478,68,806,-221,29,875,-488,63,795,-210,5,832,-488,62,764,-205,-5,796,-484,63,739,-205,-7,765,-478,64,721,-206,-5,743,-470,70,704,-207,0,723,-463,77,686,-211,9,701,-447,85,663,-219,24,671,-409,181,648,-397,196,652,-236,190,654,-359,222,657,-208,128,649,
+-337,228,660,-468,70,826,-226,54,907,-499,60,806,-207,31,911,-158,-282,1083,-155,6,918,-469,-182,853,0,-265,1244,-141,-472,1041,-204,-401,956,-188,-481,1012,-65,-467,1077,-192,-315,954,-367,-545,896,-338,-468,921,-357,-713,860,-359,-673,874,-330,-626,905,-304,-573,943,-217,-294,948,-301,
+-236,928,-332,-303,922,-326,-560,924,-386,-283,900,-526,-378,749,-578,-325,696,-544,-451,692,-593,-389,626,-366,-621,884,-390,-679,848,-82,-958,1003,-148,-939,961,-208,-907,910,-267,-866,867,-329,-813,845,0,-958,1021,-358,-779,828,-380,-727,828,-287,-955,825,-228,-1000,866,-163,-1038,912,-82,-1061,
+947,-417,-777,756,-391,-843,755,0,-1068,957,-342,-900,786,-431,-619,815,-434,-698,778,-603,-155,738,-633,-264,645,-629,-313,570,-628,-85,694,-659,-191,597,-667,-236,531,-634,-35,665,-676,-121,559,-684,-159,494,-640,15,647,-685,-47,531,-689,-78,465,-651,71,646,-691,35,521,-698,17,466,
+-417,604,899,-583,489,725,0,677,982,-97,671,974,-202,659,969,-703,106,429,-310,635,945,-513,562,824,-691,214,467,-675,315,524,-644,406,622,-704,-106,404,-709,2,408,-692,-197,418,-670,-282,450,-636,-364,482,-605,-447,533,-413,-687,816,-568,-533,618,-251,-33,900,-279,-915,846,0,
+-1025,997,-405,-751,792,-224,-963,892,-83,-1020,979,-161,-1000,944,-378,-809,791,-332,-865,810,-400,-616,857,-320,-46,886,-81,-1090,916,-163,-1068,881,-231,-1030,835,-294,-984,796,-353,-931,755,0,-1097,925,-404,-874,719,-437,-807,712,-456,-709,722,-546,654,747,-604,566,626,-442,713,835,-327,760,
+896,-669,352,428,-644,464,518,-722,-144,291,-726,-18,300,-713,102,323,-682,-392,305,-693,228,366,-590,-727,388,-629,-630,336,-654,-510,313,0,817,926,-96,812,927,-206,794,923,-705,-271,299,-125,26,936,-195,-11,906,-315,-78,886,-245,-173,932,-184,-133,956,-132,-140,1015,-142,-108,998,
+-111,-131,1059,-116,-99,1041,-92,-132,1103,-90,-94,1088,-269,-517,961,-467,426,913,-548,385,838,-621,329,754,-659,265,666,-676,199,616,-680,126,589,-178,479,1024,0,-275,-971,-85,-281,-955,-177,-291,-923,-256,-310,-862,-345,-330,-786,-451,-350,-672,-534,-371,-565,-622,-365,-452,-668,-351,-360,-674,
+-304,-287,-673,-358,-258,-664,-428,-333,-510,-462,-549,-427,-456,-646,-325,-431,-748,-237,-405,-819,-165,-382,-886,-80,-364,-916,0,-359,-927,-609,-453,-437,-384,-455,888,-429,-441,846,-408,-542,855,-447,-530,804,-463,-617,761,-79,-1109,879,-160,-1089,848,-231,-1053,803,-298,-1011,757,-365,-961,708,0,-1116,
+886,-428,-902,665,-472,-837,630,-516,-703,609,-509,-591,698,-489,-502,752,-476,-421,798,-232,-55,899,-431,-264,871,-400,-196,881,-170,-27,917,-140,-11,939,-358,95,607,-307,67,609,-359,131,608,-359,144,610,-355,171,619,-349,181,622,-287,180,623,-337,199,633,-274,138,613,-331,205,636,
+-278,466,1009,-80,490,1023,0,496,1024,-271,-430,944,-312,-397,931,-509,-307,793,-567,-258,752,-622,-201,705,-645,-137,648,-661,-80,611,-669,-18,588,-675,53,577,-242,-470,973,-408,-350,885,-360,-371,912,-456,-342,842,-112,-557,1083,-142,-749,995,-62,-762,1010,0,-770,1010,-276,-692,917,-278,
+-651,927,-183,-584,1035,-178,-553,1030,0,-522,1087,-20,-520,1089,-44,-509,1090,-72,-514,1087,-107,-526,1081,-112,-412,982,-110,-484,978,-114,-537,970,-116,-599,959,-150,-597,1059,-151,-609,1049,-147,-627,1025,-152,-581,1065,-166,-190,265,-168,-136,500,-115,-187,729,-108,-304,881,-123,-628,984,-129,-636,
+997,-149,-618,1037,-145,-636,1012,-148,-538,1056,-149,-571,1061,-104,-451,-61,-139,-305,68,-682,877,-495,0,1175,-670,-780,443,-230,-205,1147,-665,-339,1123,-663,-794,164,-266,-395,684,-976,-481,654,-888,-729,411,-512,-792,242,-328,-586,592,-791,-659,508,-651,0,773,-1056,-780,312,-396,-162,757,-1041,
+-288,720,-1015,-787,71,-306,-696,189,-592,-766,114,-377,-442,315,-966,-535,287,-873,-620,245,-736,0,368,-1134,-348,338,-1035,-753,129,-472,-131,365,-1113,-248,355,-1082,-679,403,307,-750,499,-9,-733,488,78,-716,467,161,-713,267,229,-774,379,-30,-763,368,33,-748,344,102,-742,123,151,-782,
+285,-41,-774,274,12,-762,245,67,-675,-392,-93,-681,-360,-159,-731,-160,-292,-696,-278,-239,-685,-316,-207,-745,-20,139,-763,-163,38,-886,195,-121,-795,-338,-15,-846,155,-56,-898,172,-174,-904,91,-251,-876,-91,-268,-892,-22,-281,-821,-367,-50,-765,-286,15,-904,132,-221,-901,42,-270,-758,-18,
+47,-814,123,-29,-786,88,-1,-773,60,20,-819,-378,-93,-833,-357,-121,-857,-165,-252,-856,-261,-192,-848,-298,-155,-756,-81,47,-767,-160,10,-909,159,-113,-798,-310,-32,-869,123,-55,-932,149,-161,-954,64,-232,-918,-99,-274,-932,-41,-272,-832,-343,-65,-770,-255,1,-949,104,-206,-952,25,-250,
+-763,-37,20,-841,96,-27,-811,61,-6,-785,32,5,-842,-362,-89,-853,-345,-129,-897,-174,-250,-886,-261,-188,-876,-288,-159,-760,-88,20,-781,-154,-10,-885,117,-117,-790,-279,-38,-850,94,-63,-906,113,-160,-918,54,-219,-921,-107,-249,-918,-46,-248,-819,-298,-62,-773,-240,-11,-914,90,-194,-918,
+17,-237,-765,-52,5,-830,70,-34,-810,37,-15,-792,12,-5,-847,-310,-93,-867,-302,-128,-913,-156,-235,-891,-230,-185,-884,-272,-146,-764,-94,-1,-784,-138,-53,-850,92,-117,-788,-238,-42,-805,77,-75,-872,90,-152,-892,32,-191,-911,-112,-214,-912,-62,-210,-828,-253,-53,-758,-211,-31,-884,65,
+-170,-902,-3,-200,-764,-71,-15,-808,45,-51,-806,14,-31,-796,-8,-19,-834,-260,-79,-846,-235,-106,-907,-134,-212,-874,-186,-174,-852,-217,-137,-760,-103,-26,-748,-119,-53,-827,13,-108,-729,-213,-64,-794,8,-88,-851,10,-120,-880,-10,-146,-881,-93,-180,-885,-67,-174,-796,-220,-77,-722,-193,-53,
+-867,4,-133,-888,-34,-161,-761,-81,-37,-783,-4,-71,-791,-21,-55,-787,-40,-45,-816,-209,-87,-804,-200,-112,-871,-118,-182,-833,-164,-158,-810,-187,-131,-754,-98,-41,-767,-77,-60,-787,-115,-167,-810,-136,-174,-772,-69,-48,-750,-97,-52,-770,-182,-150,-793,-160,-167,-823,-112,-177,-750,-186,-137,-738,
+-192,-121,-785,-52,-55,-788,-36,-66,-787,-21,-74,-759,-86,-48,-861,-46,-151,-849,-23,-128,-713,-163,-65,-727,-194,-101,-850,-72,-168,-838,-92,-176,-858,-31,-139,-836,-18,-115,0,-189,-1008,-90,-190,-993,-184,-197,-950,-276,-206,-905,-571,850,525,-461,976,630,-375,-222,-843,-634,709,403,-670,572,
+308,-479,-244,-735,0,1129,668,-334,1040,642,-84,1117,667,-553,-266,-599,-681,-280,-381,-697,-243,-322,-200,1089,660,-637,-279,-467,-696,437,237,-723,310,165,-750,199,111,-712,-221,-269,-761,30,38,-857,-210,-231,-769,6,15,-897,-205,-230,-772,-14,0,-903,-195,-212,-779,-38,-14,-892,-166,-195,
+-776,-61,-39,-852,-140,-173,-797,-16,-85,-717,-182,-76,-820,-16,-102,-739,-112,-64,-789,37,-83,-755,-99,-34,-759,-123,-54,-870,-162,-158,-847,-184,-123,-797,-4,-46,-783,20,-65,-733,-207,-45,-892,13,-163,-903,-19,-178,-833,-207,-75,-813,-219,-68,-761,-78,-30,-792,-28,-36,-877,35,-146,-861,
+46,-130,-912,-99,-194,-910,-64,-192,-913,-124,-193,-838,-193,-100,-740,-228,-52,-834,49,-109,-778,-54,-29,-898,-145,-176,-758,-133,-152,-746,-104,-78,-757,-71,-82,-761,-60,-94,-821,-32,-119,-860,-237,-140,-761,-101,-17,-859,110,-122,-785,-38,-87,-758,-88,-61,-885,74,-187,-796,0,-11,-789,-144,
+-35,-816,-274,-59,-738,-162,-146,-725,-171,-127,-825,-51,-146,-827,-36,-127,-780,-65,-160,-812,-30,-109,-734,-113,-78,-777,-72,-163,-785,-49,-141,-749,-99,-69,-757,-152,-156,-777,-135,-163,-794,-97,-171,-774,-63,-70,-779,-50,-80,-778,-55,-151,-797,-44,-129,-743,-146,-146,-732,-150,-134,-890,-180,-208,
+-782,-27,-6,-720,-129,-84,-721,-171,-99,-815,-68,-163,-724,-125,-90,-719,-149,-112,-805,-84,-173,-829,-42,-137,-796,-41,-119,-756,-82,-74,-776,-98,-161,-792,-33,-94,-717,-149,-87,-795,-39,-111,-732,-115,-86,-895,6,-228,-820,57,-45,-794,-256,-39,-778,-83,-162,-771,-117,-156,-856,-263,-115,-902,
+-59,-228,-875,105,-160,-768,-63,-6,-774,-48,-99,-753,-94,-75,-787,-39,-100,-719,-137,-100,-891,43,-212,-839,-281,-89,-903,-145,-222,-905,-115,-230,-807,21,-24,-871,-210,-178,-832,86,-73,-765,-224,-22,-759,-54,-125,-747,-84,-113,-748,-70,-121,-743,-103,-103,-734,-118,-95,-748,-93,-88,-758,-76,
+-146,-760,-91,-145,-761,-59,-147,-764,-107,-147,-751,-127,-143,-743,-110,-117,-729,-127,-107,-749,-67,-107,-745,-78,-97,-762,-52,-112,-743,-107,-85,-762,-55,-138,-750,-89,-128,-752,-73,-134,-765,-63,-155,-768,-91,-154,-766,-77,-155,-750,-111,-132,-732,-132,-119,-756,-101,-30,-854,-199,-129,-787,39,-59,
+-905,-8,-190,-832,-228,-58,-794,-18,-28,-881,55,-162,-915,-110,-207,-910,-131,-203,-787,61,-81,-775,-133,-56,-881,-172,-168,-804,8,-39,-751,-207,-36,-892,28,-179,-846,-224,-70,-762,-75,-22,-866,76,-143,-914,-66,-202,-851,-212,-97,-766,-230,-48,-842,73,-114,-779,-47,-21,-897,-157,-187,-855,
+-11,-244,-853,153,-169,-829,158,-122,-845,-89,-248,-761,-165,57,-754,-291,26,-869,114,-207,-867,87,-222,-769,-358,4,-786,-383,-41,-803,-355,-116,-802,-290,-142,-757,-68,69,-758,8,72,-807,-254,-171,-782,123,5,-770,97,35,-865,48,-237,-794,137,-31,-809,145,-65,-789,-381,-80,-829,-158,
+-223,-761,63,58,-819,-203,-200,-803,-10,-261,-792,140,-187,-791,-87,-263,-746,-153,84,-805,89,-237,-733,-355,18,-750,-344,-111,-755,49,99,-771,183,8,-776,186,-82,-771,-159,-240,-781,160,-136,-739,-288,52,-797,115,-216,-741,-385,-25,-752,-292,-141,-749,-46,98,-756,-259,-189,-764,156,48,
+-804,49,-248,-770,192,-36,-736,-371,-65,-761,115,80,-763,-209,-213,-325,140,930,-364,140,927,-469,98,832,-465,105,848,-459,110,858,-437,124,886,-403,134,913,-283,130,927,-197,80,890,-208,74,884,-224,69,893,-205,92,897,-210,100,908,-196,85,894,-459,75,837,-252,64,909,-287,
+61,922,-220,106,913,-328,58,926,-247,118,918,-374,56,923,-416,60,891,-442,65,862,-467,84,825,-469,91,822,-471,94,825,-234,65,897,-462,79,831,364,139,934,324,141,942,363,156,936,322,154,945,364,168,934,322,166,945,404,134,923,405,148,922,407,157,918,441,123,
+898,441,137,900,449,145,897,464,109,870,471,118,865,479,128,866,468,103,855,481,111,851,492,117,842,477,95,842,486,101,832,498,105,825,477,93,831,489,94,821,500,94,814,475,86,826,487,87,815,498,85,810,470,80,826,482,77,814,495,74,810,462,71,838,
+470,57,829,478,47,820,447,60,866,451,45,854,458,36,841,417,52,897,420,32,889,424,21,879,379,19,901,376,28,912,377,48,926,331,18,914,329,28,920,326,49,934,285,22,917,285,33,921,287,53,928,244,29,916,249,39,917,248,57,916,192,49,906,202,
+53,902,218,64,899,284,132,938,279,146,938,277,156,939,247,118,928,240,131,935,235,139,939,217,104,921,209,115,924,203,121,931,189,90,899,179,94,908,168,97,909,183,83,892,172,86,903,164,88,904,184,79,890,170,75,901,162,74,905,192,70,891,173,66,
+902,164,64,905,471,18,816,434,3,847,384,-7,878,327,-8,897,274,-4,906,228,10,910,168,43,909,496,145,852,513,126,826,523,109,810,525,95,802,526,84,801,523,72,799,498,39,800,371,191,937,317,191,948,419,182,913,463,165,888,266,177,945,225,158,947,
+191,143,944,152,110,921,142,91,908,141,74,907,148,58,906,192,103,916,186,107,918,203,96,912,168,127,934,130,124,930,119,101,916,118,80,917,127,63,917,148,145,940,106,128,949,98,99,940,101,74,937,109,54,937,125,154,958,80,123,978,74,86,968,84,
+62,968,92,36,967,97,158,984,66,-46,1077,52,115,988,49,80,989,55,39,1005,70,-1,1023,66,147,992,36,-35,1080,28,113,998,27,80,1007,31,42,1021,37,7,1041,32,138,998,484,9,811,441,-12,838,386,-22,867,324,-23,891,263,-15,902,214,1,909,146,44,
+914,513,150,844,533,132,819,542,112,803,544,97,797,543,84,794,539,71,791,513,33,795,372,202,948,311,203,962,425,194,920,472,176,886,260,193,960,213,177,957,175,163,950,561,121,796,555,139,814,535,160,842,164,-163,976,64,-135,1139,31,-139,1164,152,178,968,
+116,183,991,84,179,1006,41,167,1005,373,215,960,303,216,981,436,207,931,498,187,888,242,209,983,191,193,983,374,247,985,287,244,1009,451,236,948,524,213,893,216,235,1015,155,209,1005,121,-69,1013,451,-33,833,209,-204,950,560,102,787,560,83,784,554,66,782,578,
+132,786,574,157,803,558,186,835,391,-46,860,428,-126,865,580,107,775,576,83,767,571,57,768,549,9,774,153,-193,987,95,-162,1118,69,-169,1162,40,-179,1190,114,-162,1071,186,-238,961,369,290,1007,273,297,1028,459,279,957,538,261,891,169,294,1041,113,232,1033,602,151,
+762,594,186,783,581,226,823,492,-104,825,95,-56,1049,602,116,753,598,81,746,589,48,746,570,-10,757,533,-156,812,51,231,1030,371,347,1001,273,354,1025,459,332,951,542,308,882,202,992,770,74,316,1049,374,402,991,273,409,1020,460,381,934,542,349,862,172,358,1040,
+72,361,1042,172,417,1038,73,422,1033,428,656,872,319,693,926,528,607,788,591,527,678,195,598,987,93,611,990,453,786,779,332,846,838,549,707,678,614,609,564,206,720,952,98,735,957,633,172,730,625,212,755,599,264,804,628,130,713,625,83,708,615,39,709,596,
+-40,729,656,188,678,643,240,714,610,300,779,657,134,659,691,221,416,672,332,476,641,436,569,707,105,374,717,-9,350,715,-127,340,676,-342,384,672,374,372,647,496,457,654,532,387,87,-343,1175,81,-337,1194,89,-320,1205,100,-291,1201,102,-257,1188,101,-200,1148,128,-249,
+1125,122,-199,1086,159,-247,1010,154,-223,1000,170,-272,979,94,-406,1047,134,-384,1000,147,-317,1104,173,-361,959,72,-209,1194,42,-217,1215,70,-286,1226,34,-285,1242,61,-320,1228,28,-319,1244,64,-359,1177,59,-360,1190,53,-341,1217,26,-348,1230,47,-374,1157,39,-382,1164,39,-366,1196,
+18,-375,1201,49,-388,1119,39,-401,1121,24,-391,1156,13,-398,1153,62,-399,1082,58,-426,1084,22,-411,1114,11,-418,1110,158,-356,999,167,-328,1040,127,-375,1011,124,-342,1099,130,-332,1103,149,-340,1051,135,-349,1060,136,-362,1026,146,-360,1011,88,-349,1161,69,-358,1163,55,-369,1145,55,
+-375,1113,68,-380,1076,88,-384,1046,117,-402,1016,113,-385,1020,118,-312,1163,173,-311,1027,179,-337,975,128,-278,1147,164,-269,1019,171,-281,988,31,-438,1092,15,-445,1092,120,-369,1028,112,-344,1089,123,-346,1061,123,-363,1040,90,-353,1141,74,-357,1145,65,-363,1132,62,-364,1104,72,-362,
+1071,88,-367,1046,107,-372,1030,78,-551,1106,47,-545,1106,19,-562,1113,147,-396,990,97,-431,1052,126,-425,1020,283,-684,915,243,-613,977,109,-335,1152,106,-345,1139,103,-348,1123,114,-324,1163,263,-634,946,286,-668,917,196,-732,973,241,-714,943,225,-521,995,265,-700,925,211,-571,1012,
+212,-598,1009,252,-551,980,243,-596,985,267,-622,946,307,-668,907,310,-692,905,110,-354,1043,105,-338,1082,113,-341,1060,117,-357,1047,89,-354,1127,80,-352,1125,71,-346,1119,71,-344,1094,78,-341,1068,89,-356,1050,100,-353,1043,96,-338,1110,95,-331,1079,105,-333,1058,87,-334,1106,84,
+-332,1085,91,-331,1059,80,-335,1106,281,-720,913,255,-741,930,201,-765,966,276,-667,920,271,-678,920,256,-689,930,237,-701,949,197,-720,979,258,-637,946,239,-623,973,115,-572,1088,180,-591,1039,211,-605,1007,235,-632,969,208,-620,1003,227,-637,965,205,-628,996,221,-642,954,202,-637,
+981,216,-644,948,195,-639,972,210,-644,936,187,-641,962,270,-662,921,266,-674,922,253,-640,943,264,-661,922,262,-670,923,244,-643,941,254,-662,920,254,-666,920,235,-647,934,250,-661,916,252,-666,914,231,-647,927,250,-656,899,253,-662,895,227,-645,916,221,-648,925,221,-659,944,
+225,-676,952,231,-688,951,250,-681,932,246,-676,932,238,-664,924,238,-657,912,241,-661,888,228,-651,898,179,-606,1034,177,-616,1025,176,-631,1006,50,-559,1114,119,-588,1081,118,-603,1069,118,-624,1040,22,-569,1119,86,-565,1104,87,-583,1096,89,-600,1084,90,-622,1051,54,-582,1106,58,
+-600,1094,59,-622,1059,25,-587,1111,25,-603,1099,30,-624,1064,172,-637,995,116,-632,1024,89,-634,1030,56,-636,1038,29,-637,1043,177,-646,960,184,-658,977,192,-683,985,195,-699,983,140,-779,986,145,-729,1010,124,-649,1008,129,-660,1016,139,-686,1022,143,-708,1019,62,-791,994,72,-741,
+1038,58,-653,1034,58,-660,1041,66,-690,1051,70,-712,1050,203,-633,986,224,-639,960,238,-645,939,257,-660,921,257,-667,922,223,-668,950,241,-670,931,177,-623,1015,119,-614,1055,89,-613,1069,59,-613,1078,29,-615,1084,187,-669,986,131,-671,1022,62,-672,1048,88,-639,1007,111,-639,1001,
+160,-638,980,55,-648,1026,120,-642,1006,171,-638,938,24,-645,1001,53,-639,998,214,-636,923,178,-634,949,254,-649,877,265,-656,869,227,-639,903,254,-669,868,223,-665,883,87,-625,1002,108,-622,993,156,-630,971,63,-645,1008,111,-639,990,188,-652,903,23,-626,1004,54,-626,999,228,
+-599,915,183,-598,927,289,-627,855,302,-645,850,246,-603,893,271,-687,860,237,-692,870,70,-592,987,100,-595,976,152,-597,949,73,-676,991,126,-672,967,201,-682,888,21,-593,997,44,-592,994,231,-543,920,191,-536,946,292,-601,848,309,-641,835,251,-553,897,273,-725,854,235,-735,
+868,66,-543,989,95,-539,982,155,-534,962,71,-725,984,134,-714,952,195,-727,890,17,-547,996,42,-545,992,235,-485,922,190,-481,950,297,-569,836,318,-631,819,259,-498,898,274,-750,846,233,-768,863,63,-492,994,91,-487,986,155,-480,966,68,-766,972,137,-759,936,191,-763,884,
+16,-498,1000,40,-492,997,240,-416,921,194,-409,951,315,-533,814,333,-622,792,267,-433,886,279,-781,818,236,-809,833,65,-415,989,94,-415,985,154,-408,969,52,-831,913,145,-814,875,190,-812,847,15,-434,993,35,-425,993,231,-335,839,185,-317,852,341,-489,761,372,-593,733,270,
+-359,823,300,-785,749,251,-828,756,60,-303,896,91,-300,888,147,-310,862,70,-903,814,144,-855,788,199,-841,764,7,-328,900,33,-314,900,233,-245,707,197,-227,711,373,-426,648,393,-561,626,283,-268,700,326,-762,612,270,-797,611,66,-186,737,98,-184,732,162,-207,720,72,-936,
+627,160,-892,624,222,-842,617,6,-218,741,36,-199,739,281,-192,494,246,-167,495,409,-390,462,422,-530,438,324,-229,487,343,-755,437,294,-802,430,89,-129,504,130,-124,503,204,-151,494,85,-955,446,173,-920,442,246,-874,436,8,-166,510,48,-144,507,284,-239,257,244,-215,261,
+421,-413,224,408,-518,211,330,-276,250,346,-724,210,322,-800,186,92,-176,267,132,-175,266,206,-201,257,89,-1080,93,198,-937,71,284,-889,118,17,-200,282,54,-186,271,251,-336,49,210,-320,56,379,-447,13,362,-507,-17,298,-359,38,249,-643,-38,240,-741,-44,80,-293,67,108,
+-297,70,170,-319,74,74,-876,-41,131,-851,-47,193,-808,-40,18,-306,77,43,-298,70,175,-465,-63,163,-440,-63,265,-494,-78,246,-534,-76,193,-472,-65,193,-588,-73,174,-608,-70,60,-433,-63,85,-451,-61,132,-433,-65,51,-643,-72,95,-631,-65,143,-626,-76,19,-457,-43,36,-436,
+-61,280,-597,950,331,-668,895,296,580,965,402,554,926,492,512,853,574,451,770,690,208,519,697,112,485,672,299,575,641,378,674,195,-807,952,140,-824,971,62,-835,987,327,-701,887,76,-1135,790,156,-1123,765,138,-873,962,299,-745,898,261,-771,920,73,-894,1000,197,-847,922,
+581,-616,505,613,-527,417,543,-807,463,649,-481,-18,597,-731,144,564,-832,189,525,-898,255,480,-946,334,377,-1024,504,73,-1160,726,570,-790,-28,154,-1144,701,612,-719,-121,564,-895,-72,605,-837,-170,567,-1028,-109,608,-973,-207,580,-1175,-144,626,-1118,-242,633,-1301,-188,660,-1244,-287,689,
+-1405,-250,730,-1331,-348,781,-1471,-307,820,-1409,-404,507,-919,98,537,-862,41,481,-1007,64,534,-953,4,493,-1118,25,540,-1074,-37,519,-1255,-6,561,-1214,-70,552,-1395,-48,602,-1348,-113,633,-1504,-100,662,-1458,-174,759,-1526,-226,469,-970,156,473,-1289,58,507,-1430,26,572,-1554,-17,74,-1189,
+570,151,-1178,540,345,-1074,355,67,-1209,424,139,-1206,411,314,-1135,291,59,-1307,342,124,-1301,330,284,-1228,235,62,-1464,346,252,-1406,253,125,-1451,326,309,-1381,209,280,-1552,211,336,-1531,178,203,-1568,243,186,-1429,282,618,-783,-304,613,-920,-342,611,-1064,-378,662,-1173,-418,738,-1269,-460,
+829,-1354,-508,561,-733,-442,568,-871,-472,596,-1004,-501,635,-1129,-534,707,-1245,-560,788,-1344,-607,465,-705,-569,481,-838,-576,522,-968,-599,567,-1093,-618,643,-1221,-651,734,-1333,-698,383,-679,-648,388,-804,-667,428,-940,-684,467,-1065,-702,553,-1210,-730,649,-1338,-778,301,-650,-732,313,-779,-737,342,
+-918,-755,363,-1051,-771,447,-1217,-808,540,-1363,-856,225,-615,-795,234,-751,-796,250,-893,-810,266,-1045,-823,322,-1220,-871,408,-1384,-916,740,-139,123,799,350,-196,580,984,-581,480,1067,-627,771,603,-317,744,720,-411,786,239,-169,709,-374,69,737,-10,190,734,-128,173,700,-365,155,729,119,
+214,701,241,285,786,278,-98,791,198,-230,793,114,-290,751,-98,-307,777,-17,-314,671,942,-246,455,1177,-305,552,1101,-276,358,1178,277,658,-446,-120,642,-658,-251,597,-586,-397,491,-573,-551,405,-561,-644,309,-528,-742,224,-507,-798,377,-1008,581,490,-921,422,541,-867,345,584,-797,276,
+619,-695,232,380,455,975,314,-779,872,266,-819,901,38,-263,1237,292,-492,943,540,-63,782,578,-107,765,498,-6,806,532,26,789,467,-65,831,519,-28,794,151,-80,975,408,-85,861,113,9,959,640,-432,394,641,-522,80,655,-567,213,236,-1107,642,233,-1073,764,493,-880,528,303,
+-1033,709,372,-988,651,159,-1106,812,78,-1122,840,311,-1067,572,235,-1090,713,307,-1050,647,287,-1111,422,261,-1166,343,204,-1190,382,222,-1148,486,441,-998,216,405,-1321,121,449,-1478,98,677,-390,-19,666,-399,-199,718,-177,-349,659,-189,-505,576,-158,-645,499,-128,-786,392,-110,-887,291,-96,
+-950,736,-101,-368,683,-84,-542,596,-50,-678,515,-10,-825,405,16,-917,307,29,-987,752,-20,-380,688,51,-577,608,91,-710,518,131,-852,422,158,-950,326,174,-1021,781,171,-366,707,309,-567,637,386,-719,552,444,-857,464,479,-944,375,513,-1006,789,300,-276,769,513,-443,698,625,-563,
+623,719,-680,520,805,-781,427,883,-845,393,1206,28,513,1128,28,484,1106,268,624,659,491,626,1000,6,712,800,-9,567,778,614,734,793,-213,757,660,-150,783,384,-111,460,875,707,334,944,749,206,888,864,94,911,869,678,788,156,595,989,235,737,651,-5,712,633,112,73,
+-1178,662,153,-1161,629,647,-562,-156,233,-1125,565,305,-1084,495,366,-1042,425,623,-619,-52,598,-693,29,570,-787,87,504,-921,191,463,-968,264,538,-866,139,667,-502,-263,693,-199,-409,716,-104,-449,739,13,-471,767,229,-446,782,382,-328,767,489,-112,582,918,408,650,755,296,691,608,
+217,465,1049,476,89,1021,778,340,1121,498,108,-1432,-947,76,-568,-856,77,-709,-849,88,1178,532,184,968,-901,139,555,-1087,71,-453,-874,135,1281,52,196,1264,-319,122,189,-1112,110,36,-1080,95,-87,-1019,97,1246,316,77,-1035,-866,77,-859,-850,80,-1237,-884,437,-1042,121,407,-1061,176,
+426,-1155,84,381,-1172,141,240,-1265,283,187,-1289,312,154,-583,-836,207,-1227,-886,225,1228,297,153,-472,-843,200,-89,-999,161,-874,-837,258,-1410,-938,266,537,-1051,234,184,-1070,216,33,-1033,326,939,-891,314,1237,-318,170,-1038,-853,261,1254,43,154,-723,-827,204,1159,534,364,139,910,327,
+137,919,402,134,899,433,124,868,453,116,842,464,106,830,467,99,822,470,94,818,469,90,818,463,84,817,454,78,831,433,68,855,411,60,881,373,59,906,330,57,916,292,63,912,256,65,899,232,71,889,285,130,917,250,116,910,232,106,910,225,94,900,219,87,
+897,219,81,893,227,77,891,228,99,906,367,137,890,327,137,900,407,132,872,434,127,846,452,117,824,462,112,814,467,104,806,466,99,802,466,94,799,467,90,797,459,79,806,434,66,828,411,63,856,376,57,883,326,59,896,291,60,894,250,68,877,235,74,870,
+281,131,899,246,120,892,230,113,884,226,98,881,221,91,878,220,86,877,225,82,874,230,104,881,366,184,903,323,184,913,407,176,885,434,163,863,456,147,843,471,131,828,479,119,819,483,106,813,485,92,813,484,80,800,470,54,816,449,34,836,420,15,856,371,
+10,875,315,-2,898,270,6,893,238,19,883,206,40,868,273,174,913,235,156,903,208,136,888,186,103,864,184,88,858,185,75,856,191,60,862,193,117,876,366,225,870,318,225,878,407,208,854,437,191,836,460,171,822,477,151,810,487,131,801,494,111,797,496,94,
+794,493,79,792,479,44,800,461,18,811,426,-9,826,378,-27,841,313,-36,847,263,-24,844,230,-9,836,192,24,828,265,215,878,220,189,869,192,160,857,171,111,839,169,92,835,170,73,831,178,51,828,176,134,845,363,249,833,313,250,837,406,232,822,436,209,808,
+459,189,797,478,168,786,489,144,776,495,120,770,496,98,767,493,79,764,479,40,765,460,13,773,428,-18,783,377,-41,791,311,-51,796,260,-36,797,225,-20,796,188,15,795,261,242,836,214,211,831,182,180,821,160,119,806,159,97,802,161,74,797,170,47,796,168,
+148,814,359,259,801,310,260,804,400,244,793,432,221,784,454,202,772,472,178,763,484,153,755,490,126,748,491,102,745,489,82,740,474,43,740,455,12,744,422,-17,749,375,-43,754,311,-53,760,258,-40,763,225,-22,765,187,13,767,258,250,803,214,222,799,182,191,
+792,157,126,781,156,101,778,159,75,773,169,47,770,164,158,786,355,263,774,156,105,759,396,250,770,185,197,769,451,207,753,466,183,745,486,130,732,488,106,728,257,-36,738,469,43,721,450,16,722,420,-13,724,372,-38,727,309,-49,732,484,84,723,226,-20,742,
+188,16,746,479,158,738,215,228,773,257,255,776,428,227,763,158,133,761,308,264,776,159,79,755,169,49,750,166,165,766,351,263,750,158,110,741,389,250,748,189,201,748,444,210,735,461,187,728,477,136,716,478,111,711,257,-29,714,462,51,702,445,22,701,415,
+-6,700,368,-30,702,307,-41,708,478,87,707,226,-14,721,189,20,726,472,162,722,218,229,750,259,254,751,420,230,741,160,137,742,306,262,751,160,84,737,170,54,732,171,170,745,346,259,726,163,114,719,383,250,724,195,202,724,436,211,714,453,190,710,468,142,
+697,470,118,693,258,-17,689,453,59,683,436,32,679,407,6,676,363,-16,677,305,-26,682,467,95,689,230,-4,697,192,28,704,463,167,704,223,228,725,261,250,726,413,230,719,168,142,720,304,259,726,165,89,716,175,60,710,177,173,722,342,249,695,176,121,690,
+374,241,694,208,200,695,421,207,686,438,188,684,452,145,673,452,123,668,264,3,661,438,70,657,421,48,652,396,23,649,356,3,649,306,-4,654,451,102,665,236,13,668,203,42,675,448,168,678,233,222,695,267,240,695,400,225,691,181,147,691,305,248,695,178,
+98,687,187,71,681,191,174,693,353,85,608,344,73,609,338,62,611,316,59,611,360,117,607,299,74,609,287,92,607,358,158,615,295,191,628,306,198,632,343,191,628,277,152,615,315,205,636,275,123,610,279,107,608,281,167,619,360,104,607,293,82,608,246,52,
+634,416,98,632,222,172,652,217,88,642,209,110,646,309,228,659,214,149,651,380,210,655,282,221,656,256,207,655,417,166,645,231,66,636,260,42,631,419,111,634,310,29,626,347,36,625,375,51,625,396,68,627,408,86,630,279,35,629,420,128,636,420,147,640,
+330,-1556,-996,140,-1570,-997,494,-1526,-982,643,-1482,-927,763,-1445,-853,826,-1433,-759,881,-1425,-660,943,-1437,-555,946,-1486,-448,914,-1546,-352,391,-1507,140,360,-1354,168,336,-1198,188,361,-1093,234,396,-1033,284,418,-1005,344,429,-986,419,435,-964,504,437,-937,589,337,-750,858,315,-724,889,302,
+-710,903,265,-684,924,258,-679,926,254,-674,926,251,-669,924,248,-666,919,247,-661,908,249,-660,889,260,-665,870,287,-665,854,289,-682,845,293,-693,835,305,-705,809,340,-695,744,376,-661,620,383,-644,435,367,-615,209,304,-572,-37,219,-560,-75,230,-483,-72,338,-403,26,375,-345,
+238,366,-310,475,339,-336,673,307,-420,794,290,-482,852,276,-534,867,269,-575,871,267,-613,874,239,-643,889,238,-649,903,241,-654,917,246,-653,923,250,-652,926,256,-652,926,263,-650,928,271,-653,927,289,-645,921,306,-635,915,690,120,538,684,202,568,667,282,626,632,351,720,
+564,419,809,478,469,886,390,503,953,285,523,986,184,540,1007,86,551,1008,322,146,944,362,148,936,401,140,925,439,128,899,466,114,867,474,108,857,479,99,840,480,95,829,478,87,821,474,79,821,465,66,835,450,54,863,418,44,897,377,39,921,327,39,927,285,
+43,928,250,46,918,208,58,902,281,138,940,243,125,932,215,109,924,188,91,906,178,86,898,176,78,895,181,70,896,196,99,916,158,60,907,234,147,943,201,130,937,410,163,913,485,138,861,501,121,835,509,106,818,511,94,808,512,83,806,487,42,810,506,72,
+806,381,7,888,428,12,862,330,5,905,282,9,912,182,44,910,239,19,913,462,27,828,179,115,926,152,75,906,160,102,914,155,89,906,275,161,941,365,173,932,319,170,944,452,151,892,353,-218,905,96,-308,1204,182,-314,961,31,-299,1244,68,-303,1229,174,-293,1020,
+183,-309,977,125,-296,1158,202,-113,938,282,-151,917,328,-121,891,226,-84,911,32,-88,1124,65,-91,1115,494,-242,836,553,-205,787,251,-263,941,286,-329,937,171,-259,973,71,-258,1219,20,-475,1088,101,-470,1061,38,-469,1086,248,-363,944,488,64,811,476,68,819,466,74,833,222,
+48,908,230,60,902,216,39,909,193,26,909,512,57,799,176,21,913,531,55,793,161,-58,944,563,38,768,132,-173,1024,580,21,747,105,-23,998,604,0,716,704,-232,352,138,-207,1034,145,-241,1056,156,-299,1095,152,-262,1073,728,-279,98,717,-254,159,547,48,785,131,-38,
+965,461,82,823,242,68,890,464,83,800,240,72,870,478,68,806,221,29,875,488,63,795,210,5,832,488,62,764,205,-5,796,484,63,739,205,-7,765,478,64,721,206,-5,743,470,70,704,207,0,723,463,77,686,211,9,701,447,85,663,219,24,671,409,181,648,
+397,196,652,236,190,654,359,222,657,208,128,649,337,228,660,468,70,826,226,54,907,499,60,806,207,31,911,158,-282,1083,155,6,918,469,-182,853,141,-472,1041,204,-401,956,188,-481,1012,65,-467,1077,192,-315,954,367,-545,896,338,-468,921,357,-713,860,359,-673,874,330,
+-626,905,304,-573,943,217,-294,948,301,-236,928,332,-303,922,326,-560,924,386,-283,900,526,-378,749,578,-325,696,544,-451,692,593,-389,626,366,-621,884,390,-679,848,82,-958,1003,148,-939,961,208,-907,910,267,-866,867,329,-813,845,358,-779,828,380,-727,828,287,-955,825,228,-1000,
+866,163,-1038,912,82,-1061,947,417,-777,756,391,-843,755,342,-900,786,431,-619,815,434,-698,778,603,-155,738,633,-264,645,629,-313,570,628,-85,694,659,-191,597,667,-236,531,634,-35,665,676,-121,559,684,-159,494,640,15,647,685,-47,531,689,-78,465,651,71,646,691,35,521,
+698,17,466,417,604,899,583,489,725,97,671,974,202,659,969,703,106,429,310,635,945,513,562,824,691,214,467,675,315,524,644,406,622,704,-106,404,709,2,408,692,-197,418,670,-282,450,636,-364,482,605,-447,533,413,-687,816,568,-533,618,251,-33,900,279,-915,846,405,
+-751,792,224,-963,892,83,-1020,979,161,-1000,944,378,-809,791,332,-865,810,400,-616,857,320,-46,886,81,-1090,916,163,-1068,881,231,-1030,835,294,-984,796,353,-931,755,404,-874,719,437,-807,712,456,-709,722,546,654,747,604,566,626,442,713,835,327,760,896,669,352,428,644,464,
+518,722,-144,291,726,-18,300,713,102,323,682,-392,305,693,228,366,590,-727,388,629,-630,336,654,-510,313,96,812,927,206,794,923,705,-271,299,125,26,936,195,-11,906,315,-78,886,245,-173,932,184,-133,956,132,-140,1015,142,-108,998,111,-131,1059,116,-99,1041,92,-132,1103,
+90,-94,1088,269,-517,961,467,426,913,548,385,838,621,329,754,659,265,666,676,199,616,680,126,589,178,479,1024,85,-281,-955,177,-291,-923,256,-310,-862,345,-330,-786,451,-350,-672,534,-371,-565,622,-365,-452,668,-351,-360,674,-304,-287,673,-358,-258,664,-428,-333,510,-462,-549,427,
+-456,-646,325,-431,-748,237,-405,-819,165,-382,-886,80,-364,-916,609,-453,-437,384,-455,888,429,-441,846,408,-542,855,447,-530,804,463,-617,761,79,-1109,879,160,-1089,848,231,-1053,803,298,-1011,757,365,-961,708,428,-902,665,472,-837,630,516,-703,609,509,-591,698,489,-502,752,476,-421,
+798,232,-55,899,431,-264,871,400,-196,881,170,-27,917,140,-11,939,358,95,607,307,67,609,359,131,608,359,144,610,355,171,619,349,181,622,287,180,623,337,199,633,274,138,613,331,205,636,278,466,1009,80,490,1023,271,-430,944,312,-397,931,509,-307,793,567,-258,752,
+622,-201,705,645,-137,648,661,-80,611,669,-18,588,675,53,577,242,-470,973,408,-350,885,360,-371,912,456,-342,842,112,-557,1083,142,-749,995,62,-762,1010,276,-692,917,278,-651,927,183,-584,1035,178,-553,1030,20,-520,1089,44,-509,1090,72,-514,1087,107,-526,1081,112,-412,982,110,
+-484,978,114,-537,970,116,-599,959,150,-597,1059,151,-609,1049,147,-627,1025,152,-581,1065,166,-190,265,168,-136,500,115,-187,729,108,-304,881,123,-628,984,129,-636,997,149,-618,1037,145,-636,1012,148,-538,1056,149,-571,1061,104,-451,-61,139,-305,68,682,877,-495,780,443,-230,205,1147,
+-665,339,1123,-663,794,164,-266,395,684,-976,481,654,-888,729,411,-512,792,242,-328,586,592,-791,659,508,-651,780,312,-396,162,757,-1041,288,720,-1015,787,71,-306,696,189,-592,766,114,-377,442,315,-966,535,287,-873,620,245,-736,348,338,-1035,753,129,-472,131,365,-1113,248,355,-1082,
+679,403,307,750,499,-9,733,488,78,716,467,161,713,267,229,774,379,-30,763,368,33,748,344,102,742,123,151,782,285,-41,774,274,12,762,245,67,675,-392,-93,681,-360,-159,731,-160,-292,696,-278,-239,685,-316,-207,745,-20,139,763,-163,38,886,195,-121,795,-338,-15,846,
+155,-56,898,172,-174,904,91,-251,876,-91,-268,892,-22,-281,821,-367,-50,765,-286,15,904,132,-221,901,42,-270,758,-18,47,814,123,-29,786,88,-1,773,60,20,819,-378,-93,833,-357,-121,857,-165,-252,856,-261,-192,848,-298,-155,756,-81,47,767,-160,10,909,159,-113,798,-310,
+-32,869,123,-55,932,149,-161,954,64,-232,918,-99,-274,932,-41,-272,832,-343,-65,770,-255,1,949,104,-206,952,25,-250,763,-37,20,841,96,-27,811,61,-6,785,32,5,842,-362,-89,853,-345,-129,897,-174,-250,886,-261,-188,876,-288,-159,760,-88,20,781,-154,-10,885,117,-117,
+790,-279,-38,850,94,-63,906,113,-160,918,54,-219,921,-107,-249,918,-46,-248,819,-298,-62,773,-240,-11,914,90,-194,918,17,-237,765,-52,5,830,70,-34,810,37,-15,792,12,-5,847,-310,-93,867,-302,-128,913,-156,-235,891,-230,-185,884,-272,-146,764,-94,-1,784,-138,-53,850,
+92,-117,788,-238,-42,805,77,-75,872,90,-152,892,32,-191,911,-112,-214,912,-62,-210,828,-253,-53,758,-211,-31,884,65,-170,902,-3,-200,764,-71,-15,808,45,-51,806,14,-31,796,-8,-19,834,-260,-79,846,-235,-106,907,-134,-212,874,-186,-174,852,-217,-137,760,-103,-26,748,-119,
+-53,827,13,-108,729,-213,-64,794,8,-88,851,10,-120,880,-10,-146,881,-93,-180,885,-67,-174,796,-220,-77,722,-193,-53,867,4,-133,888,-34,-161,761,-81,-37,783,-4,-71,791,-21,-55,787,-40,-45,816,-209,-87,804,-200,-112,871,-118,-182,833,-164,-158,810,-187,-131,754,-98,-41,
+767,-77,-60,787,-115,-167,810,-136,-174,772,-69,-48,750,-97,-52,770,-182,-150,793,-160,-167,823,-112,-177,750,-186,-137,738,-192,-121,785,-52,-55,788,-36,-66,787,-21,-74,759,-86,-48,861,-46,-151,849,-23,-128,713,-163,-65,727,-194,-101,850,-72,-168,838,-92,-176,858,-31,-139,836,
+-18,-115,90,-190,-993,184,-197,-950,276,-206,-905,571,850,525,461,976,630,375,-222,-843,634,709,403,670,572,308,479,-244,-735,334,1040,642,84,1117,667,553,-266,-599,681,-280,-381,697,-243,-322,200,1089,660,637,-279,-467,696,437,237,723,310,165,750,199,111,712,-221,-269,761,30,
+38,857,-210,-231,769,6,15,897,-205,-230,772,-14,0,903,-195,-212,779,-38,-14,892,-166,-195,776,-61,-39,852,-140,-173,797,-16,-85,717,-182,-76,820,-16,-102,739,-112,-64,789,37,-83,755,-99,-34,759,-123,-54,870,-162,-158,847,-184,-123,797,-4,-46,783,20,-65,733,-207,-45,
+892,13,-163,903,-19,-178,833,-207,-75,813,-219,-68,761,-78,-30,792,-28,-36,877,35,-146,861,46,-130,912,-99,-194,910,-64,-192,913,-124,-193,838,-193,-100,740,-228,-52,834,49,-109,778,-54,-29,898,-145,-176,758,-133,-152,746,-104,-78,757,-71,-82,761,-60,-94,821,-32,-119,860,
+-237,-140,761,-101,-17,859,110,-122,785,-38,-87,758,-88,-61,885,74,-187,796,0,-11,789,-144,-35,816,-274,-59,738,-162,-146,725,-171,-127,825,-51,-146,827,-36,-127,780,-65,-160,812,-30,-109,734,-113,-78,777,-72,-163,785,-49,-141,749,-99,-69,757,-152,-156,777,-135,-163,794,-97,
+-171,774,-63,-70,779,-50,-80,778,-55,-151,797,-44,-129,743,-146,-146,732,-150,-134,890,-180,-208,782,-27,-6,720,-129,-84,721,-171,-99,815,-68,-163,724,-125,-90,719,-149,-112,805,-84,-173,829,-42,-137,796,-41,-119,756,-82,-74,776,-98,-161,792,-33,-94,717,-149,-87,795,-39,-111,
+732,-115,-86,895,6,-228,820,57,-45,794,-256,-39,778,-83,-162,771,-117,-156,856,-263,-115,902,-59,-228,875,105,-160,768,-63,-6,774,-48,-99,753,-94,-75,787,-39,-100,719,-137,-100,891,43,-212,839,-281,-89,903,-145,-222,905,-115,-230,807,21,-24,871,-210,-178,832,86,-73,765,
+-224,-22,759,-54,-125,747,-84,-113,748,-70,-121,743,-103,-103,734,-118,-95,748,-93,-88,758,-76,-146,760,-91,-145,761,-59,-147,764,-107,-147,751,-127,-143,743,-110,-117,729,-127,-107,749,-67,-107,745,-78,-97,762,-52,-112,743,-107,-85,762,-55,-138,750,-89,-128,752,-73,-134,765,-63,
+-155,768,-91,-154,766,-77,-155,750,-111,-132,732,-132,-119,756,-101,-30,854,-199,-129,787,39,-59,905,-8,-190,832,-228,-58,794,-18,-28,881,55,-162,915,-110,-207,910,-131,-203,787,61,-81,775,-133,-56,881,-172,-168,804,8,-39,751,-207,-36,892,28,-179,846,-224,-70,762,-75,-22,
+866,76,-143,914,-66,-202,851,-212,-97,766,-230,-48,842,73,-114,779,-47,-21,897,-157,-187,855,-11,-244,853,153,-169,829,158,-122,845,-89,-248,761,-165,57,754,-291,26,869,114,-207,867,87,-222,769,-358,4,786,-383,-41,803,-355,-116,802,-290,-142,757,-68,69,758,8,72,807,
+-254,-171,782,123,5,770,97,35,865,48,-237,794,137,-31,809,145,-65,789,-381,-80,829,-158,-223,761,63,58,819,-203,-200,803,-10,-261,792,140,-187,791,-87,-263,746,-153,84,805,89,-237,733,-355,18,750,-344,-111,755,49,99,771,183,8,776,186,-82,771,-159,-240,781,160,
+-136,739,-288,52,797,115,-216,741,-385,-25,752,-292,-141,749,-46,98,756,-259,-189,764,156,48,804,49,-248,770,192,-36,736,-371,-65,761,115,80,763,-209,-213,325,140,930,364,140,927,469,98,832,465,105,848,459,110,858,437,124,886,403,134,913,283,130,927,197,80,890,
+208,74,884,224,69,893,205,92,897,210,100,908,196,85,894,459,75,837,252,64,909,287,61,922,220,106,913,328,58,926,247,118,918,374,56,923,416,60,891,442,65,862,467,84,825,469,91,822,471,94,825,234,65,897,462,79,831,
+],
+[
+-364,133,934,-324,135,942,-363,151,936,-322,149,945,-364,163,934,-321,161,945,-404,128,923,-405,143,922,-407,152,918,-441,117,898,-441,132,900,-449,140,897,-464,104,870,-471,112,865,-479,123,866,-468,98,855,-481,106,851,-492,112,842,-477,91,842,-486,97,832,-498,100,825,-477,
+88,831,-489,90,821,-500,88,814,-475,82,826,-487,82,815,-498,81,810,-470,75,826,-482,71,814,-495,68,810,-462,66,838,-470,52,829,-478,42,820,-447,55,866,-451,39,854,-458,31,841,-417,47,897,-420,28,889,-424,16,879,-379,14,901,-376,23,912,-377,43,926,-331,13,
+914,-329,23,920,-326,43,934,-285,17,917,-285,27,921,-287,47,928,-244,25,916,-249,34,917,-248,51,916,-191,44,906,-201,49,902,-218,60,899,-284,126,938,-279,140,938,-275,153,939,-247,112,928,-240,128,935,-234,143,939,-217,99,921,-209,111,924,-199,124,931,-189,86,899,
+-179,88,908,-168,91,909,-183,79,892,-172,81,903,-164,83,904,-183,73,890,-169,70,901,-162,69,905,-192,65,891,-172,61,902,-163,58,905,-471,14,816,-434,-2,847,-384,-12,878,-327,-13,897,-275,-8,906,-227,5,910,-165,38,909,-496,141,852,-513,120,826,-523,104,810,-525,
+89,802,-526,79,801,-523,67,799,-498,33,800,-371,186,937,-317,188,948,-417,171,913,-462,158,889,-265,181,945,-219,163,947,-189,144,944,-152,105,921,-141,86,908,-140,70,907,-146,53,906,-192,99,916,-186,102,918,-203,90,912,-168,122,934,-129,118,930,-118,95,916,-117,74,
+918,-126,56,917,-148,139,940,-106,123,949,-99,94,940,-102,67,937,-110,47,935,-125,150,958,-83,116,969,-79,81,963,-85,56,946,-95,25,950,-97,152,984,-68,-66,1030,-57,108,980,-56,72,978,-59,32,984,-72,-15,997,-68,142,990,-36,-65,1035,-30,103,987,-29,69,987,
+-31,31,996,-35,-15,1010,-35,134,995,0,-64,1035,0,100,991,0,68,991,0,30,997,0,-15,1012,0,130,998,-484,3,811,-441,-17,838,-386,-28,867,-325,-29,891,-265,-21,902,-211,-5,909,-143,41,917,-513,145,844,-533,127,819,-542,107,803,-544,91,797,-543,79,794,-539,
+65,791,-513,27,795,-369,181,948,-311,181,962,-421,176,920,-470,164,887,-261,181,960,-213,171,957,-175,158,950,-561,115,796,-555,133,814,-534,153,842,-194,-170,976,-66,-154,1088,-34,-160,1099,0,-162,1101,-152,172,968,-116,177,991,-84,177,1004,-41,172,1008,0,170,1011,-372,200,
+967,-301,201,981,-436,193,931,-494,176,889,-246,196,983,-191,187,983,-373,235,989,-288,238,1009,-449,225,946,-524,207,893,-216,230,1015,-155,203,1005,-125,-80,1004,-451,-39,833,-243,-212,950,-560,97,787,-560,78,784,-554,61,782,-578,127,786,-574,149,803,-556,175,835,-391,-51,860,
+-431,-132,866,-580,102,775,-576,78,767,-571,53,768,-549,4,774,-189,-201,987,-102,-180,1093,-69,-192,1117,-36,-201,1130,0,-209,1127,-128,-176,1059,-227,-246,961,-367,288,1000,-274,293,1027,-459,274,956,-539,256,894,-169,284,1031,-115,226,1024,-602,144,762,-594,171,784,-577,204,825,-493,
+-110,825,-97,-72,1024,-602,110,753,-598,75,746,-589,43,746,-570,-16,757,-537,-161,814,0,232,1028,-55,231,1028,-364,343,986,-268,350,1013,-457,329,945,-548,304,887,-202,915,735,0,303,1039,-74,299,1040,-360,389,962,-261,397,995,-457,376,924,-543,340,863,-168,353,1030,0,360,
+1036,-75,357,1035,-165,410,1023,0,415,1030,-71,413,1026,-425,628,843,-318,652,891,-515,584,763,-584,508,667,-195,569,966,0,586,980,-93,578,972,-449,747,737,-330,787,794,-543,682,657,-607,585,557,-206,670,921,0,688,936,-98,681,929,-633,163,730,-620,195,756,-594,235,808,
+-628,126,712,-625,77,707,-615,33,709,-596,-46,729,-652,178,677,-638,221,715,-607,274,785,-656,130,658,-672,212,419,-661,323,483,-637,423,569,-696,99,377,-714,-17,349,-715,-135,340,-679,-347,384,-663,365,373,-644,482,459,-651,523,386,-97,-390,1164,-92,-376,1176,-98,-349,1180,-106,
+-295,1168,-105,-263,1148,-108,-217,1124,-141,-257,1112,-137,-209,1080,-200,-252,1010,-183,-223,1000,-212,-281,980,-115,-414,1085,-166,-391,1029,-174,-345,1114,-218,-373,982,-72,-230,1147,-38,-242,1162,0,-246,1156,-73,-301,1191,-38,-308,1203,0,-310,1207,-64,-352,1199,-32,-355,1210,0,-355,1214,-80,-401,
+1166,-73,-397,1181,-56,-376,1193,-29,-379,1204,0,-379,1208,-65,-409,1161,-54,-412,1172,-45,-398,1187,-22,-400,1192,0,-400,1194,-64,-412,1139,-53,-421,1148,-34,-415,1174,-17,-417,1173,0,-416,1173,-88,-414,1114,-75,-438,1126,-34,-426,1151,-17,-429,1152,0,-427,1151,-197,-367,1014,-198,-342,1053,
+-154,-383,1044,-138,-376,1109,-149,-364,1112,-175,-359,1070,-158,-369,1083,-161,-374,1055,-178,-370,1033,-98,-393,1151,-85,-399,1149,-76,-409,1145,-77,-403,1129,-90,-397,1106,-114,-397,1081,-147,-408,1052,-139,-393,1055,-137,-339,1157,-209,-324,1034,-219,-347,987,-142,-287,1138,-204,-274,1020,-213,-291,989,-42,
+-446,1138,-20,-449,1138,0,-451,1142,-148,-381,1055,-130,-375,1102,-147,-368,1083,-153,-376,1064,-103,-396,1141,-93,-402,1145,-84,-400,1139,-80,-395,1121,-93,-387,1095,-113,-387,1072,-136,-385,1058,-88,-531,1174,-52,-531,1171,-26,-545,1182,-182,-412,1032,-119,-434,1095,-153,-427,1061,-297,-694,1023,0,-547,
+1185,-260,-618,1058,-130,-375,1142,-118,-388,1139,-115,-386,1129,-133,-362,1155,-277,-643,1041,-296,-678,1022,-206,-792,1067,-253,-743,1047,-249,-523,1046,-277,-718,1036,-234,-573,1073,-232,-594,1086,-273,-559,1029,-264,-595,1052,-286,-624,1030,-316,-679,1004,-318,-703,1003,-140,-372,1063,-126,-365,1096,-140,-362,1077,
+-145,-375,1069,-103,-393,1134,-96,-391,1133,-87,-382,1130,-89,-374,1109,-101,-366,1085,-114,-378,1070,-127,-372,1063,-111,-373,1118,-117,-358,1092,-131,-356,1074,-103,-368,1115,-104,-361,1098,-114,-355,1075,-96,-369,1116,-295,-737,1015,-263,-761,1030,-207,-816,1051,-286,-679,1030,-285,-689,1030,-269,-703,1043,-247,
+-724,1057,-208,-771,1078,-272,-653,1043,-258,-635,1059,-132,-559,1158,-201,-590,1111,-232,-608,1089,-254,-649,1062,-229,-633,1086,-244,-663,1058,-220,-650,1080,-229,-674,1036,-207,-671,1058,-222,-674,1020,-199,-675,1037,-224,-635,998,-197,-657,1011,-274,-676,1032,-273,-684,1034,-264,-661,1043,-263,-676,1030,-262,-679,
+1031,-251,-670,1040,-251,-673,1009,-252,-673,1010,-238,-675,1022,-247,-671,995,-248,-671,996,-238,-668,1002,-257,-647,966,-255,-660,969,-239,-634,976,-212,-657,1030,-206,-662,1054,-226,-687,1068,-242,-704,1067,-260,-691,1047,-247,-683,1046,-232,-673,1029,-237,-665,1006,-242,-665,971,-219,-659,995,-198,-618,1111,
+-191,-637,1104,-179,-664,1078,-56,-548,1186,-133,-587,1156,-128,-615,1146,-120,-655,1111,-26,-553,1190,0,-555,1192,-94,-552,1174,-97,-581,1170,-98,-608,1160,-92,-651,1119,-61,-578,1182,-64,-606,1171,-59,-645,1127,-28,-580,1187,-33,-607,1175,-30,-644,1131,0,-582,1188,0,-610,1176,0,-644,1136,-175,
+-671,1062,-116,-667,1087,-89,-666,1097,-56,-663,1103,-28,-656,1107,0,-655,1110,-165,-657,1058,-176,-659,1074,-197,-698,1096,-214,-731,1091,-141,-856,1069,-148,-811,1108,-120,-660,1087,-125,-667,1105,-148,-712,1130,-150,-760,1125,-65,-879,1083,-72,-832,1134,-58,-671,1123,-60,-673,1138,-68,-722,1160,-71,-773,
+1155,0,-883,1087,0,-836,1150,0,-663,1139,0,-672,1151,0,-727,1167,0,-777,1167,-213,-663,1068,-233,-672,1050,-242,-674,1034,-254,-676,1022,-254,-676,1023,-214,-673,1062,-237,-674,1038,-186,-653,1091,-125,-636,1129,-94,-631,1144,-63,-629,1152,-31,-632,1157,0,-626,1157,-183,-672,1091,-137,-684,1125,
+-62,-687,1152,0,-686,1161,-83,-669,1072,-112,-665,1065,-168,-666,1042,-55,-670,1110,-120,-649,1072,-160,-654,1033,0,-674,1066,-22,-666,1063,-52,-664,1060,0,-662,1126,-239,-602,973,-207,-605,999,-282,-625,921,-275,-661,930,-255,-601,947,-263,-674,930,-230,-667,951,-86,-643,1071,-109,-640,1059,-174,
+-609,1032,-60,-668,1080,-116,-665,1049,-184,-658,986,0,-647,1070,-23,-640,1069,-54,-640,1067,0,-674,1095,-247,-604,966,-201,-604,980,-298,-633,898,-309,-650,892,-261,-608,943,-280,-691,914,-247,-697,932,-78,-591,1064,-110,-597,1050,-169,-599,1013,-72,-702,1073,-131,-698,1034,-209,-687,962,0,-611,
+1065,-23,-596,1065,-49,-595,1064,0,-714,1078,-253,-550,958,-216,-542,992,-299,-605,884,-314,-646,872,-270,-558,935,-279,-729,903,-243,-741,928,-82,-538,1070,-113,-534,1064,-180,-537,1025,-69,-775,1054,-136,-746,1040,-203,-734,966,0,-549,1056,-25,-548,1061,-53,-542,1069,0,-790,1065,-263,-492,947,
+-222,-487,992,-304,-577,865,-321,-636,852,-281,-503,922,-279,-754,891,-240,-773,918,-87,-488,1075,-117,-483,1061,-186,-481,1021,-66,-841,1032,-138,-800,1018,-196,-771,953,0,-504,1061,-28,-500,1067,-57,-491,1071,0,-842,1046,-273,-424,929,-231,-417,961,-321,-540,830,-333,-625,816,-294,-441,896,-281,
+-786,854,-238,-813,877,-92,-417,1030,-127,-417,1020,-192,-414,984,-51,-869,966,-145,-826,942,-191,-820,902,0,-447,1009,-30,-437,1026,-56,-426,1034,0,-873,959,-254,-342,839,-211,-324,852,-342,-493,763,-372,-598,741,-288,-366,823,-300,-790,761,-251,-833,770,-79,-310,896,-113,-306,888,-170,-316,
+862,-70,-914,851,-144,-862,815,-199,-846,779,0,-346,893,-18,-335,900,-48,-321,900,0,-929,839,-233,-250,708,-197,-231,713,-373,-432,649,-393,-566,627,-283,-273,701,-326,-766,612,-270,-803,611,-66,-192,737,-98,-190,732,-161,-212,720,-72,-940,628,-160,-898,624,-222,-847,617,0,-242,738,
+-6,-224,741,-36,-205,739,0,-980,642,-281,-198,494,-246,-173,495,-409,-396,462,-422,-536,438,-324,-234,487,-343,-760,436,-294,-808,430,-89,-134,504,-130,-128,503,-205,-156,494,-85,-959,446,-173,-926,442,-246,-879,436,0,-191,520,-8,-171,510,-48,-149,507,0,-992,449,-284,-245,257,-244,
+-220,259,-421,-418,224,-408,-523,211,-330,-281,250,-346,-728,210,-322,-805,186,-92,-180,265,-132,-178,264,-206,-207,256,-89,-1085,93,-198,-942,71,-284,-895,118,0,-223,289,-17,-205,281,-54,-190,269,0,-1100,100,-251,-341,47,-210,-325,54,-379,-452,13,-362,-513,-17,-298,-364,37,-249,-648,
+-38,-240,-745,-44,-80,-297,64,-108,-300,68,-170,-324,72,-74,-881,-41,-131,-856,-47,-193,-813,-40,0,-318,87,-19,-311,74,-43,-303,67,0,-893,-37,-175,-471,-63,-163,-446,-65,-265,-499,-78,-246,-539,-76,-193,-478,-65,-193,-592,-73,-174,-614,-70,-60,-438,-64,-85,-456,-62,-132,-439,-66,
+-51,-649,-72,-95,-636,-65,-143,-632,-76,0,-467,-42,-20,-463,-44,-36,-441,-62,0,-642,-56,-302,-596,1013,-340,-679,981,-292,550,935,-393,527,896,-487,499,835,-565,444,760,-677,201,520,-691,106,484,-664,289,580,-633,368,669,-204,-850,1031,-141,-890,1050,-67,-911,1065,0,-911,1072,-339,
+-713,974,-80,-1164,819,-161,-1155,791,-144,-926,1031,-310,-768,992,-265,-802,1011,-75,-952,1060,0,-1158,875,0,-955,1071,-209,-888,1003,-604,-630,499,-624,-534,418,-567,-841,443,-658,-519,-7,-604,-739,143,-575,-845,186,-538,-918,248,-488,-971,325,-382,-1063,492,-76,-1182,755,-572,-796,-29,-158,-1169,
+714,0,-1162,823,-610,-723,-120,-563,-898,-91,-604,-841,-188,-564,-1088,-147,-597,-1035,-253,-590,-1239,-189,-628,-1178,-301,-646,-1373,-223,-681,-1316,-330,-715,-1488,-256,-757,-1409,-365,-810,-1559,-295,-851,-1494,-396,-512,-928,97,-540,-868,39,-480,-1011,61,-535,-957,-12,-497,-1170,31,-536,-1137,-53,-528,-1324,-21,
+-563,-1277,-99,-573,-1473,-48,-622,-1424,-128,-655,-1589,-87,-686,-1542,-169,-786,-1617,-209,-473,-980,158,-482,-1358,50,-522,-1507,26,-590,-1636,-13,0,-1179,754,-74,-1196,570,-151,-1185,540,0,-1199,580,-350,-1086,353,-67,-1213,419,-139,-1211,411,0,-1212,409,-316,-1139,282,-61,-1383,350,-128,-1378,345,0,
+-1388,356,-306,-1293,247,-64,-1544,333,-258,-1486,266,-127,-1534,325,0,-1548,340,-318,-1460,221,-288,-1638,231,-346,-1613,191,-211,-1656,261,-189,-1511,297,-616,-787,-308,-615,-982,-370,-638,-1127,-421,-687,-1244,-453,-765,-1347,-469,-860,-1438,-501,-575,-745,-426,-588,-933,-473,-620,-1071,-522,-659,-1201,-544,-734,-1323,
+-567,-817,-1427,-601,-498,-708,-554,-516,-897,-581,-553,-1033,-613,-594,-1167,-627,-668,-1304,-657,-761,-1416,-702,-428,-674,-645,-432,-866,-656,-457,-1006,-686,-495,-1148,-716,-575,-1295,-750,-674,-1424,-795,-341,-645,-727,-352,-837,-735,-369,-982,-764,-396,-1137,-793,-465,-1300,-823,-559,-1449,-873,-250,-615,-790,-251,-810,-796,
+-266,-956,-806,-285,-1118,-833,-331,-1315,-875,-424,-1475,-932,0,-576,-850,0,-784,-809,0,-921,-825,0,-1082,-842,0,-1315,-892,0,-1520,-968,-741,-205,134,-791,291,-180,-580,1007,-624,-480,1092,-675,-773,612,-341,-744,733,-440,-780,178,-134,-718,-422,85,-738,-56,242,-734,-184,226,-699,-429,194,-714,
+82,265,-682,230,307,-785,202,-68,-776,147,-201,-789,84,-267,-737,-132,-329,-771,-42,-329,-671,954,-280,-455,1195,-349,0,1305,-365,-552,1117,-316,0,1302,17,0,1254,289,-358,1178,257,-649,-476,-111,-622,-658,-251,-597,-591,-396,-519,-572,-555,-446,-556,-659,-343,-526,-750,-244,-509,-797,-387,-1058,
+570,-503,-957,403,-559,-895,330,-605,-816,267,-632,-706,230,-361,429,938,-325,-810,955,-276,-852,980,-37,-279,1187,-328,-497,966,-540,-68,782,-579,-112,765,-498,-11,806,-532,20,789,-468,-71,831,-519,-34,794,-162,-88,975,-409,-91,861,-111,4,959,-646,-439,395,-646,-600,89,-662,-575,207,
+-244,-1142,651,-243,-1117,782,-512,-927,504,-317,-1093,719,-387,-1055,651,-165,-1144,838,-82,-1154,869,-320,-1104,572,-245,-1131,729,-320,-1104,655,-291,-1123,424,-262,-1171,337,-205,-1197,382,-224,-1157,487,-444,-1008,218,-417,-1394,129,-457,-1554,93,-690,-416,0,-663,-436,-193,0,-460,-889,-735,-180,-364,-696,
+-175,-536,-618,-145,-679,-530,-117,-817,-407,-112,-924,-295,-112,-995,0,-109,-1111,-754,-101,-391,-732,-65,-575,-644,-40,-715,-548,-1,-855,-414,16,-946,-309,22,-1025,0,20,-1156,-780,-13,-401,-737,53,-606,-655,93,-743,-538,137,-873,-425,165,-970,-326,177,-1050,0,193,-1166,-800,141,-338,-739,304,
+-592,-659,390,-745,-558,457,-881,-464,498,-967,-375,533,-1031,0,571,-1164,-792,239,-250,-778,518,-467,-701,636,-592,-623,737,-714,-520,828,-820,-427,911,-888,0,1018,-974,-393,1216,-5,-513,1135,-2,-485,1103,250,-619,638,483,-626,1006,-21,-712,804,-32,-557,745,584,-734,801,-241,-757,666,-172,
+-780,335,-95,-458,822,671,-336,878,717,-206,813,826,0,845,842,-94,833,836,-678,789,140,-595,988,217,-737,652,-24,-712,633,97,-75,-1190,674,-156,-1178,634,0,-1191,680,-644,-552,-169,-237,-1144,566,-310,-1108,493,-374,-1069,421,-623,-615,-63,-601,-699,27,-576,-794,87,-513,-934,190,-467,
+-982,262,-544,-876,139,-667,-488,-277,-723,-181,-433,-758,-78,-471,-779,27,-490,-795,219,-456,-792,383,-348,-767,491,-128,-583,895,388,-650,753,285,-691,607,208,-465,1001,451,0,1150,515,-89,940,748,0,956,753,-341,1078,475,-113,-1513,-972,-77,-575,-854,-79,-791,-819,-88,1135,513,-184,1001,
+-950,-139,579,-1114,-73,-464,-882,-135,1291,16,-196,1285,-368,-122,189,-1148,-110,19,-1134,-95,-110,-1082,-97,1243,294,-78,-1090,-843,-82,-933,-823,-85,-1319,-896,-440,-1049,123,-410,-1068,178,-450,-1211,104,-396,-1241,159,-249,-1340,301,-194,-1366,331,-162,-589,-832,-206,-1318,-894,-225,1226,276,-162,-478,-847,
+-199,-110,-1053,-170,-942,-821,-261,-1498,-955,-266,559,-1077,-234,186,-1101,-216,18,-1083,-326,970,-937,-314,1257,-366,-182,-1110,-845,-261,1263,8,-160,-794,-810,-204,1122,515,-364,133,910,-327,133,919,-402,129,899,-433,118,868,-453,111,842,-464,101,830,-467,93,822,-470,88,818,-469,85,818,-463,
+79,817,-454,73,831,-433,63,855,-411,56,881,-373,53,906,-330,52,916,-292,58,912,-256,59,899,-232,66,889,-285,125,917,-250,110,910,-232,101,910,-225,89,900,-219,83,897,-219,75,893,-227,72,891,-228,94,906,-367,132,890,-327,131,900,-407,128,872,-434,121,846,-452,112,
+824,-462,106,814,-467,99,806,-466,94,802,-466,88,799,-467,84,797,-459,73,806,-434,61,828,-411,57,856,-376,52,883,-326,54,896,-291,55,894,-250,64,877,-235,68,870,-281,125,899,-246,116,892,-230,108,884,-226,93,881,-221,86,878,-220,81,877,-225,76,874,-230,99,881,
+-366,178,903,-323,180,913,-407,170,885,-434,157,863,-456,142,843,-471,127,828,-479,113,819,-483,101,813,-485,86,813,-484,74,811,-470,50,827,-449,28,846,-420,9,856,-371,6,875,-315,-8,898,-270,0,893,-238,14,883,-206,35,868,-273,169,913,-235,150,903,-208,130,888,-186,
+97,864,-184,84,858,-185,70,856,-191,54,862,-193,112,876,-366,220,870,-318,219,878,-407,203,854,-437,185,836,-460,166,822,-477,145,810,-487,126,801,-494,106,797,-496,89,794,-493,74,792,-479,39,800,-461,13,811,-426,-14,826,-378,-33,841,-313,-41,847,-263,-29,844,-230,-14,
+836,-192,19,828,-265,209,878,-220,184,869,-192,156,857,-171,105,839,-169,86,835,-170,67,831,-178,45,828,-176,129,845,-363,243,833,-313,244,837,-406,226,822,-436,205,808,-459,183,797,-478,162,786,-489,138,776,-495,115,770,-496,94,767,-493,73,764,-479,36,765,-460,8,773,
+-428,-23,783,-377,-47,791,-311,-56,796,-260,-42,797,-225,-26,796,-188,10,795,-261,237,836,-214,206,831,-182,175,821,-160,113,806,-159,91,802,-161,68,797,-170,42,796,-168,143,814,-359,253,801,-310,255,804,-400,239,793,-432,216,784,-454,196,772,-472,173,763,-484,148,755,-490,
+121,748,-491,97,745,-489,77,740,-474,37,740,-455,6,744,-422,-22,749,-375,-47,754,-311,-59,760,-258,-45,763,-225,-28,765,-187,9,767,-258,245,803,-214,217,799,-182,185,792,-157,121,781,-156,95,778,-159,71,773,-169,41,770,-164,152,786,-355,257,774,-156,99,759,-396,244,
+770,-185,192,769,-451,201,753,-466,178,745,-486,126,732,-488,100,728,-257,-40,738,-469,38,721,-450,10,722,-420,-19,724,-372,-43,727,-309,-53,732,-484,80,723,-226,-25,742,-188,10,746,-479,152,738,-215,222,773,-257,249,776,-428,222,763,-158,127,761,-308,258,776,-159,74,755,
+-169,43,750,-166,160,766,-351,257,750,-158,104,741,-389,245,748,-189,195,748,-444,204,735,-461,181,728,-477,131,716,-478,105,711,-257,-33,714,-462,45,702,-445,17,701,-415,-10,700,-368,-35,702,-307,-45,708,-478,83,707,-226,-19,721,-189,15,726,-472,156,722,-218,223,750,-259,
+248,751,-420,225,741,-160,132,742,-306,258,751,-160,79,737,-170,48,732,-171,164,745,-346,253,726,-163,110,719,-383,244,724,-195,196,724,-436,207,714,-453,185,710,-468,136,697,-470,112,693,-258,-21,689,-453,53,683,-436,27,679,-407,1,676,-363,-22,677,-305,-31,682,-467,90,
+689,-230,-10,697,-192,22,704,-463,161,704,-223,223,725,-261,245,726,-413,225,719,-168,137,720,-304,254,726,-165,83,716,-175,54,710,-177,167,722,-342,243,695,-176,115,690,-374,236,694,-208,194,695,-421,202,686,-438,183,684,-452,140,673,-452,117,668,-264,-3,661,-438,66,657,
+-421,42,652,-396,17,649,-356,-2,649,-306,-10,654,-451,97,665,-236,8,668,-203,36,675,-448,162,678,-233,217,695,-267,234,695,-400,220,691,-181,141,691,-305,243,695,-178,93,687,-187,66,681,-191,168,693,-353,79,608,-344,69,609,-338,57,611,-316,53,611,-360,111,607,-299,
+69,609,-287,87,607,-358,153,615,-295,185,628,-306,193,632,-343,185,628,-277,146,615,-315,199,636,-275,117,610,-279,102,608,-281,161,619,-360,100,607,-293,76,608,-246,46,634,-416,93,632,-222,166,652,-217,82,642,-209,104,646,-309,222,659,-214,145,651,-380,204,655,-282,215,
+656,-256,202,655,-417,160,645,-231,61,636,-260,37,631,-419,107,634,-310,24,626,-347,30,625,-375,45,625,-396,62,627,-408,80,630,-279,30,629,-420,122,636,-420,143,640,-342,-1648,-1011,-150,-1667,-1021,-512,-1616,-994,-666,-1570,-936,-791,-1532,-859,-856,-1519,-761,-914,-1512,-659,-978,-1524,-549,
+-982,-1575,-438,-948,-1637,-339,-401,-1585,142,-372,-1427,175,-354,-1268,202,-365,-1099,231,-400,-1044,286,-423,-1025,342,-439,-1018,408,-444,-1006,486,-452,-998,574,-343,-775,937,-328,-743,977,-312,-724,1004,-277,-693,1036,-266,-687,1039,-255,-683,1037,-250,-675,1027,-247,-672,1015,-247,-668,993,-251,-660,966,-273,
+-663,926,-296,-670,903,-296,-686,889,-297,-697,873,-307,-710,840,-340,-700,757,-376,-665,621,-383,-649,435,-367,-621,209,-304,-578,-37,-219,-566,-75,-230,-488,-72,-338,-408,26,-375,-351,238,-366,-315,475,-339,-342,674,-316,-427,794,-305,-489,866,-291,-539,894,-282,-580,909,-279,-619,920,-273,-611,
+930,-250,-640,967,-241,-669,997,-245,-674,1012,-250,-676,1025,-258,-674,1032,-268,-669,1034,-277,-666,1035,-304,-652,1015,-324,-642,995,-686,114,537,-676,195,570,-659,270,627,-625,342,713,-556,413,803,-473,456,869,-374,477,918,-271,496,954,-180,519,989,-86,528,996,0,534,999,-322,140,944,
+-362,142,936,-401,134,925,-439,123,899,-466,110,867,-474,102,857,-479,93,840,-480,90,829,-478,81,821,-474,74,821,-465,62,835,-450,49,863,-418,39,897,-377,34,921,-327,34,927,-285,37,928,-250,41,918,-208,52,902,-281,133,940,-243,120,932,-215,104,924,-188,85,906,-178,
+81,898,-176,72,895,-181,65,896,-196,94,916,-157,55,907,-229,155,943,-198,134,937,-410,157,913,-485,132,861,-501,116,835,-509,101,818,-511,88,808,-512,77,806,-487,38,810,-506,67,806,-381,2,888,-428,7,862,-330,-1,905,-282,4,912,-181,38,910,-238,13,913,-462,21,
+828,-179,109,926,-151,69,906,-160,96,914,-155,84,906,-271,168,941,-365,172,932,-317,175,944,-452,146,892,-377,-222,910,-104,-322,1178,-225,-322,966,-34,-331,1210,-70,-328,1198,0,-332,1213,-212,-302,1023,-224,-318,981,-139,-311,1148,-221,-119,938,-303,-157,917,-340,-127,892,-240,-91,911,
+-33,-113,1066,0,-114,1066,-64,-112,1060,-514,-249,852,-562,-210,794,-288,-271,943,-323,-338,946,-204,-261,968,-73,-270,1174,-22,-474,1138,0,-476,1142,-120,-468,1113,-45,-470,1139,-287,-373,962,-488,58,811,-476,62,819,-466,70,833,-222,42,908,-230,54,902,-215,33,909,-190,20,909,-512,
+52,799,-173,16,913,-531,50,793,-168,-65,948,-563,32,768,-155,-181,1023,-580,16,747,-104,-34,988,-604,-5,716,-705,-240,352,-155,-209,1034,-173,-238,1056,-186,-319,1104,-178,-265,1074,-732,-335,101,-713,-316,193,-547,43,785,-131,-46,964,-461,76,823,-242,63,890,-464,79,800,-240,66,
+870,-478,63,817,-221,23,875,-488,58,795,-210,-1,832,-488,57,764,-205,-10,796,-484,57,739,-205,-13,765,-478,59,721,-206,-10,743,-470,65,704,-207,-4,723,-463,73,686,-211,3,701,-447,81,663,-219,19,671,-409,176,648,-397,192,652,-236,185,654,-359,216,657,-208,123,649,
+-337,223,660,-468,65,826,-226,49,907,-499,55,806,-206,25,911,-186,-291,1087,-152,1,919,-477,-188,858,0,-283,1191,-167,-473,1087,-243,-410,987,-218,-481,1067,-77,-468,1130,-224,-323,954,-393,-546,914,-371,-473,936,-364,-731,934,-366,-677,946,-348,-631,968,-325,-576,986,-259,-302,951,-332,
+-244,932,-366,-311,931,-353,-558,956,-416,-289,915,-560,-383,778,-598,-327,711,-565,-458,711,-604,-392,633,-378,-621,935,-397,-686,910,-84,-997,1044,-154,-975,1009,-220,-942,973,-288,-908,942,-344,-856,911,0,-1003,1062,-371,-809,898,-389,-754,893,-310,-1009,863,-242,-1044,896,-169,-1077,941,-88,-1102,
+980,-443,-811,796,-420,-890,812,0,-1109,991,-369,-965,837,-452,-622,848,-457,-713,819,-605,-159,738,-640,-263,648,-636,-316,571,-629,-91,694,-663,-193,598,-670,-238,531,-635,-41,665,-677,-125,559,-685,-165,494,-640,9,646,-685,-52,530,-689,-83,464,-651,66,645,-688,29,520,-696,12,464,
+-412,579,872,-574,477,713,0,635,964,-97,629,952,-202,618,942,-694,101,434,-308,602,914,-501,543,800,-674,206,471,-664,305,532,-636,396,620,-704,-112,404,-708,-4,407,-693,-203,418,-672,-287,450,-641,-371,482,-614,-453,534,-425,-698,867,-580,-540,622,-254,-38,900,-301,-962,902,0,
+-1073,1044,-424,-782,843,-237,-1003,935,-93,-1065,1026,-168,-1038,978,-399,-858,849,-361,-922,874,-415,-618,896,-324,-50,886,-86,-1127,947,-168,-1106,908,-244,-1077,861,-314,-1044,823,-377,-1003,788,0,-1134,955,-428,-932,753,-467,-849,734,-488,-726,749,-527,630,717,-593,545,618,-437,683,799,-324,713,
+856,-660,342,432,-638,451,519,-722,-160,291,-726,-36,301,-699,91,323,-686,-402,302,-674,219,367,-615,-749,375,-646,-642,330,-662,-519,314,0,755,900,-96,747,895,-206,732,887,-706,-284,297,-121,21,936,-200,-15,906,-323,-84,886,-272,-180,932,-207,-140,956,-153,-150,1014,-157,-117,995,
+-122,-145,1043,-123,-111,1025,-95,-150,1068,-91,-112,1052,-297,-524,998,-463,413,897,-547,379,836,-615,312,753,-651,251,672,-668,190,620,-677,121,588,-171,466,1004,0,-295,-1004,-85,-301,-993,-176,-307,-953,-266,-320,-886,-368,-330,-810,-475,-345,-706,-557,-364,-592,-636,-364,-464,-679,-336,-377,-705,
+-308,-312,-687,-376,-272,-668,-417,-344,-530,-460,-572,-459,-452,-683,-350,-429,-767,-252,-409,-828,-169,-392,-900,-80,-380,-938,0,-374,-947,-616,-456,-442,-415,-458,901,-457,-447,872,-430,-540,871,-469,-532,827,-488,-623,794,-84,-1146,909,-166,-1127,875,-242,-1099,822,-316,-1073,773,-385,-1037,724,0,-1151,
+915,-446,-970,670,-498,-886,622,-545,-725,610,-529,-600,716,-514,-509,781,-512,-428,834,-240,-62,899,-456,-271,889,-415,-200,888,-174,-34,918,-139,-16,941,-358,90,607,-307,62,609,-359,126,608,-359,139,610,-355,165,619,-349,175,622,-287,175,623,-337,194,633,-274,132,613,-331,200,636,
+-262,447,976,-79,475,1014,0,478,1016,-308,-434,964,-345,-405,943,-540,-314,820,-585,-263,764,-627,-204,707,-647,-141,648,-662,-85,611,-669,-24,587,-674,48,576,-275,-473,1002,-445,-360,907,-394,-382,925,-490,-348,874,-129,-539,1150,-144,-834,1091,-63,-852,1109,0,-860,1105,-293,-707,1024,-291,
+-661,1029,-204,-576,1103,-203,-549,1091,0,-515,1146,-24,-513,1146,-51,-504,1149,-82,-507,1147,-125,-511,1138,-147,-417,1011,-138,-482,1048,-134,-536,1044,-129,-599,1036,-164,-601,1135,-161,-626,1127,-149,-659,1096,-167,-572,1136,-166,-196,264,-168,-142,500,-115,-193,729,-130,-312,881,-126,-638,1053,-134,-668,
+1059,-156,-643,1112,-147,-666,1076,-164,-522,1118,-167,-555,1133,-104,-456,-62,-139,-309,65,-682,893,-529,0,1206,-726,-783,445,-249,-205,1177,-720,-339,1152,-715,-777,116,-241,-395,708,-1008,-481,676,-920,-750,410,-537,-793,190,-301,-588,609,-820,-671,517,-677,0,804,-1095,-800,304,-414,-162,787,-1078,
+-288,748,-1051,-790,28,-303,-739,183,-617,-798,77,-376,-444,326,-984,-549,294,-893,-653,243,-762,0,387,-1152,-348,353,-1053,-782,133,-481,-131,382,-1134,-248,372,-1100,-674,396,307,-750,500,-23,-733,487,67,-716,465,152,-697,248,240,-766,352,-25,-752,352,42,-735,326,115,-739,36,190,-777,
+210,-9,-766,209,45,-754,193,95,-677,-427,-63,-689,-399,-142,-726,-190,-309,-707,-316,-250,-695,-359,-204,-749,-79,180,-791,-216,39,-854,193,-117,-812,-370,-1,-848,119,-49,-844,206,-198,-861,127,-287,-851,-94,-342,-863,-16,-355,-839,-402,-35,-783,-328,19,-851,172,-245,-866,69,-322,-785,-76,
+40,-831,71,-11,-815,44,11,-800,13,34,-825,-440,-97,-815,-384,-150,-833,-170,-313,-829,-278,-254,-826,-320,-217,-788,-129,42,-805,-211,10,-872,176,-108,-811,-356,-20,-862,102,-53,-869,188,-181,-892,111,-269,-882,-97,-336,-888,-29,-332,-847,-382,-51,-802,-304,-1,-885,158,-232,-898,54,-296,
+-802,-87,6,-848,50,-19,-836,2,-3,-823,-26,2,-840,-398,-100,-838,-351,-162,-866,-168,-310,-857,-271,-240,-857,-300,-209,-804,-127,17,-822,-205,-8,-874,120,-100,-808,-336,-33,-854,66,-56,-864,142,-156,-881,82,-233,-885,-104,-303,-880,-36,-292,-839,-350,-73,-808,-287,-8,-873,124,-199,-885,
+32,-261,-807,-89,-20,-852,17,-38,-843,-18,-24,-836,-42,-21,-843,-342,-109,-853,-316,-155,-881,-158,-292,-863,-247,-232,-861,-280,-191,-810,-128,-7,-807,-179,-46,-826,91,-126,-787,-282,-36,-813,45,-75,-821,107,-173,-849,55,-221,-883,-129,-274,-880,-69,-264,-820,-308,-73,-779,-246,-25,-830,86,
+-197,-865,6,-238,-805,-99,-42,-836,3,-56,-846,-28,-44,-840,-55,-47,-829,-306,-104,-831,-276,-139,-875,-153,-266,-851,-215,-219,-833,-249,-177,-803,-132,-35,-770,-151,-50,-831,-13,-129,-745,-248,-68,-822,-20,-99,-835,-6,-150,-867,-22,-191,-873,-117,-236,-872,-91,-231,-788,-263,-88,-744,-212,-54,
+-846,-8,-170,-877,-50,-211,-803,-107,-59,-830,-26,-82,-835,-34,-73,-830,-66,-68,-806,-259,-109,-805,-245,-150,-868,-146,-239,-836,-197,-199,-813,-228,-174,-787,-129,-52,-811,-99,-79,-807,-150,-222,-825,-166,-229,-816,-91,-67,-780,-130,-63,-790,-214,-181,-805,-189,-211,-836,-140,-233,-769,-221,-162,-753,
+-224,-141,-824,-73,-78,-819,-51,-79,-832,-42,-96,-801,-112,-68,-862,-69,-195,-851,-49,-156,-741,-190,-75,-747,-226,-117,-849,-97,-221,-845,-122,-230,-857,-54,-179,-845,-48,-138,0,-210,-1056,-90,-213,-1042,-184,-217,-999,-281,-220,-941,-569,818,490,-461,903,577,-392,-223,-870,-632,697,393,-669,567,
+304,-508,-231,-764,0,1067,649,-334,976,606,-84,1053,644,-585,-254,-627,-696,-262,-400,-716,-245,-340,-200,1025,633,-661,-272,-487,-693,431,235,-713,290,179,-741,147,143,-713,-251,-280,-792,-34,42,-834,-223,-283,-803,-54,3,-866,-212,-279,-823,-64,-23,-875,-208,-261,-826,-76,-46,-867,-189,-246,
+-821,-87,-61,-853,-169,-226,-832,-43,-109,-741,-215,-88,-842,-43,-124,-761,-151,-67,-807,10,-95,-790,-129,-46,-777,-155,-39,-857,-200,-202,-836,-229,-164,-838,-29,-64,-819,-11,-68,-750,-224,-38,-861,15,-203,-878,-23,-226,-822,-263,-103,-808,-268,-80,-800,-105,-53,-835,-61,-61,-831,41,-179,-826,
+44,-157,-885,-119,-256,-883,-81,-250,-890,-145,-250,-831,-248,-135,-752,-255,-53,-826,38,-129,-824,-83,-55,-880,-173,-231,-785,-172,-193,-780,-141,-93,-802,-97,-103,-787,-78,-113,-825,-60,-141,-839,-261,-181,-807,-133,-29,-832,111,-124,-812,-48,-110,-798,-116,-77,-836,107,-202,-840,-49,-36,-825,-184,
+-31,-823,-330,-81,-765,-198,-174,-754,-206,-150,-838,-81,-184,-833,-65,-157,-799,-96,-206,-835,-57,-131,-758,-154,-89,-796,-107,-211,-801,-82,-174,-774,-136,-81,-781,-188,-191,-796,-170,-210,-809,-131,-227,-814,-79,-87,-807,-59,-96,-797,-87,-189,-800,-74,-159,-774,-181,-185,-767,-190,-163,-867,-197,-254,
+-829,-69,-35,-750,-169,-96,-753,-204,-121,-825,-101,-212,-764,-167,-110,-757,-183,-144,-819,-116,-223,-841,-73,-171,-801,-69,-145,-803,-109,-93,-798,-137,-215,-826,-51,-116,-748,-186,-106,-814,-64,-136,-769,-153,-100,-855,19,-257,-847,12,-45,-802,-306,-35,-794,-119,-216,-792,-155,-205,-837,-291,-150,-873,
+-64,-278,-823,127,-170,-808,-93,-32,-795,-61,-119,-794,-124,-90,-809,-58,-123,-762,-176,-123,-852,73,-230,-831,-322,-110,-877,-160,-274,-879,-126,-287,-847,-27,-36,-853,-231,-226,-833,52,-68,-789,-269,-19,-770,-89,-147,-785,-123,-139,-767,-107,-144,-784,-143,-127,-776,-153,-122,-792,-126,-110,-777,-117,
+-187,-785,-131,-188,-776,-98,-181,-791,-149,-193,-783,-165,-180,-781,-150,-150,-772,-165,-139,-776,-94,-123,-791,-108,-116,-782,-79,-130,-785,-145,-104,-769,-93,-165,-783,-131,-159,-766,-115,-166,-783,-101,-198,-790,-133,-206,-783,-116,-204,-785,-153,-172,-773,-170,-157,-795,-132,-42,-837,-238,-170,-820,0,-61,
+-871,-5,-232,-829,-285,-71,-839,-59,-54,-828,70,-189,-883,-129,-264,-884,-151,-260,-803,28,-87,-791,-172,-46,-855,-203,-212,-839,-26,-53,-768,-231,-30,-853,42,-212,-837,-282,-96,-802,-102,-48,-820,88,-165,-884,-78,-260,-838,-262,-132,-770,-264,-43,-825,68,-130,-825,-80,-53,-873,-183,-239,-835,
+-35,-299,-808,163,-180,-806,136,-127,-817,-114,-295,-779,-222,60,-769,-339,32,-815,137,-224,-831,99,-249,-796,-384,28,-810,-417,-2,-778,-413,-125,-781,-328,-170,-776,-123,78,-775,-62,83,-787,-279,-207,-793,68,19,-781,48,44,-843,42,-278,-798,75,-16,-808,92,-59,-790,-456,-66,-804,-181,
+-264,-770,-9,78,-795,-226,-240,-791,-57,-281,-776,112,-174,-765,-122,-284,-760,-216,91,-795,77,-245,-762,-385,40,-734,-379,-108,-765,2,146,-776,114,35,-781,127,-66,-751,-188,-270,-774,122,-118,-753,-339,51,-783,98,-210,-773,-414,18,-736,-321,-163,-759,-104,131,-741,-285,-214,-768,93,70,
+-798,21,-267,-781,124,-12,-741,-432,-54,-763,70,122,-748,-237,-244,-325,134,930,-364,135,927,-469,93,832,-465,99,848,-459,106,858,-437,119,886,-403,128,913,-283,124,927,-197,75,890,-208,69,884,-224,63,893,-205,87,897,-210,94,908,-196,79,894,-459,69,837,-252,59,909,-287,
+55,922,-220,101,913,-328,52,926,-247,113,918,-374,50,923,-416,54,891,-442,61,862,-467,78,825,-469,85,822,-471,88,825,-234,61,897,-462,73,831,364,133,934,324,135,942,363,151,936,322,149,945,364,163,934,321,161,945,404,128,923,405,143,922,407,152,918,441,117,
+898,441,132,900,449,140,897,464,104,870,471,112,865,479,123,866,468,98,855,481,106,851,492,112,842,477,91,842,486,97,832,498,100,825,477,88,831,489,90,821,500,88,814,475,82,826,487,82,815,498,81,810,470,75,826,482,71,814,495,68,810,462,66,838,
+470,52,829,478,42,820,447,55,866,451,39,854,458,31,841,417,47,897,420,28,889,424,16,879,379,14,901,376,23,912,377,43,926,331,13,914,329,23,920,326,43,934,285,17,917,285,27,921,287,47,928,244,25,916,249,34,917,248,51,916,191,44,906,201,
+49,902,218,60,899,284,126,938,279,140,938,275,153,939,247,112,928,240,128,935,234,143,939,217,99,921,209,111,924,199,124,931,189,86,899,179,88,908,168,91,909,183,79,892,172,81,903,164,83,904,183,73,890,169,70,901,162,69,905,192,65,891,172,61,
+902,163,58,905,471,14,816,434,-2,847,384,-12,878,327,-13,897,275,-8,906,227,5,910,165,38,909,496,141,852,513,120,826,523,104,810,525,89,802,526,79,801,523,67,799,498,33,800,371,186,937,317,188,948,417,171,913,462,158,889,265,181,945,219,163,947,
+189,144,944,152,105,921,141,86,908,140,70,907,146,53,906,192,99,916,186,102,918,203,90,912,168,122,934,129,118,930,118,95,916,117,74,918,126,56,917,148,139,940,106,123,949,99,94,940,102,67,937,110,47,935,125,150,958,83,116,969,79,81,963,85,
+56,946,95,25,950,97,152,984,68,-66,1030,57,108,980,56,72,978,59,32,984,72,-15,997,68,142,990,36,-65,1035,30,103,987,29,69,987,31,31,996,35,-15,1010,35,134,995,484,3,811,441,-17,838,386,-28,867,325,-29,891,265,-21,902,211,-5,909,143,41,
+917,513,145,844,533,127,819,542,107,803,544,91,797,543,79,794,539,65,791,513,27,795,369,181,948,311,181,962,421,176,920,470,164,887,261,181,960,213,171,957,175,158,950,561,115,796,555,133,814,534,153,842,194,-170,976,66,-154,1088,34,-160,1099,152,172,968,
+116,177,991,84,177,1004,41,172,1008,372,200,967,301,201,981,436,193,931,494,176,889,246,196,983,191,187,983,373,235,989,288,238,1009,449,225,946,524,207,893,216,230,1015,155,203,1005,125,-80,1004,451,-39,833,243,-212,950,560,97,787,560,78,784,554,61,782,578,
+127,786,574,149,803,556,175,835,391,-51,860,431,-132,866,580,102,775,576,78,767,571,53,768,549,4,774,189,-201,987,102,-180,1093,69,-192,1117,36,-201,1130,128,-176,1059,227,-246,961,367,288,1000,274,293,1027,459,274,956,539,256,894,169,284,1031,115,226,1024,602,144,
+762,594,171,784,577,204,825,493,-110,825,97,-72,1024,602,110,753,598,75,746,589,43,746,570,-16,757,537,-161,814,55,231,1028,364,343,986,268,350,1013,457,329,945,548,304,887,202,915,735,74,299,1040,360,389,962,261,397,995,457,376,924,543,340,863,168,353,1030,
+75,357,1035,165,410,1023,71,413,1026,425,628,843,318,652,891,515,584,763,584,508,667,195,569,966,93,578,972,449,747,737,330,787,794,543,682,657,607,585,557,206,670,921,98,681,929,633,163,730,620,195,756,594,235,808,628,126,712,625,77,707,615,33,709,596,
+-46,729,652,178,677,638,221,715,607,274,785,656,130,658,672,212,419,661,323,483,637,423,569,696,99,377,714,-17,349,715,-135,340,679,-347,384,663,365,373,644,482,459,651,523,386,97,-390,1164,92,-376,1176,98,-349,1180,106,-295,1168,105,-263,1148,108,-217,1124,141,-257,
+1112,137,-209,1080,200,-252,1010,183,-223,1000,212,-281,980,115,-414,1085,166,-391,1029,174,-345,1114,218,-373,982,72,-230,1147,38,-242,1162,73,-301,1191,38,-308,1203,64,-352,1199,32,-355,1210,80,-401,1166,73,-397,1181,56,-376,1193,29,-379,1204,65,-409,1161,54,-412,1172,45,-398,1187,
+22,-400,1192,64,-412,1139,53,-421,1148,34,-415,1174,17,-417,1173,88,-414,1114,75,-438,1126,34,-426,1151,17,-429,1152,197,-367,1014,198,-342,1053,154,-383,1044,138,-376,1109,149,-364,1112,175,-359,1070,158,-369,1083,161,-374,1055,178,-370,1033,98,-393,1151,85,-399,1149,76,-409,1145,77,
+-403,1129,90,-397,1106,114,-397,1081,147,-408,1052,139,-393,1055,137,-339,1157,209,-324,1034,219,-347,987,142,-287,1138,204,-274,1020,213,-291,989,42,-446,1138,20,-449,1138,148,-381,1055,130,-375,1102,147,-368,1083,153,-376,1064,103,-396,1141,93,-402,1145,84,-400,1139,80,-395,1121,93,-387,
+1095,113,-387,1072,136,-385,1058,88,-531,1174,52,-531,1171,26,-545,1182,182,-412,1032,119,-434,1095,153,-427,1061,297,-694,1023,260,-618,1058,130,-375,1142,118,-388,1139,115,-386,1129,133,-362,1155,277,-643,1041,296,-678,1022,206,-792,1067,253,-743,1047,249,-523,1046,277,-718,1036,234,-573,1073,
+232,-594,1086,273,-559,1029,264,-595,1052,286,-624,1030,316,-679,1004,318,-703,1003,140,-372,1063,126,-365,1096,140,-362,1077,145,-375,1069,103,-393,1134,96,-391,1133,87,-382,1130,89,-374,1109,101,-366,1085,114,-378,1070,127,-372,1063,111,-373,1118,117,-358,1092,131,-356,1074,103,-368,1115,104,
+-361,1098,114,-355,1075,96,-369,1116,295,-737,1015,263,-761,1030,207,-816,1051,286,-679,1030,285,-689,1030,269,-703,1043,247,-724,1057,208,-771,1078,272,-653,1043,258,-635,1059,132,-559,1158,201,-590,1111,232,-608,1089,254,-649,1062,229,-633,1086,244,-663,1058,220,-650,1080,229,-674,1036,207,-671,
+1058,222,-674,1020,199,-675,1037,224,-635,998,197,-657,1011,274,-676,1032,273,-684,1034,264,-661,1043,263,-676,1030,262,-679,1031,251,-670,1040,251,-673,1009,252,-673,1010,238,-675,1022,247,-671,995,248,-671,996,238,-668,1002,257,-647,966,255,-660,969,239,-634,976,212,-657,1030,206,-662,1054,
+226,-687,1068,242,-704,1067,260,-691,1047,247,-683,1046,232,-673,1029,237,-665,1006,242,-665,971,219,-659,995,198,-618,1111,191,-637,1104,179,-664,1078,56,-548,1186,133,-587,1156,128,-615,1146,120,-655,1111,26,-553,1190,94,-552,1174,97,-581,1170,98,-608,1160,92,-651,1119,61,-578,1182,64,
+-606,1171,59,-645,1127,28,-580,1187,33,-607,1175,30,-644,1131,175,-671,1062,116,-667,1087,89,-666,1097,56,-663,1103,28,-656,1107,165,-657,1058,176,-659,1074,197,-698,1096,214,-731,1091,141,-856,1069,148,-811,1108,120,-660,1087,125,-667,1105,148,-712,1130,150,-760,1125,65,-879,1083,72,-832,
+1134,58,-671,1123,60,-673,1138,68,-722,1160,71,-773,1155,213,-663,1068,233,-672,1050,242,-674,1034,254,-676,1022,254,-676,1023,214,-673,1062,237,-674,1038,186,-653,1091,125,-636,1129,94,-631,1144,63,-629,1152,31,-632,1157,183,-672,1091,137,-684,1125,62,-687,1152,83,-669,1072,112,-665,1065,
+168,-666,1042,55,-670,1110,120,-649,1072,160,-654,1033,22,-666,1063,52,-664,1060,239,-602,973,207,-605,999,282,-625,921,275,-661,930,255,-601,947,263,-674,930,230,-667,951,86,-643,1071,109,-640,1059,174,-609,1032,60,-668,1080,116,-665,1049,184,-658,986,23,-640,1069,54,-640,1067,247,
+-604,966,201,-604,980,298,-633,898,309,-650,892,261,-608,943,280,-691,914,247,-697,932,78,-591,1064,110,-597,1050,169,-599,1013,72,-702,1073,131,-698,1034,209,-687,962,23,-596,1065,49,-595,1064,253,-550,958,216,-542,992,299,-605,884,314,-646,872,270,-558,935,279,-729,903,243,-741,
+928,82,-538,1070,113,-534,1064,180,-537,1025,69,-775,1054,136,-746,1040,203,-734,966,25,-548,1061,53,-542,1069,263,-492,947,222,-487,992,304,-577,865,321,-636,852,281,-503,922,279,-754,891,240,-773,918,87,-488,1075,117,-483,1061,186,-481,1021,66,-841,1032,138,-800,1018,196,-771,953,
+28,-500,1067,57,-491,1071,273,-424,929,231,-417,961,321,-540,830,333,-625,816,294,-441,896,281,-786,854,238,-813,877,92,-417,1030,127,-417,1020,192,-414,984,51,-869,966,145,-826,942,191,-820,902,30,-437,1026,56,-426,1034,254,-342,839,211,-324,852,342,-493,763,372,-598,741,288,
+-366,823,300,-790,761,251,-833,770,79,-310,896,113,-306,888,170,-316,862,70,-914,851,144,-862,815,199,-846,779,18,-335,900,48,-321,900,233,-250,708,197,-231,713,373,-432,649,393,-566,627,283,-273,701,326,-766,612,270,-803,611,66,-192,737,98,-190,732,161,-212,720,72,-940,
+628,160,-898,624,222,-847,617,6,-224,741,36,-205,739,281,-198,494,246,-173,495,409,-396,462,422,-536,438,324,-234,487,343,-760,436,294,-808,430,89,-134,504,130,-128,503,205,-156,494,85,-959,446,173,-926,442,246,-879,436,8,-171,510,48,-149,507,284,-245,257,244,-220,259,
+421,-418,224,408,-523,211,330,-281,250,346,-728,210,322,-805,186,92,-180,265,132,-178,264,206,-207,256,89,-1085,93,198,-942,71,284,-895,118,17,-205,281,54,-190,269,251,-341,47,210,-325,54,379,-452,13,362,-513,-17,298,-364,37,249,-648,-38,240,-745,-44,80,-297,64,108,
+-300,68,170,-324,72,74,-881,-41,131,-856,-47,193,-813,-40,19,-311,74,43,-303,67,175,-471,-63,163,-446,-65,265,-499,-78,246,-539,-76,193,-478,-65,193,-592,-73,174,-614,-70,60,-438,-64,85,-456,-62,132,-439,-66,51,-649,-72,95,-636,-65,143,-632,-76,20,-463,-44,36,-441,
+-62,302,-596,1013,340,-679,981,292,550,935,393,527,896,487,499,835,565,444,760,677,201,520,691,106,484,664,289,580,633,368,669,204,-850,1031,141,-890,1050,67,-911,1065,339,-713,974,80,-1164,819,161,-1155,791,144,-926,1031,310,-768,992,265,-802,1011,75,-952,1060,209,-888,1003,
+604,-630,499,624,-534,418,567,-841,443,658,-519,-7,604,-739,143,575,-845,186,538,-918,248,488,-971,325,382,-1063,492,76,-1182,755,572,-796,-29,158,-1169,714,610,-723,-120,563,-898,-91,604,-841,-188,564,-1088,-147,597,-1035,-253,590,-1239,-189,628,-1178,-301,646,-1373,-223,681,-1316,-330,715,
+-1488,-256,757,-1409,-365,810,-1559,-295,851,-1494,-396,512,-928,97,540,-868,39,480,-1011,61,535,-957,-12,497,-1170,31,536,-1137,-53,528,-1324,-21,563,-1277,-99,573,-1473,-48,622,-1424,-128,655,-1589,-87,686,-1542,-169,786,-1617,-209,473,-980,158,482,-1358,50,522,-1507,26,590,-1636,-13,74,-1196,
+570,151,-1185,540,350,-1086,353,67,-1213,419,139,-1211,411,316,-1139,282,61,-1383,350,128,-1378,345,306,-1293,247,64,-1544,333,258,-1486,266,127,-1534,325,318,-1460,221,288,-1638,231,346,-1613,191,211,-1656,261,189,-1511,297,616,-787,-308,615,-982,-370,638,-1127,-421,687,-1244,-453,765,-1347,-469,
+860,-1438,-501,575,-745,-426,588,-933,-473,620,-1071,-522,659,-1201,-544,734,-1323,-567,817,-1427,-601,498,-708,-554,516,-897,-581,553,-1033,-613,594,-1167,-627,668,-1304,-657,761,-1416,-702,428,-674,-645,432,-866,-656,457,-1006,-686,495,-1148,-716,575,-1295,-750,674,-1424,-795,341,-645,-727,352,-837,-735,369,
+-982,-764,396,-1137,-793,465,-1300,-823,559,-1449,-873,250,-615,-790,251,-810,-796,266,-956,-806,285,-1118,-833,331,-1315,-875,424,-1475,-932,741,-205,134,791,291,-180,580,1007,-624,480,1092,-675,773,612,-341,744,733,-440,780,178,-134,718,-422,85,738,-56,242,734,-184,226,699,-429,194,714,82,
+265,682,230,307,785,202,-68,776,147,-201,789,84,-267,737,-132,-329,771,-42,-329,671,954,-280,455,1195,-349,552,1117,-316,358,1178,257,649,-476,-111,622,-658,-251,597,-591,-396,519,-572,-555,446,-556,-659,343,-526,-750,244,-509,-797,387,-1058,570,503,-957,403,559,-895,330,605,-816,267,
+632,-706,230,361,429,938,325,-810,955,276,-852,980,37,-279,1187,328,-497,966,540,-68,782,579,-112,765,498,-11,806,532,20,789,468,-71,831,519,-34,794,162,-88,975,409,-91,861,111,4,959,646,-439,395,646,-600,89,662,-575,207,244,-1142,651,243,-1117,782,512,-927,504,317,
+-1093,719,387,-1055,651,165,-1144,838,82,-1154,869,320,-1104,572,245,-1131,729,320,-1104,655,291,-1123,424,262,-1171,337,205,-1197,382,224,-1157,487,444,-1008,218,417,-1394,129,457,-1554,93,690,-416,0,663,-436,-193,735,-180,-364,696,-175,-536,618,-145,-679,530,-117,-817,407,-112,-924,295,-112,
+-995,754,-101,-391,732,-65,-575,644,-40,-715,548,-1,-855,414,16,-946,309,22,-1025,780,-13,-401,737,53,-606,655,93,-743,538,137,-873,425,165,-970,326,177,-1050,800,141,-338,739,304,-592,659,390,-745,558,457,-881,464,498,-967,375,533,-1031,792,239,-250,778,518,-467,701,636,-592,
+623,737,-714,520,828,-820,427,911,-888,393,1216,-5,513,1135,-2,485,1103,250,619,638,483,626,1006,-21,712,804,-32,557,745,584,734,801,-241,757,666,-172,780,335,-95,458,822,671,336,878,717,206,813,826,94,833,836,678,789,140,595,988,217,737,652,-24,712,633,97,75,
+-1190,674,156,-1178,634,644,-552,-169,237,-1144,566,310,-1108,493,374,-1069,421,623,-615,-63,601,-699,27,576,-794,87,513,-934,190,467,-982,262,544,-876,139,667,-488,-277,723,-181,-433,758,-78,-471,779,27,-490,795,219,-456,792,383,-348,767,491,-128,583,895,388,650,753,285,691,607,
+208,465,1001,451,89,940,748,341,1078,475,113,-1513,-972,77,-575,-854,79,-791,-819,88,1135,513,184,1001,-950,139,579,-1114,73,-464,-882,135,1291,16,196,1285,-368,122,189,-1148,110,19,-1134,95,-110,-1082,97,1243,294,78,-1090,-843,82,-933,-823,85,-1319,-896,440,-1049,123,410,-1068,178,
+450,-1211,104,396,-1241,159,249,-1340,301,194,-1366,331,162,-589,-832,206,-1318,-894,225,1226,276,162,-478,-847,199,-110,-1053,170,-942,-821,261,-1498,-955,266,559,-1077,234,186,-1101,216,18,-1083,326,970,-937,314,1257,-366,182,-1110,-845,261,1263,8,160,-794,-810,204,1122,515,364,133,910,327,
+133,919,402,129,899,433,118,868,453,111,842,464,101,830,467,93,822,470,88,818,469,85,818,463,79,817,454,73,831,433,63,855,411,56,881,373,53,906,330,52,916,292,58,912,256,59,899,232,66,889,285,125,917,250,110,910,232,101,910,225,89,900,219,83,
+897,219,75,893,227,72,891,228,94,906,367,132,890,327,131,900,407,128,872,434,121,846,452,112,824,462,106,814,467,99,806,466,94,802,466,88,799,467,84,797,459,73,806,434,61,828,411,57,856,376,52,883,326,54,896,291,55,894,250,64,877,235,68,870,
+281,125,899,246,116,892,230,108,884,226,93,881,221,86,878,220,81,877,225,76,874,230,99,881,366,178,903,323,180,913,407,170,885,434,157,863,456,142,843,471,127,828,479,113,819,483,101,813,485,86,813,484,74,811,470,50,827,449,28,846,420,9,856,371,
+6,875,315,-8,898,270,0,893,238,14,883,206,35,868,273,169,913,235,150,903,208,130,888,186,97,864,184,84,858,185,70,856,191,54,862,193,112,876,366,220,870,318,219,878,407,203,854,437,185,836,460,166,822,477,145,810,487,126,801,494,106,797,496,89,
+794,493,74,792,479,39,800,461,13,811,426,-14,826,378,-33,841,313,-41,847,263,-29,844,230,-14,836,192,19,828,265,209,878,220,184,869,192,156,857,171,105,839,169,86,835,170,67,831,178,45,828,176,129,845,363,243,833,313,244,837,406,226,822,436,205,808,
+459,183,797,478,162,786,489,138,776,495,115,770,496,94,767,493,73,764,479,36,765,460,8,773,428,-23,783,377,-47,791,311,-56,796,260,-42,797,225,-26,796,188,10,795,261,237,836,214,206,831,182,175,821,160,113,806,159,91,802,161,68,797,170,42,796,168,
+143,814,359,253,801,310,255,804,400,239,793,432,216,784,454,196,772,472,173,763,484,148,755,490,121,748,491,97,745,489,77,740,474,37,740,455,6,744,422,-22,749,375,-47,754,311,-59,760,258,-45,763,225,-28,765,187,9,767,258,245,803,214,217,799,182,185,
+792,157,121,781,156,95,778,159,71,773,169,41,770,164,152,786,355,257,774,156,99,759,396,244,770,185,192,769,451,201,753,466,178,745,486,126,732,488,100,728,257,-40,738,469,38,721,450,10,722,420,-19,724,372,-43,727,309,-53,732,484,80,723,226,-25,742,
+188,10,746,479,152,738,215,222,773,257,249,776,428,222,763,158,127,761,308,258,776,159,74,755,169,43,750,166,160,766,351,257,750,158,104,741,389,245,748,189,195,748,444,204,735,461,181,728,477,131,716,478,105,711,257,-33,714,462,45,702,445,17,701,415,
+-10,700,368,-35,702,307,-45,708,478,83,707,226,-19,721,189,15,726,472,156,722,218,223,750,259,248,751,420,225,741,160,132,742,306,258,751,160,79,737,170,48,732,171,164,745,346,253,726,163,110,719,383,244,724,195,196,724,436,207,714,453,185,710,468,136,
+697,470,112,693,258,-21,689,453,53,683,436,27,679,407,1,676,363,-22,677,305,-31,682,467,90,689,230,-10,697,192,22,704,463,161,704,223,223,725,261,245,726,413,225,719,168,137,720,304,254,726,165,83,716,175,54,710,177,167,722,342,243,695,176,115,690,
+374,236,694,208,194,695,421,202,686,438,183,684,452,140,673,452,117,668,264,-3,661,438,66,657,421,42,652,396,17,649,356,-2,649,306,-10,654,451,97,665,236,8,668,203,36,675,448,162,678,233,217,695,267,234,695,400,220,691,181,141,691,305,243,695,178,
+93,687,187,66,681,191,168,693,353,79,608,344,69,609,338,57,611,316,53,611,360,111,607,299,69,609,287,87,607,358,153,615,295,185,628,306,193,632,343,185,628,277,146,615,315,199,636,275,117,610,279,102,608,281,161,619,360,100,607,293,76,608,246,46,
+634,416,93,632,222,166,652,217,82,642,209,104,646,309,222,659,214,145,651,380,204,655,282,215,656,256,202,655,417,160,645,231,61,636,260,37,631,419,107,634,310,24,626,347,30,625,375,45,625,396,62,627,408,80,630,279,30,629,420,122,636,420,143,640,
+342,-1648,-1011,150,-1667,-1021,512,-1616,-994,666,-1570,-936,791,-1532,-859,856,-1519,-761,914,-1512,-659,978,-1524,-549,982,-1575,-438,948,-1637,-339,401,-1585,142,372,-1427,175,354,-1268,202,365,-1099,231,400,-1044,286,423,-1025,342,439,-1018,408,444,-1006,486,452,-998,574,343,-775,937,328,-743,977,312,
+-724,1004,277,-693,1036,266,-687,1039,255,-683,1037,250,-675,1027,247,-672,1015,247,-668,993,251,-660,966,273,-663,926,296,-670,903,296,-686,889,297,-697,873,307,-710,840,340,-700,757,376,-665,621,383,-649,435,367,-621,209,304,-578,-37,219,-566,-75,230,-488,-72,338,-408,26,375,-351,
+238,366,-315,475,339,-342,674,316,-427,794,305,-489,866,291,-539,894,282,-580,909,279,-619,920,273,-611,930,250,-640,967,241,-669,997,245,-674,1012,250,-676,1025,258,-674,1032,268,-669,1034,277,-666,1035,304,-652,1015,324,-642,995,686,114,537,676,195,570,659,270,627,625,342,713,
+556,413,803,473,456,869,374,477,918,271,496,954,180,519,989,86,528,996,322,140,944,362,142,936,401,134,925,439,123,899,466,110,867,474,102,857,479,93,840,480,90,829,478,81,821,474,74,821,465,62,835,450,49,863,418,39,897,377,34,921,327,34,927,285,
+37,928,250,41,918,208,52,902,281,133,940,243,120,932,215,104,924,188,85,906,178,81,898,176,72,895,181,65,896,196,94,916,157,55,907,229,155,943,198,134,937,410,157,913,485,132,861,501,116,835,509,101,818,511,88,808,512,77,806,487,38,810,506,67,
+806,381,2,888,428,7,862,330,-1,905,282,4,912,181,38,910,238,13,913,462,21,828,179,109,926,151,69,906,160,96,914,155,84,906,271,168,941,365,172,932,317,175,944,452,146,892,377,-222,910,104,-322,1178,225,-322,966,34,-331,1210,70,-328,1198,212,-302,1023,
+224,-318,981,139,-311,1148,221,-119,938,303,-157,917,340,-127,892,240,-91,911,33,-113,1066,64,-112,1060,514,-249,852,562,-210,794,288,-271,943,323,-338,946,204,-261,968,73,-270,1174,22,-474,1138,120,-468,1113,45,-470,1139,287,-373,962,488,58,811,476,62,819,466,70,833,222,
+42,908,230,54,902,215,33,909,190,20,909,512,52,799,173,16,913,531,50,793,168,-65,948,563,32,768,155,-181,1023,580,16,747,104,-34,988,604,-5,716,705,-240,352,155,-209,1034,173,-238,1056,186,-319,1104,178,-265,1074,732,-335,101,713,-316,193,547,43,785,131,-46,
+964,461,76,823,242,63,890,464,79,800,240,66,870,478,63,817,221,23,875,488,58,795,210,-1,832,488,57,764,205,-10,796,484,57,739,205,-13,765,478,59,721,206,-10,743,470,65,704,207,-4,723,463,73,686,211,3,701,447,81,663,219,19,671,409,176,648,
+397,192,652,236,185,654,359,216,657,208,123,649,337,223,660,468,65,826,226,49,907,499,55,806,206,25,911,186,-291,1087,152,1,919,477,-188,858,167,-473,1087,243,-410,987,218,-481,1067,77,-468,1130,224,-323,954,393,-546,914,371,-473,936,364,-731,934,366,-677,946,348,
+-631,968,325,-576,986,259,-302,951,332,-244,932,366,-311,931,353,-558,956,416,-289,915,560,-383,778,598,-327,711,565,-458,711,604,-392,633,378,-621,935,397,-686,910,84,-997,1044,154,-975,1009,220,-942,973,288,-908,942,344,-856,911,371,-809,898,389,-754,893,310,-1009,863,242,-1044,
+896,169,-1077,941,88,-1102,980,443,-811,796,420,-890,812,369,-965,837,452,-622,848,457,-713,819,605,-159,738,640,-263,648,636,-316,571,629,-91,694,663,-193,598,670,-238,531,635,-41,665,677,-125,559,685,-165,494,640,9,646,685,-52,530,689,-83,464,651,66,645,688,29,520,
+696,12,464,412,579,872,574,477,713,97,629,952,202,618,942,694,101,434,308,602,914,501,543,800,674,206,471,664,305,532,636,396,620,704,-112,404,708,-4,407,693,-203,418,672,-287,450,641,-371,482,614,-453,534,425,-698,867,580,-540,622,254,-38,900,301,-962,902,424,
+-782,843,237,-1003,935,93,-1065,1026,168,-1038,978,399,-858,849,361,-922,874,415,-618,896,324,-50,886,86,-1127,947,168,-1106,908,244,-1077,861,314,-1044,823,377,-1003,788,428,-932,753,467,-849,734,488,-726,749,527,630,717,593,545,618,437,683,799,324,713,856,660,342,432,638,451,
+519,722,-160,291,726,-36,301,699,91,323,686,-402,302,674,219,367,615,-749,375,646,-642,330,662,-519,314,96,747,895,206,732,887,706,-284,297,121,21,936,200,-15,906,323,-84,886,272,-180,932,207,-140,956,153,-150,1014,157,-117,995,122,-145,1043,123,-111,1025,95,-150,1068,
+91,-112,1052,297,-524,998,463,413,897,547,379,836,615,312,753,651,251,672,668,190,620,677,121,588,171,466,1004,85,-301,-993,176,-307,-953,266,-320,-886,368,-330,-810,475,-345,-706,557,-364,-592,636,-364,-464,679,-336,-377,705,-308,-312,687,-376,-272,668,-417,-344,530,-460,-572,459,
+-452,-683,350,-429,-767,252,-409,-828,169,-392,-900,80,-380,-938,616,-456,-442,415,-458,901,457,-447,872,430,-540,871,469,-532,827,488,-623,794,84,-1146,909,166,-1127,875,242,-1099,822,316,-1073,773,385,-1037,724,446,-970,670,498,-886,622,545,-725,610,529,-600,716,514,-509,781,512,-428,
+834,240,-62,899,456,-271,889,415,-200,888,174,-34,918,139,-16,941,358,90,607,307,62,609,359,126,608,359,139,610,355,165,619,349,175,622,287,175,623,337,194,633,274,132,613,331,200,636,262,447,976,79,475,1014,308,-434,964,345,-405,943,540,-314,820,585,-263,764,
+627,-204,707,647,-141,648,662,-85,611,669,-24,587,674,48,576,275,-473,1002,445,-360,907,394,-382,925,490,-348,874,129,-539,1150,144,-834,1091,63,-852,1109,293,-707,1024,291,-661,1029,204,-576,1103,203,-549,1091,24,-513,1146,51,-504,1149,82,-507,1147,125,-511,1138,147,-417,1011,138,
+-482,1048,134,-536,1044,129,-599,1036,164,-601,1135,161,-626,1127,149,-659,1096,167,-572,1136,166,-196,264,168,-142,500,115,-193,729,130,-312,881,126,-638,1053,134,-668,1059,156,-643,1112,147,-666,1076,164,-522,1118,167,-555,1133,104,-456,-62,139,-309,65,682,893,-529,783,445,-249,205,1177,
+-720,339,1152,-715,777,116,-241,395,708,-1008,481,676,-920,750,410,-537,793,190,-301,588,609,-820,671,517,-677,800,304,-414,162,787,-1078,288,748,-1051,790,28,-303,739,183,-617,798,77,-376,444,326,-984,549,294,-893,653,243,-762,348,353,-1053,782,133,-481,131,382,-1134,248,372,-1100,
+674,396,307,750,500,-23,733,487,67,716,465,152,697,248,240,766,352,-25,752,352,42,735,326,115,739,36,190,777,210,-9,766,209,45,754,193,95,677,-427,-63,689,-399,-142,726,-190,-309,707,-316,-250,695,-359,-204,749,-79,180,791,-216,39,854,193,-117,812,-370,-1,848,
+119,-49,844,206,-198,861,127,-287,851,-94,-342,863,-16,-355,839,-402,-35,783,-328,19,851,172,-245,866,69,-322,785,-76,40,831,71,-11,815,44,11,800,13,34,825,-440,-97,815,-384,-150,833,-170,-313,829,-278,-254,826,-320,-217,788,-129,42,805,-211,10,872,176,-108,811,-356,
+-20,862,102,-53,869,188,-181,892,111,-269,882,-97,-336,888,-29,-332,847,-382,-51,802,-304,-1,885,158,-232,898,54,-296,802,-87,6,848,50,-19,836,2,-3,823,-26,2,840,-398,-100,838,-351,-162,866,-168,-310,857,-271,-240,857,-300,-209,804,-127,17,822,-205,-8,874,120,-100,
+808,-336,-33,854,66,-56,864,142,-156,881,82,-233,885,-104,-303,880,-36,-292,839,-350,-73,808,-287,-8,873,124,-199,885,32,-261,807,-89,-20,852,17,-38,843,-18,-24,836,-42,-21,843,-342,-109,853,-316,-155,881,-158,-292,863,-247,-232,861,-280,-191,810,-128,-7,807,-179,-46,826,
+91,-126,787,-282,-36,813,45,-75,821,107,-173,849,55,-221,883,-129,-274,880,-69,-264,820,-308,-73,779,-246,-25,830,86,-197,865,6,-238,805,-99,-42,836,3,-56,846,-28,-44,840,-55,-47,829,-306,-104,831,-276,-139,875,-153,-266,851,-215,-219,833,-249,-177,803,-132,-35,770,-151,
+-50,831,-13,-129,745,-248,-68,822,-20,-99,835,-6,-150,867,-22,-191,873,-117,-236,872,-91,-231,788,-263,-88,744,-212,-54,846,-8,-170,877,-50,-211,803,-107,-59,830,-26,-82,835,-34,-73,830,-66,-68,806,-259,-109,805,-245,-150,868,-146,-239,836,-197,-199,813,-228,-174,787,-129,-52,
+811,-99,-79,807,-150,-222,825,-166,-229,816,-91,-67,780,-130,-63,790,-214,-181,805,-189,-211,836,-140,-233,769,-221,-162,753,-224,-141,824,-73,-78,819,-51,-79,832,-42,-96,801,-112,-68,862,-69,-195,851,-49,-156,741,-190,-75,747,-226,-117,849,-97,-221,845,-122,-230,857,-54,-179,845,
+-48,-138,90,-213,-1042,184,-217,-999,281,-220,-941,569,818,490,461,903,577,392,-223,-870,632,697,393,669,567,304,508,-231,-764,334,976,606,84,1053,644,585,-254,-627,696,-262,-400,716,-245,-340,200,1025,633,661,-272,-487,693,431,235,713,290,179,741,147,143,713,-251,-280,792,-34,
+42,834,-223,-283,803,-54,3,866,-212,-279,823,-64,-23,875,-208,-261,826,-76,-46,867,-189,-246,821,-87,-61,853,-169,-226,832,-43,-109,741,-215,-88,842,-43,-124,761,-151,-67,807,10,-95,790,-129,-46,777,-155,-39,857,-200,-202,836,-229,-164,838,-29,-64,819,-11,-68,750,-224,-38,
+861,15,-203,878,-23,-226,822,-263,-103,808,-268,-80,800,-105,-53,835,-61,-61,831,41,-179,826,44,-157,885,-119,-256,883,-81,-250,890,-145,-250,831,-248,-135,752,-255,-53,826,38,-129,824,-83,-55,880,-173,-231,785,-172,-193,780,-141,-93,802,-97,-103,787,-78,-113,825,-60,-141,839,
+-261,-181,807,-133,-29,832,111,-124,812,-48,-110,798,-116,-77,836,107,-202,840,-49,-36,825,-184,-31,823,-330,-81,765,-198,-174,754,-206,-150,838,-81,-184,833,-65,-157,799,-96,-206,835,-57,-131,758,-154,-89,796,-107,-211,801,-82,-174,774,-136,-81,781,-188,-191,796,-170,-210,809,-131,
+-227,814,-79,-87,807,-59,-96,797,-87,-189,800,-74,-159,774,-181,-185,767,-190,-163,867,-197,-254,829,-69,-35,750,-169,-96,753,-204,-121,825,-101,-212,764,-167,-110,757,-183,-144,819,-116,-223,841,-73,-171,801,-69,-145,803,-109,-93,798,-137,-215,826,-51,-116,748,-186,-106,814,-64,-136,
+769,-153,-100,855,19,-257,847,12,-45,802,-306,-35,794,-119,-216,792,-155,-205,837,-291,-150,873,-64,-278,823,127,-170,808,-93,-32,795,-61,-119,794,-124,-90,809,-58,-123,762,-176,-123,852,73,-230,831,-322,-110,877,-160,-274,879,-126,-287,847,-27,-36,853,-231,-226,833,52,-68,789,
+-269,-19,770,-89,-147,785,-123,-139,767,-107,-144,784,-143,-127,776,-153,-122,792,-126,-110,777,-117,-187,785,-131,-188,776,-98,-181,791,-149,-193,783,-165,-180,781,-150,-150,772,-165,-139,776,-94,-123,791,-108,-116,782,-79,-130,785,-145,-104,769,-93,-165,783,-131,-159,766,-115,-166,783,-101,
+-198,790,-133,-206,783,-116,-204,785,-153,-172,773,-170,-157,795,-132,-42,837,-238,-170,820,0,-61,871,-5,-232,829,-285,-71,839,-59,-54,828,70,-189,883,-129,-264,884,-151,-260,803,28,-87,791,-172,-46,855,-203,-212,839,-26,-53,768,-231,-30,853,42,-212,837,-282,-96,802,-102,-48,
+820,88,-165,884,-78,-260,838,-262,-132,770,-264,-43,825,68,-130,825,-80,-53,873,-183,-239,835,-35,-299,808,163,-180,806,136,-127,817,-114,-295,779,-222,60,769,-339,32,815,137,-224,831,99,-249,796,-384,28,810,-417,-2,778,-413,-125,781,-328,-170,776,-123,78,775,-62,83,787,
+-279,-207,793,68,19,781,48,44,843,42,-278,798,75,-16,808,92,-59,790,-456,-66,804,-181,-264,770,-9,78,795,-226,-240,791,-57,-281,776,112,-174,765,-122,-284,760,-216,91,795,77,-245,762,-385,40,734,-379,-108,765,2,146,776,114,35,781,127,-66,751,-188,-270,774,122,
+-118,753,-339,51,783,98,-210,773,-414,18,736,-321,-163,759,-104,131,741,-285,-214,768,93,70,798,21,-267,781,124,-12,741,-432,-54,763,70,122,748,-237,-244,325,134,930,364,135,927,469,93,832,465,99,848,459,106,858,437,119,886,403,128,913,283,124,927,197,75,890,
+208,69,884,224,63,893,205,87,897,210,94,908,196,79,894,459,69,837,252,59,909,287,55,922,220,101,913,328,52,926,247,113,918,374,50,923,416,54,891,442,61,862,467,78,825,469,85,822,471,88,825,234,61,897,462,73,831,
+],
+[
+-366,145,947,-329,147,956,-366,159,973,-328,161,978,-364,177,974,-326,179,978,-387,141,935,-396,151,957,-401,169,958,-414,134,919,-419,144,941,-429,162,938,-425,128,905,-439,138,918,-455,152,911,-433,124,894,-454,132,896,-467,142,888,-437,120,870,-461,125,872,-474,129,867,-440,
+117,862,-465,119,854,-475,119,847,-439,113,860,-465,112,843,-473,109,836,-439,109,863,-463,103,846,-470,100,838,-429,92,883,-445,75,882,-454,64,877,-413,79,903,-427,59,901,-434,49,895,-394,67,917,-401,46,916,-407,35,912,-373,27,923,-370,39,927,-365,62,927,-333,24,
+929,-332,35,932,-330,61,934,-292,24,931,-291,34,933,-298,62,934,-254,28,926,-257,38,928,-266,60,930,-205,40,920,-211,47,920,-221,59,920,-294,143,950,-292,157,972,-292,173,973,-256,137,935,-257,147,956,-255,159,956,-227,115,919,-224,123,937,-223,136,939,-204,83,922,
+-191,85,922,-184,89,920,-203,69,920,-191,66,918,-182,66,917,-204,65,919,-192,58,917,-183,55,916,-208,61,919,-198,52,918,-189,48,917,-448,19,883,-417,6,902,-378,-1,915,-329,-4,920,-278,-2,921,-235,4,921,-174,23,920,-466,165,898,-484,151,871,-494,137,853,-497,
+122,835,-495,103,820,-489,77,824,-469,36,863,-360,198,969,-318,203,970,-401,193,952,-438,179,930,-280,199,962,-245,183,956,-213,159,935,-161,103,916,-147,75,916,-147,53,919,-152,33,921,-205,102,927,-199,108,926,-211,95,920,-181,124,923,-141,110,921,-129,78,928,-127,54,
+929,-132,33,930,-158,141,926,-114,118,937,-107,83,936,-108,53,938,-114,27,939,-130,151,943,-88,117,947,-82,79,946,-85,43,949,-96,10,953,-100,156,955,-65,-71,1009,-59,110,955,-56,70,954,-59,29,961,-71,-18,975,-69,149,961,-36,-64,1017,-30,101,959,-28,63,962,
+-31,23,970,-32,-20,987,-35,138,964,0,-64,1020,0,97,962,0,60,964,0,21,973,0,-20,991,0,133,966,-459,-1,875,-425,-16,895,-381,-25,906,-321,-27,914,-269,-19,917,-220,-10,919,-147,14,928,-473,170,894,-493,156,869,-506,141,847,-511,122,828,-508,98,811,-506,
+70,821,-482,19,855,-360,210,965,-310,215,967,-405,202,948,-443,185,929,-268,211,958,-229,193,951,-192,170,937,-527,150,838,-512,166,859,-487,184,888,-160,-200,975,-56,-159,1060,-30,-160,1075,0,-162,1083,-156,182,953,-122,191,966,-84,187,972,-41,176,975,0,170,977,-354,226,
+964,-302,229,967,-407,217,950,-453,201,925,-243,221,970,-193,206,960,-349,253,967,-280,256,980,-410,242,948,-462,224,919,-210,246,980,-158,222,976,-122,-88,985,-440,-46,888,-203,-238,941,-532,129,818,-533,98,806,-527,63,809,-548,159,818,-532,180,844,-503,202,878,-390,-55,905,
+-427,-131,904,-553,133,799,-554,95,788,-551,53,790,-528,-23,832,-151,-227,995,-85,-194,1059,-61,-194,1080,-34,-195,1098,0,-196,1108,-108,-196,1038,-178,-267,959,-342,288,969,-261,289,989,-414,275,942,-472,253,904,-164,272,999,-113,224,987,-569,166,790,-551,195,821,-520,225,860,-488,
+-113,883,-93,-77,999,-577,132,770,-580,89,760,-579,38,768,-559,-48,819,-519,-157,871,0,211,991,-53,216,990,-344,336,972,-259,344,1004,-420,318,936,-482,291,890,-211,971,714,0,261,1007,-69,266,1006,-351,398,972,-266,416,1016,-432,374,927,-498,339,874,-165,340,1018,0,331,
+1026,-73,333,1018,-170,417,1022,0,412,1020,-82,414,1019,-413,660,828,-312,702,885,-513,600,752,-598,524,663,-196,606,983,0,615,977,-96,615,978,-443,788,714,-327,842,769,-559,719,641,-645,622,537,-206,727,920,0,737,921,-101,734,921,-591,175,755,-570,217,791,-534,256,838,
+-605,129,732,-614,83,729,-617,28,740,-592,-78,797,-617,186,713,-591,242,755,-553,295,810,-634,128,687,-716,216,441,-694,329,498,-657,432,573,-728,104,407,-734,-10,394,-735,-121,394,-714,-343,414,-718,378,388,-690,506,455,-709,551,383,-93,-358,1074,-86,-358,1089,-98,-334,1096,-104,
+-285,1099,-103,-262,1092,-95,-227,1077,-130,-261,1065,-117,-230,1052,-170,-273,1017,-164,-258,1010,-183,-299,997,-101,-395,993,-142,-392,1017,-147,-360,1061,-177,-393,981,-67,-227,1100,-37,-227,1118,0,-228,1128,-73,-285,1119,-32,-287,1137,0,-289,1144,-64,-335,1113,-28,-343,1130,0,-345,1134,-64,-371,
+1070,-53,-370,1084,-56,-357,1106,-22,-367,1119,0,-370,1122,-49,-380,1046,-40,-385,1053,-39,-374,1088,-17,-390,1092,0,-391,1092,-51,-384,1017,-40,-387,1009,-27,-395,1056,-14,-399,1059,0,-400,1062,-75,-392,1000,-58,-420,1001,-29,-399,1017,-14,-404,1026,0,-408,1029,-161,-387,1030,-158,-370,1046,
+-127,-381,1027,-124,-369,1053,-133,-369,1058,-141,-375,1043,-128,-373,1045,-129,-376,1038,-143,-383,1032,-95,-358,1066,-74,-368,1062,-57,-375,1044,-62,-378,1024,-80,-377,1012,-100,-381,1006,-127,-395,1005,-120,-384,1015,-137,-333,1078,-174,-350,1035,-181,-373,1006,-136,-282,1072,-176,-288,1022,-183,-304,1004,-36,
+-414,1009,-18,-424,1015,0,-428,1018,-117,-375,1028,-114,-367,1050,-117,-371,1043,-118,-373,1036,-95,-360,1060,-82,-363,1057,-75,-367,1048,-75,-370,1033,-84,-367,1020,-95,-373,1015,-110,-374,1019,-81,-536,1048,-54,-535,1056,-27,-540,1056,-159,-407,997,-97,-413,987,-133,-411,987,-261,-705,935,0,-541,
+1054,-228,-610,977,-119,-363,1067,-110,-365,1063,-106,-365,1057,-126,-356,1074,-244,-642,957,-262,-688,938,-177,-786,967,-214,-760,951,-229,-493,968,-239,-738,941,-211,-524,984,-203,-582,998,-268,-555,961,-245,-580,971,-264,-624,954,-279,-689,929,-279,-712,923,-107,-371,1032,-107,-367,1047,-109,-369,1042,
+-111,-370,1036,-94,-362,1057,-87,-364,1054,-82,-367,1048,-82,-367,1040,-86,-368,1032,-94,-371,1026,-101,-370,1028,-102,-366,1053,-98,-366,1045,-102,-368,1039,-95,-365,1051,-90,-366,1043,-94,-367,1036,-89,-365,1047,-255,-755,926,-232,-779,935,-183,-819,949,-249,-686,942,-249,-699,942,-228,-724,949,-206,
+-743,961,-171,-767,975,-233,-654,957,-217,-630,975,-116,-555,1051,-171,-588,1019,-196,-606,997,-211,-642,973,-190,-626,995,-205,-649,971,-186,-639,994,-194,-662,968,-176,-659,983,-190,-667,967,-171,-666,977,-189,-671,960,-170,-669,971,-241,-683,944,-241,-693,945,-226,-658,955,-235,-680,946,-235,-688,
+946,-219,-662,955,-222,-675,949,-225,-680,948,-209,-664,957,-216,-673,948,-218,-678,948,-203,-668,957,-210,-675,952,-213,-679,951,-200,-668,955,-189,-680,955,-190,-691,962,-194,-714,968,-199,-726,966,-222,-713,954,-217,-703,956,-210,-686,953,-209,-682,949,-208,-683,944,-191,-680,946,-168,-612,1016,
+-165,-627,1010,-158,-652,996,-56,-548,1070,-115,-588,1055,-112,-606,1052,-113,-646,1022,-30,-553,1077,0,-561,1080,-81,-548,1060,-87,-578,1065,-87,-601,1065,-90,-646,1034,-62,-574,1072,-62,-600,1074,-64,-645,1049,-29,-581,1084,-31,-602,1084,-32,-647,1056,0,-586,1088,0,-610,1087,0,-650,1055,-152,
+-662,988,-110,-658,1006,-88,-659,1009,-63,-661,1017,-31,-662,1024,0,-662,1024,-157,-685,973,-157,-696,982,-158,-724,989,-164,-742,985,-134,-832,960,-127,-780,1002,-114,-689,999,-117,-700,1004,-120,-732,1014,-124,-751,1013,-58,-836,965,-60,-789,1017,-62,-690,1016,-60,-702,1024,-57,-746,1036,-59,-766,
+1033,0,-828,965,0,-792,1020,0,-691,1020,0,-701,1029,0,-748,1043,0,-770,1038,-180,-649,989,-201,-654,971,-214,-662,955,-227,-676,949,-230,-683,947,-191,-703,967,-213,-696,955,-162,-639,1002,-114,-629,1038,-89,-626,1054,-64,-623,1066,-35,-624,1074,0,-632,1076,-156,-710,988,-118,-713,1010,
+-56,-720,1031,0,-723,1038,-85,-667,996,-107,-668,990,-148,-671,979,-66,-682,1009,-114,-681,987,-158,-677,960,0,-669,1011,-30,-670,1010,-62,-666,1003,0,-682,1013,-186,-673,952,-167,-676,959,-204,-681,953,-209,-686,954,-195,-672,951,-208,-689,912,-190,-683,920,-86,-671,995,-104,-673,989,-145,
+-679,975,-69,-674,999,-112,-674,984,-161,-675,941,0,-674,1009,-29,-675,1009,-62,-673,1000,0,-676,1010,-206,-607,903,-176,-606,906,-257,-647,859,-269,-670,852,-224,-615,886,-243,-708,867,-216,-709,881,-70,-611,952,-98,-615,942,-147,-610,918,-73,-691,965,-124,-690,942,-176,-699,906,0,-621,
+967,-22,-612,962,-44,-611,958,0,-707,972,-230,-558,886,-197,-549,910,-271,-620,823,-282,-661,814,-245,-568,862,-255,-733,834,-223,-744,851,-73,-561,953,-103,-558,946,-167,-549,928,-73,-741,954,-132,-729,917,-182,-741,879,0,-567,962,-19,-567,958,-42,-564,955,0,-755,975,-247,-503,886,
+-211,-500,914,-284,-590,801,-296,-650,789,-260,-517,861,-263,-761,812,-231,-782,828,-78,-511,954,-110,-507,949,-181,-499,930,-72,-784,939,-145,-775,904,-191,-783,854,0,-520,963,-18,-519,959,-47,-513,956,0,-786,960,-264,-432,884,-230,-422,916,-308,-553,779,-322,-641,757,-278,-451,850,-277,
+-801,782,-238,-827,797,-89,-434,950,-128,-429,948,-195,-421,934,-54,-851,878,-151,-833,839,-194,-830,810,0,-460,945,-20,-454,949,-45,-445,950,0,-860,869,-241,-353,803,-199,-333,816,-341,-508,725,-371,-613,697,-275,-377,787,-303,-805,712,-252,-848,719,-66,-321,860,-102,-318,852,-158,-325,
+826,-71,-924,778,-145,-874,752,-201,-862,727,0,-357,857,-9,-346,864,-37,-332,864,0,-939,766,-235,-263,671,-202,-244,675,-378,-445,612,-401,-580,590,-283,-286,665,-333,-782,576,-275,-820,574,-71,-203,699,-105,-202,695,-167,-224,683,-73,-950,586,-161,-912,586,-224,-861,580,0,-255,701,
+-7,-237,704,-38,-217,701,0,-982,599,-284,-209,455,-247,-184,457,-415,-409,424,-434,-546,405,-326,-247,449,-355,-768,407,-302,-818,396,-91,-146,465,-132,-141,465,-208,-168,456,-85,-957,402,-173,-926,401,-251,-887,398,0,-204,481,-9,-185,473,-48,-161,468,0,-987,405,-286,-257,217,-244,
+-232,221,-425,-433,186,-412,-532,176,-331,-294,211,-352,-733,181,-327,-813,153,-92,-195,228,-133,-193,226,-207,-219,218,-89,-1085,53,-199,-960,31,-285,-911,78,0,-235,250,-17,-218,243,-54,-203,231,0,-1076,59,-252,-310,1,-211,-298,6,-382,-467,-28,-365,-526,-58,-298,-328,-10,-251,-664,
+-80,-235,-734,-31,-80,-276,16,-109,-280,19,-170,-298,21,-73,-865,-78,-131,-862,-87,-194,-829,-82,0,-294,34,-18,-287,24,-43,-280,19,0,-873,-74,-175,-484,-104,-164,-462,-105,-266,-514,-118,-247,-554,-118,-194,-493,-107,-194,-608,-115,-174,-629,-112,-60,-452,-104,-85,-470,-102,-132,-452,-106,
+-52,-663,-113,-102,-659,-100,-143,-647,-100,0,-482,-82,-19,-478,-85,-36,-455,-102,0,-657,-98,-289,-608,945,-303,-690,915,-292,593,956,-386,561,906,-472,513,838,-550,453,762,-684,204,545,-705,111,512,-656,294,603,-615,380,677,-187,-846,934,-134,-860,947,-62,-862,954,0,-856,958,-302,
+-721,906,-72,-1126,750,-141,-1111,718,-132,-896,935,-277,-778,905,-240,-812,915,-72,-904,950,0,-1117,815,0,-899,960,-197,-879,914,-600,-655,594,-657,-554,519,-528,-828,488,-677,-483,50,-577,-705,177,-532,-801,224,-477,-867,274,-421,-919,330,-315,-1000,458,-73,-1135,677,-563,-815,-67,-141,-1112,
+637,0,-1130,759,-584,-757,-158,-554,-932,-115,-573,-878,-211,-547,-1061,-148,-568,-1012,-242,-560,-1178,-192,-584,-1133,-279,-602,-1285,-240,-625,-1233,-326,-665,-1378,-281,-689,-1326,-367,-751,-1459,-318,-776,-1407,-404,-498,-937,77,-534,-878,10,-482,-1033,28,-522,-985,-37,-473,-1151,-7,-516,-1109,-71,-492,-1275,-38,
+-530,-1225,-113,-525,-1388,-89,-571,-1336,-161,-595,-1487,-131,-635,-1433,-204,-717,-1517,-241,-450,-980,131,-450,-1310,29,-481,-1431,-9,-544,-1537,-54,0,-1139,688,-69,-1157,477,-138,-1146,452,0,-1160,487,-313,-1074,307,-65,-1215,380,-131,-1208,363,0,-1207,389,-300,-1149,249,-55,-1330,295,-116,-1325,284,0,
+-1335,309,-281,-1261,201,-59,-1467,278,-239,-1418,204,-120,-1450,257,0,-1474,286,-293,-1394,168,-266,-1553,172,-318,-1533,137,-196,-1569,198,-180,-1433,231,-568,-824,-323,-563,-962,-353,-581,-1091,-383,-623,-1193,-421,-687,-1285,-459,-772,-1369,-497,-528,-770,-441,-527,-917,-464,-549,-1044,-497,-593,-1154,-525,-657,-1256,
+-555,-739,-1346,-591,-459,-734,-549,-462,-882,-566,-486,-1009,-593,-531,-1125,-620,-601,-1239,-645,-686,-1338,-681,-376,-702,-620,-381,-853,-627,-404,-985,-658,-447,-1106,-697,-518,-1235,-726,-608,-1347,-763,-304,-681,-666,-304,-829,-674,-322,-967,-703,-359,-1101,-748,-419,-1239,-790,-507,-1371,-834,-229,-665,-691,-229,-808,-701,
+-240,-952,-729,-260,-1097,-777,-302,-1255,-833,-382,-1403,-885,0,-649,-749,0,-793,-752,0,-945,-773,0,-1104,-808,0,-1274,-855,0,-1456,-910,-748,-143,192,-770,352,-150,-557,943,-614,-453,1032,-663,-723,550,-299,-686,681,-403,-776,250,-110,-737,-374,137,-741,-13,271,-742,-142,252,-714,-375,226,-735,
+116,289,-731,245,335,-775,276,-47,-781,208,-170,-775,127,-224,-727,-102,-236,-746,-20,-246,-645,892,-281,-427,1139,-338,0,1253,-349,-554,1047,-320,0,1281,11,0,1248,271,-364,1164,236,-659,-452,-49,-590,-691,-266,-559,-607,-396,-476,-585,-530,-392,-560,-626,-313,-546,-674,-235,-537,-703,-322,-997,
+544,-442,-909,423,-505,-853,375,-573,-782,328,-635,-657,292,-358,459,959,-287,-809,883,-244,-845,897,-35,-258,1131,-327,-511,926,-532,-84,852,-562,-120,834,-477,-26,866,-505,0,843,-459,-77,884,-500,-54,859,-154,-106,966,-403,-89,903,-117,-13,950,-689,-451,443,-676,-526,149,-678,-546,259,
+-200,-1076,584,-202,-1083,730,-455,-894,532,-273,-1038,677,-327,-995,627,-144,-1107,773,-70,-1110,804,-257,-1037,524,-205,-1073,663,-262,-1036,607,-259,-1103,364,-249,-1176,298,-193,-1196,336,-201,-1128,413,-405,-1014,187,-383,-1343,90,-426,-1472,54,-705,-391,49,-654,-406,-128,0,-514,-771,-696,-180,-284,-647,
+-190,-532,-577,-168,-674,-502,-141,-808,-394,-128,-919,-293,-118,-981,0,-100,-1056,-716,-89,-300,-659,-79,-558,-595,-50,-718,-511,-10,-870,-418,-2,-962,-325,11,-1033,0,35,-1115,-735,1,-315,-677,48,-587,-618,93,-754,-530,138,-897,-435,171,-996,-336,179,-1067,0,190,-1161,-759,180,-293,-690,289,
+-558,-635,361,-726,-561,430,-902,-459,471,-990,-370,505,-1051,0,536,-1178,-770,296,-230,-714,477,-415,-672,588,-552,-625,706,-725,-522,792,-827,-429,870,-891,0,972,-969,-398,1199,-12,-547,1093,-36,-510,1074,200,-673,683,455,-658,936,-56,-724,791,-50,-577,789,562,-703,745,-225,-735,608,-166,
+-771,380,-75,-455,864,632,-332,925,684,-211,879,802,0,910,823,-102,902,817,-717,800,108,-636,937,141,-746,643,-32,-745,648,93,-71,-1136,578,-139,-1120,546,0,-1142,589,-619,-582,-150,-197,-1089,493,-255,-1056,431,-309,-1023,365,-597,-648,-64,-572,-706,19,-544,-786,75,-459,-914,185,-408,
+-958,241,-507,-859,134,-620,-516,-234,-692,-193,-377,-708,-94,-398,-719,18,-407,-731,222,-402,-743,372,-294,-757,487,-112,-605,903,311,-695,776,246,-734,629,203,-482,1022,395,0,1177,495,-99,999,727,0,1011,733,-344,1106,452,-102,-1452,-911,-77,-652,-740,-78,-796,-745,-91,1168,485,-184,955,
+-946,-138,545,-1133,-77,-517,-755,-135,1271,11,-181,1238,-353,-121,191,-1150,-110,30,-1106,-100,-103,-1047,-97,1237,278,-84,-1103,-803,-80,-945,-767,-90,-1273,-853,-434,-1066,84,-393,-1091,140,-421,-1183,52,-373,-1206,107,-233,-1290,243,-176,-1314,268,-154,-657,-718,-185,-1269,-846,-225,1218,259,-156,-525,-727,
+-200,-113,-1022,-160,-946,-752,-230,-1438,-911,-262,530,-1098,-236,187,-1116,-217,17,-1077,-326,927,-936,-307,1202,-357,-170,-1101,-792,-261,1243,1,-154,-799,-728,-208,1147,478,-367,150,894,-326,148,902,-394,141,890,-407,132,884,-417,128,875,-423,126,868,-430,122,865,-431,118,861,-430,113,860,-429,
+110,861,-424,102,869,-408,87,884,-388,77,900,-364,74,915,-329,75,923,-298,74,926,-278,73,920,-244,75,910,-291,143,902,-261,133,901,-233,110,901,-220,85,893,-219,79,897,-225,77,899,-234,75,903,-221,96,894,-357,172,852,-325,169,863,-387,162,840,-410,154,824,-425,148,
+810,-433,139,803,-437,132,798,-438,125,794,-438,119,791,-438,113,789,-431,100,797,-409,87,818,-391,77,830,-362,72,840,-323,65,855,-300,66,876,-276,65,873,-240,68,878,-285,162,878,-254,143,882,-235,116,886,-220,88,877,-220,81,877,-223,77,879,-231,71,878,-225,97,885,
+-361,213,858,-325,213,873,-393,210,843,-417,191,828,-437,172,814,-451,160,805,-459,150,798,-458,136,792,-461,124,791,-456,110,787,-449,79,800,-431,55,814,-407,29,831,-375,10,846,-323,0,854,-280,14,852,-248,25,843,-216,43,830,-282,194,878,-244,167,866,-220,145,851,-197,
+111,827,-196,96,820,-198,80,819,-204,64,823,-204,128,838,-363,245,825,-319,245,839,-401,237,811,-422,212,798,-445,192,785,-459,175,775,-469,156,768,-474,136,763,-475,116,759,-474,96,757,-464,56,764,-449,29,774,-421,1,787,-385,-22,802,-322,-31,808,-276,-17,807,-244,-2,
+800,-205,32,791,-277,231,843,-232,203,832,-207,175,821,-185,122,803,-183,102,799,-185,83,795,-193,61,792,-193,146,808,-363,261,790,-318,264,798,-399,246,781,-425,226,769,-450,206,758,-467,186,750,-475,163,739,-478,137,733,-479,116,730,-479,94,727,-472,52,729,-454,20,736,
+-429,-12,746,-387,-35,754,-320,-46,760,-274,-30,761,-240,-13,758,-202,23,759,-275,256,799,-227,223,795,-197,192,785,-175,130,770,-176,108,765,-179,83,761,-189,55,760,-185,160,777,-363,272,760,-318,272,765,-400,256,752,-425,235,744,-446,215,734,-464,192,725,-475,167,719,-480,
+142,711,-481,117,708,-481,94,704,-470,52,703,-453,19,707,-427,-12,712,-385,-37,718,-321,-48,722,-272,-33,726,-240,-16,727,-200,21,730,-273,262,767,-231,234,763,-199,204,756,-174,137,744,-171,112,740,-177,85,736,-187,56,733,-183,168,750,-363,276,733,-171,116,721,-399,260,
+729,-200,209,732,-445,219,714,-463,195,708,-479,143,695,-480,119,691,-272,-29,701,-470,52,684,-454,22,686,-425,-6,686,-382,-32,689,-317,-43,696,-480,95,686,-241,-14,705,-203,24,709,-474,171,701,-231,241,735,-271,267,739,-424,240,722,-174,144,724,-315,276,737,-177,89,717,
+-187,58,713,-183,176,729,-361,276,710,-174,121,703,-397,262,707,-205,213,711,-442,221,697,-460,199,691,-475,148,678,-474,123,674,-271,-22,677,-466,60,664,-448,29,663,-421,1,663,-376,-24,664,-315,-34,671,-476,98,670,-240,-6,685,-204,29,689,-473,175,684,-235,242,713,-273,
+266,714,-421,242,702,-177,148,705,-317,275,713,-177,93,699,-188,63,694,-189,181,707,-355,271,688,-178,125,682,-392,263,684,-209,215,687,-437,223,675,-454,201,672,-469,152,660,-470,129,656,-270,-9,652,-456,68,645,-439,40,641,-412,13,639,-370,-8,639,-316,-19,644,-468,104,
+651,-244,5,660,-206,38,667,-464,178,665,-238,241,688,-276,263,689,-417,242,681,-185,154,683,-315,272,689,-182,99,678,-191,71,672,-195,185,685,-354,263,657,-192,131,653,-382,253,655,-222,213,658,-425,219,649,-441,200,647,-457,157,636,-453,135,631,-276,14,623,-442,81,619,
+-425,57,614,-399,33,612,-362,14,612,-314,4,616,-453,113,626,-249,23,631,-217,52,638,-451,180,641,-247,235,658,-280,253,656,-407,237,653,-199,159,654,-316,262,657,-193,110,650,-204,80,644,-207,186,655,-358,98,570,-348,87,570,-344,75,572,-324,73,574,-364,131,569,-308,
+88,571,-295,107,569,-362,173,576,-306,206,591,-315,213,595,-351,206,591,-287,167,577,-322,220,598,-285,138,571,-288,122,570,-291,182,580,-363,119,568,-301,96,569,-255,64,596,-419,110,595,-234,186,614,-229,101,603,-222,122,608,-320,242,621,-226,163,612,-386,224,617,-293,235,
+619,-269,223,617,-421,179,608,-242,78,598,-271,55,593,-422,123,597,-318,40,589,-352,48,586,-380,62,586,-400,80,589,-410,99,591,-289,47,592,-422,140,599,-424,160,603,-303,-1551,-955,-138,-1568,-956,-462,-1518,-933,-604,-1479,-885,-712,-1444,-818,-774,-1428,-730,-838,-1427,-635,-883,-1444,-534,
+-891,-1481,-435,-862,-1535,-347,-371,-1511,103,-341,-1369,133,-328,-1233,156,-348,-1120,195,-362,-1047,247,-359,-993,302,-369,-962,392,-383,-955,483,-389,-947,575,-316,-770,878,-295,-748,903,-272,-733,922,-242,-710,944,-235,-702,948,-229,-696,949,-225,-689,949,-220,-684,948,-217,-682,946,-214,-684,949,-210,
+-690,940,-263,-690,856,-271,-699,821,-282,-710,796,-302,-722,765,-336,-715,706,-386,-683,584,-396,-657,406,-372,-626,178,-306,-592,-78,-222,-581,-117,-231,-503,-114,-339,-364,-21,-377,-364,197,-368,-328,437,-341,-356,637,-308,-440,758,-287,-501,816,-266,-552,831,-254,-591,843,-240,-627,872,-200,-676,
+952,-206,-672,954,-212,-670,952,-216,-670,951,-222,-669,950,-228,-671,950,-235,-673,949,-243,-672,947,-274,-661,940,-298,-653,928,-687,117,573,-664,199,604,-635,279,654,-592,357,725,-526,422,803,-453,475,874,-370,514,936,-278,541,981,-184,550,997,-92,554,994,0,556,994,-328,152,971,
+-366,152,962,-396,145,946,-417,138,931,-435,131,913,-444,127,897,-449,123,870,-451,118,861,-452,114,851,-450,105,857,-436,84,884,-420,69,904,-397,57,919,-366,50,929,-331,48,934,-296,47,936,-260,49,930,-217,53,919,-292,150,962,-255,142,947,-224,117,930,-199,82,923,-197,
+67,920,-199,61,918,-205,57,919,-208,96,923,-176,42,919,-251,172,960,-221,150,940,-401,182,956,-459,159,904,-473,145,881,-482,133,864,-482,120,843,-483,107,828,-461,51,872,-481,92,832,-376,14,919,-412,23,907,-332,12,925,-287,12,927,-193,33,921,-247,18,924,-441,35,
+890,-190,116,925,-166,53,917,-175,95,917,-167,70,915,-286,188,973,-363,190,971,-322,192,976,-432,172,936,-352,-238,925,-102,-311,1101,-187,-343,984,-30,-316,1134,-73,-310,1116,0,-318,1142,-178,-315,1024,-185,-335,996,-140,-310,1078,-204,-132,945,-284,-173,926,-338,-132,917,-232,-108,926,
+-29,-119,1051,0,-119,1057,-58,-119,1037,-504,-252,888,-555,-211,854,-256,-299,936,-296,-361,930,-185,-289,981,-72,-260,1115,-21,-450,1020,0,-451,1020,-105,-445,995,-44,-446,1015,-249,-383,944,-465,81,857,-459,88,860,-436,104,871,-231,42,924,-244,60,924,-226,34,922,-200,13,920,-482,
+54,843,-181,2,922,-497,43,837,-169,-82,942,-543,12,808,-131,-209,1016,-574,-8,790,-102,-42,968,-609,-28,764,-731,-233,398,-141,-239,1029,-151,-262,1040,-157,-341,1061,-157,-282,1048,-743,-277,165,-738,-270,236,-520,30,824,-131,-61,958,-427,107,865,-256,74,915,-436,106,793,-251,66,
+877,-454,96,794,-229,34,837,-470,79,759,-223,12,796,-477,73,728,-218,2,759,-478,72,703,-218,1,728,-476,74,685,-220,2,706,-472,79,667,-222,8,686,-465,86,649,-223,18,664,-450,96,624,-233,34,633,-414,194,611,-401,209,614,-249,204,616,-368,236,619,-221,141,611,
+-347,242,622,-445,95,870,-236,51,924,-473,69,853,-216,25,922,-163,-313,1055,-159,-13,932,-466,-187,899,0,-261,1140,-141,-444,987,-206,-402,964,-179,-444,979,-71,-446,1006,-192,-338,968,-383,-573,882,-366,-497,903,-327,-732,884,-330,-694,897,-326,-647,913,-318,-593,930,-216,-323,949,-306,
+-267,930,-349,-334,922,-349,-581,909,-399,-306,917,-557,-390,816,-612,-338,770,-569,-469,757,-630,-406,699,-355,-646,890,-357,-702,872,-74,-958,950,-141,-947,931,-204,-925,896,-249,-887,872,-296,-842,858,0,-955,958,-333,-798,850,-354,-752,855,-263,-960,835,-208,-1005,869,-144,-1040,895,-68,-1049,
+914,-391,-798,785,-352,-859,786,0,-1049,917,-307,-913,807,-422,-645,827,-412,-725,802,-595,-164,813,-656,-273,719,-674,-334,640,-628,-114,765,-688,-204,663,-704,-254,583,-644,-57,726,-700,-127,615,-716,-167,541,-650,7,698,-706,-48,583,-722,-75,513,-646,68,683,-700,35,567,-719,17,503,
+-401,611,871,-575,487,715,0,673,951,-100,671,952,-202,665,956,-719,106,458,-303,648,926,-494,556,799,-701,210,493,-675,310,551,-636,405,626,-730,-101,449,-728,2,445,-722,-201,466,-708,-302,490,-683,-392,548,-645,-479,619,-383,-714,841,-582,-555,688,-256,-42,919,-255,-926,853,0,
+-1010,941,-375,-774,825,-211,-972,881,-76,-1010,935,-144,-1003,918,-346,-829,821,-299,-879,833,-386,-645,860,-321,-53,914,-69,-1080,883,-141,-1070,865,-215,-1043,835,-277,-997,796,-320,-945,764,0,-1080,888,-364,-890,737,-413,-826,733,-451,-737,750,-538,655,704,-621,568,606,-430,717,777,-321,764,
+835,-707,351,446,-673,465,519,-739,-136,336,-737,-16,340,-733,105,354,-712,-373,352,-725,228,391,-602,-742,436,-658,-625,397,-696,-497,367,0,809,880,-102,803,878,-209,794,870,-732,-257,341,-131,5,938,-200,-29,924,-325,-88,913,-246,-200,933,-184,-164,957,-132,-176,1001,-143,-139,982,
+-107,-162,1022,-111,-125,1004,-83,-159,1041,-82,-121,1022,-296,-531,946,-441,427,907,-509,384,841,-569,326,771,-612,262,707,-641,193,661,-661,124,634,-177,487,1011,0,-313,-914,-85,-316,-896,-173,-326,-858,-258,-331,-805,-346,-333,-748,-435,-338,-664,-516,-355,-563,-589,-370,-458,-649,-352,-321,-662,
+-309,-220,-662,-367,-182,-630,-433,-288,-493,-457,-537,-410,-441,-632,-327,-432,-696,-242,-427,-734,-164,-419,-773,-80,-410,-807,0,-406,-833,-568,-468,-424,-408,-482,884,-455,-461,865,-421,-564,855,-466,-548,826,-465,-639,787,-71,-1102,849,-139,-1096,827,-211,-1073,789,-275,-1025,745,-324,-973,704,0,-1104,
+864,-383,-922,670,-445,-856,650,-515,-746,655,-518,-617,739,-516,-522,797,-506,-434,844,-246,-72,921,-451,-279,910,-409,-210,918,-185,-53,931,-145,-33,943,-362,110,569,-314,80,571,-365,146,571,-363,159,573,-360,186,580,-356,196,584,-298,196,585,-345,214,595,-284,153,574,-340,220,598,
+-267,483,1004,-87,488,1008,0,489,1007,-290,-445,937,-334,-426,921,-536,-318,860,-587,-270,822,-629,-215,773,-656,-154,726,-672,-88,677,-679,-20,646,-675,51,630,-255,-468,954,-434,-380,897,-384,-405,908,-485,-354,884,-112,-540,1039,-129,-805,980,-58,-810,982,0,-813,988,-254,-720,935,-255,
+-668,945,-172,-565,1013,-177,-507,994,0,-499,1032,-25,-499,1034,-51,-496,1031,-79,-495,1022,-111,-499,1011,-151,-426,947,-132,-504,942,-123,-554,936,-113,-616,927,-142,-597,1041,-141,-617,1032,-137,-648,1005,-142,-568,1040,-167,-209,226,-169,-153,461,-123,-204,693,-119,-320,845,-118,-673,983,-125,-667,
+983,-139,-635,1022,-134,-657,996,-144,-503,1003,-142,-548,1028,-105,-470,-103,-140,-287,16,-635,842,-529,0,1164,-715,-751,432,-208,-206,1136,-709,-331,1092,-702,-781,165,-206,-397,672,-1015,-484,642,-933,-702,389,-501,-764,246,-269,-589,580,-837,-652,481,-657,0,759,-1102,-737,301,-359,-161,744,-1087,
+-288,708,-1059,-764,73,-243,-682,178,-590,-754,104,-318,-454,317,-1011,-549,281,-916,-626,234,-765,0,353,-1181,-349,337,-1082,-727,131,-423,-123,365,-1160,-257,357,-1128,-731,412,325,-762,512,-10,-759,510,88,-751,489,176,-739,272,276,-771,395,6,-765,386,85,-754,360,155,-745,125,222,-773,
+286,17,-767,277,78,-757,249,131,-692,-395,-12,-687,-365,-75,-712,-164,-218,-690,-283,-160,-685,-322,-125,-747,-18,212,-769,-161,105,-868,192,-72,-806,-336,55,-839,158,-2,-873,176,-132,-874,95,-210,-849,-88,-221,-861,-18,-238,-835,-364,21,-772,-284,83,-876,136,-181,-872,46,-229,-763,-16,
+111,-812,126,31,-786,91,64,-775,64,85,-834,-376,-23,-829,-355,-58,-835,-163,-198,-840,-259,-133,-836,-296,-93,-763,-80,112,-778,-157,77,-896,163,-68,-809,-307,35,-864,127,-4,-909,154,-123,-928,69,-195,-893,-96,-229,-904,-37,-231,-839,-340,-1,-781,-252,67,-923,110,-169,-925,29,-211,
+-768,-34,87,-838,100,28,-815,65,53,-790,37,68,-844,-359,-26,-849,-343,-68,-875,-171,-201,-870,-258,-133,-867,-286,-101,-769,-87,87,-790,-151,52,-871,121,-72,-799,-277,28,-846,99,-13,-884,118,-120,-892,58,-180,-898,-103,-204,-893,-42,-207,-825,-296,2,-783,-237,53,-890,95,-155,-892,
+21,-197,-772,-49,70,-830,74,20,-813,40,44,-796,16,57,-849,-308,-31,-864,-299,-68,-892,-153,-187,-877,-227,-131,-875,-269,-88,-773,-91,64,-788,-135,13,-835,96,-68,-792,-237,29,-798,81,-19,-853,95,-105,-870,37,-146,-892,-109,-167,-892,-59,-163,-831,-251,12,-762,-208,39,-863,70,
+-128,-880,1,-157,-769,-67,48,-803,48,8,-806,18,31,-799,-5,43,-834,-258,-15,-843,-232,-45,-888,-131,-163,-861,-183,-119,-843,-214,-79,-765,-101,40,-749,-118,18,-816,17,-54,-726,-212,7,-786,11,-32,-839,15,-71,-863,-5,-100,-867,-90,-129,-869,-63,-127,-792,-219,-9,-720,-192,19,
+-853,8,-86,-871,-29,-115,-764,-79,27,-779,-2,-12,-789,-19,7,-787,-38,19,-811,-207,-22,-799,-197,-53,-856,-115,-133,-822,-160,-104,-803,-184,-77,-755,-96,26,-766,-73,2,-774,-112,-113,-797,-133,-121,-773,-67,14,-750,-95,13,-760,-180,-93,-782,-157,-111,-809,-108,-126,-741,-184,-76,-729,
+-191,-53,-783,-50,8,-783,-33,-3,-782,-18,-15,-760,-84,16,-847,-41,-103,-837,-19,-79,-710,-162,5,-721,-192,-33,-835,-67,-120,-824,-89,-127,-845,-27,-91,-825,-14,-65,0,-213,-988,-92,-215,-975,-185,-225,-943,-276,-230,-897,-594,859,461,-467,943,525,-378,-239,-834,-679,734,365,-722,594,
+299,-479,-247,-728,0,1103,622,-336,1012,576,-95,1091,618,-549,-265,-615,-670,-275,-349,-681,-238,-260,-208,1062,605,-618,-279,-489,-743,454,253,-748,319,218,-750,202,178,-698,-226,-191,-766,32,103,-836,-208,-174,-773,8,80,-878,-202,-178,-780,-11,66,-885,-192,-161,-784,-35,49,-875,-163,-143,
+-778,-58,24,-839,-136,-122,-791,-13,-30,-713,-181,-7,-812,-12,-50,-737,-111,7,-781,40,-27,-759,-97,32,-762,-121,17,-858,-159,-103,-840,-181,-66,-796,-1,16,-778,23,-7,-734,-206,29,-873,17,-118,-884,-15,-134,-832,-205,-13,-813,-217,-1,-765,-76,34,-792,-26,28,-859,39,-100,-846,
+50,-83,-893,-96,-145,-890,-61,-145,-896,-121,-142,-834,-190,-40,-740,-227,21,-822,53,-59,-780,-51,33,-884,-142,-125,-748,-130,-94,-742,-102,-14,-753,-69,-23,-756,-58,-31,-810,-29,-64,-853,-234,-81,-769,-98,48,-844,114,-72,-779,-35,-24,-758,-86,2,-863,79,-147,-800,3,50,-796,-141,
+28,-821,-272,5,-730,-159,-86,-718,-168,-64,-812,-48,-95,-816,-32,-74,-766,-61,-106,-802,-27,-52,-730,-112,-10,-764,-70,-107,-773,-46,-86,-746,-98,-3,-748,-150,-97,-765,-132,-106,-781,-94,-118,-771,-61,-7,-775,-48,-16,-765,-51,-97,-786,-41,-74,-733,-144,-87,-725,-148,-74,-874,-176,-156,
+-788,-23,57,-715,-128,-17,-714,-168,-33,-802,-65,-112,-719,-123,-27,-713,-147,-49,-791,-81,-119,-816,-39,-85,-787,-39,-62,-754,-79,-14,-764,-96,-104,-785,-30,-35,-711,-148,-21,-785,-37,-53,-728,-113,-21,-871,10,-186,-818,60,14,-800,-253,29,-764,-80,-106,-760,-114,-100,-852,-259,-55,-882,
+-55,-185,-855,109,-118,-775,-59,58,-767,-46,-36,-751,-92,-13,-779,-37,-40,-713,-134,-37,-868,47,-171,-839,-278,-26,-883,-142,-173,-885,-112,-182,-809,25,36,-857,-206,-124,-825,89,-19,-773,-221,46,-750,-52,-64,-740,-82,-53,-739,-68,-58,-738,-100,-44,-728,-116,-34,-744,-90,-28,-746,-73,
+-86,-749,-89,-85,-748,-57,-88,-754,-105,-90,-742,-125,-84,-735,-107,-59,-722,-125,-48,-743,-65,-44,-741,-76,-38,-754,-50,-50,-738,-105,-25,-750,-53,-77,-742,-87,-69,-741,-71,-73,-752,-61,-97,-756,-89,-96,-753,-75,-97,-741,-108,-75,-725,-129,-62,-762,-99,36,-846,-196,-72,-783,42,0,
+-883,-4,-145,-834,-226,6,-795,-15,35,-862,60,-117,-896,-107,-157,-891,-128,-154,-779,64,-24,-778,-131,14,-867,-168,-113,-801,11,24,-753,-206,36,-871,32,-134,-845,-222,-7,-768,-72,41,-849,80,-96,-895,-61,-155,-847,-209,-36,-768,-229,23,-831,78,-65,-782,-44,41,-882,-154,-136,-829,
+-9,-190,-831,155,-119,-815,163,-67,-823,-88,-189,-765,-163,124,-761,-289,94,-843,118,-159,-842,90,-171,-781,-356,72,-798,-381,28,-799,-354,-48,-795,-289,-73,-760,-67,135,-760,10,135,-795,-253,-105,-783,125,70,-771,101,100,-840,50,-185,-792,140,31,-800,149,-7,-804,-379,-10,-810,-157,
+-161,-763,66,123,-803,-202,-135,-776,-10,-198,-774,145,-128,-766,-87,-196,-752,-150,152,-780,90,-179,-749,-354,86,-746,-344,-33,-755,52,166,-770,187,73,-774,194,-25,-749,-160,-170,-774,176,-79,-746,-286,119,-774,117,-158,-762,-383,45,-743,-292,-66,-754,-45,166,-742,-260,-115,-763,159,112,
+-779,51,-188,-771,197,28,-751,-370,3,-760,119,145,-745,-209,-143,-330,143,939,-366,143,926,-430,121,877,-428,123,889,-421,127,893,-405,130,907,-387,137,920,-294,140,935,-218,72,912,-222,69,913,-231,68,915,-213,84,909,-218,94,907,-212,76,911,-422,101,885,-274,70,923,-298,
+71,929,-227,112,910,-330,71,929,-257,130,926,-365,71,923,-390,75,914,-407,87,902,-429,111,877,-431,115,874,-430,118,875,-251,68,923,-427,107,878,366,145,947,329,147,956,366,159,973,328,161,978,364,177,974,326,179,978,387,141,935,396,151,957,401,169,958,414,134,
+919,419,144,941,429,162,938,425,128,905,439,138,918,455,152,911,433,124,894,454,132,896,467,142,888,437,120,870,461,125,872,474,129,867,440,117,862,465,119,854,475,119,847,439,113,860,465,112,843,473,109,836,439,109,863,463,103,846,470,100,838,429,92,883,
+445,75,882,454,64,877,413,79,903,427,59,901,434,49,895,394,67,917,401,46,916,407,35,912,373,27,923,370,39,927,365,62,927,333,24,929,332,35,932,330,61,934,292,24,931,291,34,933,298,62,934,254,28,926,257,38,928,266,60,930,205,40,920,211,
+47,920,221,59,920,294,143,950,292,157,972,292,173,973,256,137,935,257,147,956,255,159,956,227,115,919,224,123,937,223,136,939,204,83,922,191,85,922,184,89,920,203,69,920,191,66,918,182,66,917,204,65,919,192,58,917,183,55,916,208,61,919,198,52,
+918,189,48,917,448,19,883,417,6,902,378,-1,915,329,-4,920,278,-2,921,235,4,921,174,23,920,466,165,898,484,151,871,494,137,853,497,122,835,495,103,820,489,77,824,469,36,863,360,198,969,318,203,970,401,193,952,438,179,930,280,199,962,245,183,956,
+213,159,935,161,103,916,147,75,916,147,53,919,152,33,921,205,102,927,199,108,926,211,95,920,181,124,923,141,110,921,129,78,928,127,54,929,132,33,930,158,141,926,114,118,937,107,83,936,108,53,938,114,27,939,130,151,943,88,117,947,82,79,946,85,
+43,949,96,10,953,100,156,955,65,-71,1009,59,110,955,56,70,954,59,29,961,71,-18,975,69,149,961,36,-64,1017,30,101,959,28,63,962,31,23,970,32,-20,987,35,138,964,459,-1,875,425,-16,895,381,-25,906,321,-27,914,269,-19,917,220,-10,919,147,14,
+928,473,170,894,493,156,869,506,141,847,511,122,828,508,98,811,506,70,821,482,19,855,360,210,965,310,215,967,405,202,948,443,185,929,268,211,958,229,193,951,192,170,937,527,150,838,512,166,859,487,184,888,160,-200,975,56,-159,1060,30,-160,1075,156,182,953,
+122,191,966,84,187,972,41,176,975,354,226,964,302,229,967,407,217,950,453,201,925,243,221,970,193,206,960,349,253,967,280,256,980,410,242,948,462,224,919,210,246,980,158,222,976,122,-88,985,440,-46,888,203,-238,941,532,129,818,533,98,806,527,63,809,548,
+159,818,532,180,844,503,202,878,390,-55,905,427,-131,904,553,133,799,554,95,788,551,53,790,528,-23,832,151,-227,995,85,-194,1059,61,-194,1080,34,-195,1098,108,-196,1038,178,-267,959,342,288,969,261,289,989,414,275,942,472,253,904,164,272,999,113,224,987,569,166,
+790,551,195,821,520,225,860,488,-113,883,93,-77,999,577,132,770,580,89,760,579,38,768,559,-48,819,519,-157,871,53,216,990,344,336,972,259,344,1004,420,318,936,482,291,890,211,971,714,69,266,1006,351,398,972,266,416,1016,432,374,927,498,339,874,165,340,1018,
+73,333,1018,170,417,1022,82,414,1019,413,660,828,312,702,885,513,600,752,598,524,663,196,606,983,96,615,978,443,788,714,327,842,769,559,719,641,645,622,537,206,727,920,101,734,921,591,175,755,570,217,791,534,256,838,605,129,732,614,83,729,617,28,740,592,
+-78,797,617,186,713,591,242,755,553,295,810,634,128,687,716,216,441,694,329,498,657,432,573,728,104,407,734,-10,394,735,-121,394,714,-343,414,718,378,388,690,506,455,709,551,383,93,-358,1074,86,-358,1089,98,-334,1096,104,-285,1099,103,-262,1092,95,-227,1077,130,-261,
+1065,117,-230,1052,170,-273,1017,164,-258,1010,183,-299,997,101,-395,993,142,-392,1017,147,-360,1061,177,-393,981,67,-227,1100,37,-227,1118,73,-285,1119,32,-287,1137,64,-335,1113,28,-343,1130,64,-371,1070,53,-370,1084,56,-357,1106,22,-367,1119,49,-380,1046,40,-385,1053,39,-374,1088,
+17,-390,1092,51,-384,1017,40,-387,1009,27,-395,1056,14,-399,1059,75,-392,1000,58,-420,1001,29,-399,1017,14,-404,1026,161,-387,1030,158,-370,1046,127,-381,1027,124,-369,1053,133,-369,1058,141,-375,1043,128,-373,1045,129,-376,1038,143,-383,1032,95,-358,1066,74,-368,1062,57,-375,1044,62,
+-378,1024,80,-377,1012,100,-381,1006,127,-395,1005,120,-384,1015,137,-333,1078,174,-350,1035,181,-373,1006,136,-282,1072,176,-288,1022,183,-304,1004,36,-414,1009,18,-424,1015,117,-375,1028,114,-367,1050,117,-371,1043,118,-373,1036,95,-360,1060,82,-363,1057,75,-367,1048,75,-370,1033,84,-367,
+1020,95,-373,1015,110,-374,1019,81,-536,1048,54,-535,1056,27,-540,1056,159,-407,997,97,-413,987,133,-411,987,261,-705,935,228,-610,977,119,-363,1067,110,-365,1063,106,-365,1057,126,-356,1074,244,-642,957,262,-688,938,177,-786,967,214,-760,951,229,-493,968,239,-738,941,211,-524,984,
+203,-582,998,268,-555,961,245,-580,971,264,-624,954,279,-689,929,279,-712,923,107,-371,1032,107,-367,1047,109,-369,1042,111,-370,1036,94,-362,1057,87,-364,1054,82,-367,1048,82,-367,1040,86,-368,1032,94,-371,1026,101,-370,1028,102,-366,1053,98,-366,1045,102,-368,1039,95,-365,1051,90,
+-366,1043,94,-367,1036,89,-365,1047,255,-755,926,232,-779,935,183,-819,949,249,-686,942,249,-699,942,228,-724,949,206,-743,961,171,-767,975,233,-654,957,217,-630,975,116,-555,1051,171,-588,1019,196,-606,997,211,-642,973,190,-626,995,205,-649,971,186,-639,994,194,-662,968,176,-659,
+983,190,-667,967,171,-666,977,189,-671,960,170,-669,971,241,-683,944,241,-693,945,226,-658,955,235,-680,946,235,-688,946,219,-662,955,222,-675,949,225,-680,948,209,-664,957,216,-673,948,218,-678,948,203,-668,957,210,-675,952,213,-679,951,200,-668,955,189,-680,955,190,-691,962,
+194,-714,968,199,-726,966,222,-713,954,217,-703,956,210,-686,953,209,-682,949,208,-683,944,191,-680,946,168,-612,1016,165,-627,1010,158,-652,996,56,-548,1070,115,-588,1055,112,-606,1052,113,-646,1022,30,-553,1077,81,-548,1060,87,-578,1065,87,-601,1065,90,-646,1034,62,-574,1072,62,
+-600,1074,64,-645,1049,29,-581,1084,31,-602,1084,32,-647,1056,152,-662,988,110,-658,1006,88,-659,1009,63,-661,1017,31,-662,1024,157,-685,973,157,-696,982,158,-724,989,164,-742,985,134,-832,960,127,-780,1002,114,-689,999,117,-700,1004,120,-732,1014,124,-751,1013,58,-836,965,60,-789,
+1017,62,-690,1016,60,-702,1024,57,-746,1036,59,-766,1033,180,-649,989,201,-654,971,214,-662,955,227,-676,949,230,-683,947,191,-703,967,213,-696,955,162,-639,1002,114,-629,1038,89,-626,1054,64,-623,1066,35,-624,1074,156,-710,988,118,-713,1010,56,-720,1031,85,-667,996,107,-668,990,
+148,-671,979,66,-682,1009,114,-681,987,158,-677,960,30,-670,1010,62,-666,1003,186,-673,952,167,-676,959,204,-681,953,209,-686,954,195,-672,951,208,-689,912,190,-683,920,86,-671,995,104,-673,989,145,-679,975,69,-674,999,112,-674,984,161,-675,941,29,-675,1009,62,-673,1000,206,
+-607,903,176,-606,906,257,-647,859,269,-670,852,224,-615,886,243,-708,867,216,-709,881,70,-611,952,98,-615,942,147,-610,918,73,-691,965,124,-690,942,176,-699,906,22,-612,962,44,-611,958,230,-558,886,197,-549,910,271,-620,823,282,-661,814,245,-568,862,255,-733,834,223,-744,
+851,73,-561,953,103,-558,946,167,-549,928,73,-741,954,132,-729,917,182,-741,879,19,-567,958,42,-564,955,247,-503,886,211,-500,914,284,-590,801,296,-650,789,260,-517,861,263,-761,812,231,-782,828,78,-511,954,110,-507,949,181,-499,930,72,-784,939,145,-775,904,191,-783,854,
+18,-519,959,47,-513,956,264,-432,884,230,-422,916,308,-553,779,322,-641,757,278,-451,850,277,-801,782,238,-827,797,89,-434,950,128,-429,948,195,-421,934,54,-851,878,151,-833,839,194,-830,810,20,-454,949,45,-445,950,241,-353,803,199,-333,816,341,-508,725,371,-613,697,275,
+-377,787,303,-805,712,252,-848,719,66,-321,860,102,-318,852,158,-325,826,71,-924,778,145,-874,752,201,-862,727,9,-346,864,37,-332,864,235,-263,671,202,-244,675,378,-445,612,401,-580,590,283,-286,665,333,-782,576,275,-820,574,71,-203,699,105,-202,695,167,-224,683,73,-950,
+586,161,-912,586,224,-861,580,7,-237,704,38,-217,701,284,-209,455,247,-184,457,415,-409,424,434,-546,405,326,-247,449,355,-768,407,302,-818,396,91,-146,465,132,-141,465,208,-168,456,85,-957,402,173,-926,401,251,-887,398,9,-185,473,48,-161,468,286,-257,217,244,-232,221,
+425,-433,186,412,-532,176,331,-294,211,352,-733,181,327,-813,153,92,-195,228,133,-193,226,207,-219,218,89,-1085,53,199,-960,31,285,-911,78,17,-218,243,54,-203,231,252,-310,1,211,-298,6,382,-467,-28,365,-526,-58,298,-328,-10,251,-664,-80,235,-734,-31,80,-276,16,109,
+-280,19,170,-298,21,73,-865,-78,131,-862,-87,194,-829,-82,18,-287,24,43,-280,19,175,-484,-104,164,-462,-105,266,-514,-118,247,-554,-118,194,-493,-107,194,-608,-115,174,-629,-112,60,-452,-104,85,-470,-102,132,-452,-106,52,-663,-113,102,-659,-100,143,-647,-100,19,-478,-85,36,-455,
+-102,289,-608,945,303,-690,915,292,593,956,386,561,906,472,513,838,550,453,762,684,204,545,705,111,512,656,294,603,615,380,677,187,-846,934,134,-860,947,62,-862,954,302,-721,906,72,-1126,750,141,-1111,718,132,-896,935,277,-778,905,240,-812,915,72,-904,950,197,-879,914,
+600,-655,594,657,-554,519,528,-828,488,677,-483,50,577,-705,177,532,-801,224,477,-867,274,421,-919,330,315,-1000,458,73,-1135,677,563,-815,-67,141,-1112,637,584,-757,-158,554,-932,-115,573,-878,-211,547,-1061,-148,568,-1012,-242,560,-1178,-192,584,-1133,-279,602,-1285,-240,625,-1233,-326,665,
+-1378,-281,689,-1326,-367,751,-1459,-318,776,-1407,-404,498,-937,77,534,-878,10,482,-1033,28,522,-985,-37,473,-1151,-7,516,-1109,-71,492,-1275,-38,530,-1225,-113,525,-1388,-89,571,-1336,-161,595,-1487,-131,635,-1433,-204,717,-1517,-241,450,-980,131,450,-1310,29,481,-1431,-9,544,-1537,-54,69,-1157,
+477,138,-1146,452,313,-1074,307,65,-1215,380,131,-1208,363,300,-1149,249,55,-1330,295,116,-1325,284,281,-1261,201,59,-1467,278,239,-1418,204,120,-1450,257,293,-1394,168,266,-1553,172,318,-1533,137,196,-1569,198,180,-1433,231,568,-824,-323,563,-962,-353,581,-1091,-383,623,-1193,-421,687,-1285,-459,
+772,-1369,-497,528,-770,-441,527,-917,-464,549,-1044,-497,593,-1154,-525,657,-1256,-555,739,-1346,-591,459,-734,-549,462,-882,-566,486,-1009,-593,531,-1125,-620,601,-1239,-645,686,-1338,-681,376,-702,-620,381,-853,-627,404,-985,-658,447,-1106,-697,518,-1235,-726,608,-1347,-763,304,-681,-666,304,-829,-674,322,
+-967,-703,359,-1101,-748,419,-1239,-790,507,-1371,-834,229,-665,-691,229,-808,-701,240,-952,-729,260,-1097,-777,302,-1255,-833,382,-1403,-885,748,-143,192,770,352,-150,557,943,-614,453,1032,-663,723,550,-299,686,681,-403,776,250,-110,737,-374,137,741,-13,271,742,-142,252,714,-375,226,735,116,
+289,731,245,335,775,276,-47,781,208,-170,775,127,-224,727,-102,-236,746,-20,-246,645,892,-281,427,1139,-338,554,1047,-320,364,1164,236,659,-452,-49,590,-691,-266,559,-607,-396,476,-585,-530,392,-560,-626,313,-546,-674,235,-537,-703,322,-997,544,442,-909,423,505,-853,375,573,-782,328,
+635,-657,292,358,459,959,287,-809,883,244,-845,897,35,-258,1131,327,-511,926,532,-84,852,562,-120,834,477,-26,866,505,0,843,459,-77,884,500,-54,859,154,-106,966,403,-89,903,117,-13,950,689,-451,443,676,-526,149,678,-546,259,200,-1076,584,202,-1083,730,455,-894,532,273,
+-1038,677,327,-995,627,144,-1107,773,70,-1110,804,257,-1037,524,205,-1073,663,262,-1036,607,259,-1103,364,249,-1176,298,193,-1196,336,201,-1128,413,405,-1014,187,383,-1343,90,426,-1472,54,705,-391,49,654,-406,-128,696,-180,-284,647,-190,-532,577,-168,-674,502,-141,-808,394,-128,-919,293,-118,
+-981,716,-89,-300,659,-79,-558,595,-50,-718,511,-10,-870,418,-2,-962,325,11,-1033,735,1,-315,677,48,-587,618,93,-754,530,138,-897,435,171,-996,336,179,-1067,759,180,-293,690,289,-558,635,361,-726,561,430,-902,459,471,-990,370,505,-1051,770,296,-230,714,477,-415,672,588,-552,
+625,706,-725,522,792,-827,429,870,-891,398,1199,-12,547,1093,-36,510,1074,200,673,683,455,658,936,-56,724,791,-50,577,789,562,703,745,-225,735,608,-166,771,380,-75,455,864,632,332,925,684,211,879,802,102,902,817,717,800,108,636,937,141,746,643,-32,745,648,93,71,
+-1136,578,139,-1120,546,619,-582,-150,197,-1089,493,255,-1056,431,309,-1023,365,597,-648,-64,572,-706,19,544,-786,75,459,-914,185,408,-958,241,507,-859,134,620,-516,-234,692,-193,-377,708,-94,-398,719,18,-407,731,222,-402,743,372,-294,757,487,-112,605,903,311,695,776,246,734,629,
+203,482,1022,395,99,999,727,344,1106,452,102,-1452,-911,77,-652,-740,78,-796,-745,91,1168,485,184,955,-946,138,545,-1133,77,-517,-755,135,1271,11,181,1238,-353,121,191,-1150,110,30,-1106,100,-103,-1047,97,1237,278,84,-1103,-803,80,-945,-767,90,-1273,-853,434,-1066,84,393,-1091,140,
+421,-1183,52,373,-1206,107,233,-1290,243,176,-1314,268,154,-657,-718,185,-1269,-846,225,1218,259,156,-525,-727,200,-113,-1022,160,-946,-752,230,-1438,-911,262,530,-1098,236,187,-1116,217,17,-1077,326,927,-936,307,1202,-357,170,-1101,-792,261,1243,1,154,-799,-728,208,1147,478,367,150,894,326,
+148,902,394,141,890,407,132,884,417,128,875,423,126,868,430,122,865,431,118,861,430,113,860,429,110,861,424,102,869,408,87,884,388,77,900,364,74,915,329,75,923,298,74,926,278,73,920,244,75,910,291,143,902,261,133,901,233,110,901,220,85,893,219,79,
+897,225,77,899,234,75,903,221,96,894,357,172,852,325,169,863,387,162,840,410,154,824,425,148,810,433,139,803,437,132,798,438,125,794,438,119,791,438,113,789,431,100,797,409,87,818,391,77,830,362,72,840,323,65,855,300,66,876,276,65,873,240,68,878,
+285,162,878,254,143,882,235,116,886,220,88,877,220,81,877,223,77,879,231,71,878,225,97,885,361,213,858,325,213,873,393,210,843,417,191,828,437,172,814,451,160,805,459,150,798,458,136,792,461,124,791,456,110,787,449,79,800,431,55,814,407,29,831,375,
+10,846,323,0,854,280,14,852,248,25,843,216,43,830,282,194,878,244,167,866,220,145,851,197,111,827,196,96,820,198,80,819,204,64,823,204,128,838,363,245,825,319,245,839,401,237,811,422,212,798,445,192,785,459,175,775,469,156,768,474,136,763,475,116,
+759,474,96,757,464,56,764,449,29,774,421,1,787,385,-22,802,322,-31,808,276,-17,807,244,-2,800,205,32,791,277,231,843,232,203,832,207,175,821,185,122,803,183,102,799,185,83,795,193,61,792,193,146,808,363,261,790,318,264,798,399,246,781,425,226,769,
+450,206,758,467,186,750,475,163,739,478,137,733,479,116,730,479,94,727,472,52,729,454,20,736,429,-12,746,387,-35,754,320,-46,760,274,-30,761,240,-13,758,202,23,759,275,256,799,227,223,795,197,192,785,175,130,770,176,108,765,179,83,761,189,55,760,185,
+160,777,363,272,760,318,272,765,400,256,752,425,235,744,446,215,734,464,192,725,475,167,719,480,142,711,481,117,708,481,94,704,470,52,703,453,19,707,427,-12,712,385,-37,718,321,-48,722,272,-33,726,240,-16,727,200,21,730,273,262,767,231,234,763,199,204,
+756,174,137,744,171,112,740,177,85,736,187,56,733,183,168,750,363,276,733,171,116,721,399,260,729,200,209,732,445,219,714,463,195,708,479,143,695,480,119,691,272,-29,701,470,52,684,454,22,686,425,-6,686,382,-32,689,317,-43,696,480,95,686,241,-14,705,
+203,24,709,474,171,701,231,241,735,271,267,739,424,240,722,174,144,724,315,276,737,177,89,717,187,58,713,183,176,729,361,276,710,174,121,703,397,262,707,205,213,711,442,221,697,460,199,691,475,148,678,474,123,674,271,-22,677,466,60,664,448,29,663,421,
+1,663,376,-24,664,315,-34,671,476,98,670,240,-6,685,204,29,689,473,175,684,235,242,713,273,266,714,421,242,702,177,148,705,317,275,713,177,93,699,188,63,694,189,181,707,355,271,688,178,125,682,392,263,684,209,215,687,437,223,675,454,201,672,469,152,
+660,470,129,656,270,-9,652,456,68,645,439,40,641,412,13,639,370,-8,639,316,-19,644,468,104,651,244,5,660,206,38,667,464,178,665,238,241,688,276,263,689,417,242,681,185,154,683,315,272,689,182,99,678,191,71,672,195,185,685,354,263,657,192,131,653,
+382,253,655,222,213,658,425,219,649,441,200,647,457,157,636,453,135,631,276,14,623,442,81,619,425,57,614,399,33,612,362,14,612,314,4,616,453,113,626,249,23,631,217,52,638,451,180,641,247,235,658,280,253,656,407,237,653,199,159,654,316,262,657,193,
+110,650,204,80,644,207,186,655,358,98,570,348,87,570,344,75,572,324,73,574,364,131,569,308,88,571,295,107,569,362,173,576,306,206,591,315,213,595,351,206,591,287,167,577,322,220,598,285,138,571,288,122,570,291,182,580,363,119,568,301,96,569,255,64,
+596,419,110,595,234,186,614,229,101,603,222,122,608,320,242,621,226,163,612,386,224,617,293,235,619,269,223,617,421,179,608,242,78,598,271,55,593,422,123,597,318,40,589,352,48,586,380,62,586,400,80,589,410,99,591,289,47,592,422,140,599,424,160,603,
+303,-1551,-955,138,-1568,-956,462,-1518,-933,604,-1479,-885,712,-1444,-818,774,-1428,-730,838,-1427,-635,883,-1444,-534,891,-1481,-435,862,-1535,-347,371,-1511,103,341,-1369,133,328,-1233,156,348,-1120,195,362,-1047,247,359,-993,302,369,-962,392,383,-955,483,389,-947,575,316,-770,878,295,-748,903,272,
+-733,922,242,-710,944,235,-702,948,229,-696,949,225,-689,949,220,-684,948,217,-682,946,214,-684,949,210,-690,940,263,-690,856,271,-699,821,282,-710,796,302,-722,765,336,-715,706,386,-683,584,396,-657,406,372,-626,178,306,-592,-78,222,-581,-117,231,-503,-114,339,-364,-21,377,-364,
+197,368,-328,437,341,-356,637,308,-440,758,287,-501,816,266,-552,831,254,-591,843,240,-627,872,200,-676,952,206,-672,954,212,-670,952,216,-670,951,222,-669,950,228,-671,950,235,-673,949,243,-672,947,274,-661,940,298,-653,928,687,117,573,664,199,604,635,279,654,592,357,725,
+526,422,803,453,475,874,370,514,936,278,541,981,184,550,997,92,554,994,328,152,971,366,152,962,396,145,946,417,138,931,435,131,913,444,127,897,449,123,870,451,118,861,452,114,851,450,105,857,436,84,884,420,69,904,397,57,919,366,50,929,331,48,934,296,
+47,936,260,49,930,217,53,919,292,150,962,255,142,947,224,117,930,199,82,923,197,67,920,199,61,918,205,57,919,208,96,923,176,42,919,251,172,960,221,150,940,401,182,956,459,159,904,473,145,881,482,133,864,482,120,843,483,107,828,461,51,872,481,92,
+832,376,14,919,412,23,907,332,12,925,287,12,927,193,33,921,247,18,924,441,35,890,190,116,925,166,53,917,175,95,917,167,70,915,286,188,973,363,190,971,322,192,976,432,172,936,352,-238,925,102,-311,1101,187,-343,984,30,-316,1134,73,-310,1116,178,-315,1024,
+185,-335,996,140,-310,1078,204,-132,945,284,-173,926,338,-132,917,232,-108,926,29,-119,1051,58,-119,1037,504,-252,888,555,-211,854,256,-299,936,296,-361,930,185,-289,981,72,-260,1115,21,-450,1020,105,-445,995,44,-446,1015,249,-383,944,465,81,857,459,88,860,436,104,871,231,
+42,924,244,60,924,226,34,922,200,13,920,482,54,843,181,2,922,497,43,837,169,-82,942,543,12,808,131,-209,1016,574,-8,790,102,-42,968,609,-28,764,731,-233,398,141,-239,1029,151,-262,1040,157,-341,1061,157,-282,1048,743,-277,165,738,-270,236,520,30,824,131,-61,
+958,427,107,865,256,74,915,436,106,793,251,66,877,454,96,794,229,34,837,470,79,759,223,12,796,477,73,728,218,2,759,478,72,703,218,1,728,476,74,685,220,2,706,472,79,667,222,8,686,465,86,649,223,18,664,450,96,624,233,34,633,414,194,611,
+401,209,614,249,204,616,368,236,619,221,141,611,347,242,622,445,95,870,236,51,924,473,69,853,216,25,922,163,-313,1055,159,-13,932,466,-187,899,141,-444,987,206,-402,964,179,-444,979,71,-446,1006,192,-338,968,383,-573,882,366,-497,903,327,-732,884,330,-694,897,326,
+-647,913,318,-593,930,216,-323,949,306,-267,930,349,-334,922,349,-581,909,399,-306,917,557,-390,816,612,-338,770,569,-469,757,630,-406,699,355,-646,890,357,-702,872,74,-958,950,141,-947,931,204,-925,896,249,-887,872,296,-842,858,333,-798,850,354,-752,855,263,-960,835,208,-1005,
+869,144,-1040,895,68,-1049,914,391,-798,785,352,-859,786,307,-913,807,422,-645,827,412,-725,802,595,-164,813,656,-273,719,674,-334,640,628,-114,765,688,-204,663,704,-254,583,644,-57,726,700,-127,615,716,-167,541,650,7,698,706,-48,583,722,-75,513,646,68,683,700,35,567,
+719,17,503,401,611,871,575,487,715,100,671,952,202,665,956,719,106,458,303,648,926,494,556,799,701,210,493,675,310,551,636,405,626,730,-101,449,728,2,445,722,-201,466,708,-302,490,683,-392,548,645,-479,619,383,-714,841,582,-555,688,256,-42,919,255,-926,853,375,
+-774,825,211,-972,881,76,-1010,935,144,-1003,918,346,-829,821,299,-879,833,386,-645,860,321,-53,914,69,-1080,883,141,-1070,865,215,-1043,835,277,-997,796,320,-945,764,364,-890,737,413,-826,733,451,-737,750,538,655,704,621,568,606,430,717,777,321,764,835,707,351,446,673,465,
+519,739,-136,336,737,-16,340,733,105,354,712,-373,352,725,228,391,602,-742,436,658,-625,397,696,-497,367,102,803,878,209,794,870,732,-257,341,131,5,938,200,-29,924,325,-88,913,246,-200,933,184,-164,957,132,-176,1001,143,-139,982,107,-162,1022,111,-125,1004,83,-159,1041,
+82,-121,1022,296,-531,946,441,427,907,509,384,841,569,326,771,612,262,707,641,193,661,661,124,634,177,487,1011,85,-316,-896,173,-326,-858,258,-331,-805,346,-333,-748,435,-338,-664,516,-355,-563,589,-370,-458,649,-352,-321,662,-309,-220,662,-367,-182,630,-433,-288,493,-457,-537,410,
+-441,-632,327,-432,-696,242,-427,-734,164,-419,-773,80,-410,-807,568,-468,-424,408,-482,884,455,-461,865,421,-564,855,466,-548,826,465,-639,787,71,-1102,849,139,-1096,827,211,-1073,789,275,-1025,745,324,-973,704,383,-922,670,445,-856,650,515,-746,655,518,-617,739,516,-522,797,506,-434,
+844,246,-72,921,451,-279,910,409,-210,918,185,-53,931,145,-33,943,362,110,569,314,80,571,365,146,571,363,159,573,360,186,580,356,196,584,298,196,585,345,214,595,284,153,574,340,220,598,267,483,1004,87,488,1008,290,-445,937,334,-426,921,536,-318,860,587,-270,822,
+629,-215,773,656,-154,726,672,-88,677,679,-20,646,675,51,630,255,-468,954,434,-380,897,384,-405,908,485,-354,884,112,-540,1039,129,-805,980,58,-810,982,254,-720,935,255,-668,945,172,-565,1013,177,-507,994,25,-499,1034,51,-496,1031,79,-495,1022,111,-499,1011,151,-426,947,132,
+-504,942,123,-554,936,113,-616,927,142,-597,1041,141,-617,1032,137,-648,1005,142,-568,1040,167,-209,226,169,-153,461,123,-204,693,119,-320,845,118,-673,983,125,-667,983,139,-635,1022,134,-657,996,144,-503,1003,142,-548,1028,105,-470,-103,140,-287,16,635,842,-529,751,432,-208,206,1136,
+-709,331,1092,-702,781,165,-206,397,672,-1015,484,642,-933,702,389,-501,764,246,-269,589,580,-837,652,481,-657,737,301,-359,161,744,-1087,288,708,-1059,764,73,-243,682,178,-590,754,104,-318,454,317,-1011,549,281,-916,626,234,-765,349,337,-1082,727,131,-423,123,365,-1160,257,357,-1128,
+731,412,325,762,512,-10,759,510,88,751,489,176,739,272,276,771,395,6,765,386,85,754,360,155,745,125,222,773,286,17,767,277,78,757,249,131,692,-395,-12,687,-365,-75,712,-164,-218,690,-283,-160,685,-322,-125,747,-18,212,769,-161,105,868,192,-72,806,-336,55,839,
+158,-2,873,176,-132,874,95,-210,849,-88,-221,861,-18,-238,835,-364,21,772,-284,83,876,136,-181,872,46,-229,763,-16,111,812,126,31,786,91,64,775,64,85,834,-376,-23,829,-355,-58,835,-163,-198,840,-259,-133,836,-296,-93,763,-80,112,778,-157,77,896,163,-68,809,-307,
+35,864,127,-4,909,154,-123,928,69,-195,893,-96,-229,904,-37,-231,839,-340,-1,781,-252,67,923,110,-169,925,29,-211,768,-34,87,838,100,28,815,65,53,790,37,68,844,-359,-26,849,-343,-68,875,-171,-201,870,-258,-133,867,-286,-101,769,-87,87,790,-151,52,871,121,-72,
+799,-277,28,846,99,-13,884,118,-120,892,58,-180,898,-103,-204,893,-42,-207,825,-296,2,783,-237,53,890,95,-155,892,21,-197,772,-49,70,830,74,20,813,40,44,796,16,57,849,-308,-31,864,-299,-68,892,-153,-187,877,-227,-131,875,-269,-88,773,-91,64,788,-135,13,835,
+96,-68,792,-237,29,798,81,-19,853,95,-105,870,37,-146,892,-109,-167,892,-59,-163,831,-251,12,762,-208,39,863,70,-128,880,1,-157,769,-67,48,803,48,8,806,18,31,799,-5,43,834,-258,-15,843,-232,-45,888,-131,-163,861,-183,-119,843,-214,-79,765,-101,40,749,-118,
+18,816,17,-54,726,-212,7,786,11,-32,839,15,-71,863,-5,-100,867,-90,-129,869,-63,-127,792,-219,-9,720,-192,19,853,8,-86,871,-29,-115,764,-79,27,779,-2,-12,789,-19,7,787,-38,19,811,-207,-22,799,-197,-53,856,-115,-133,822,-160,-104,803,-184,-77,755,-96,26,
+766,-73,2,774,-112,-113,797,-133,-121,773,-67,14,750,-95,13,760,-180,-93,782,-157,-111,809,-108,-126,741,-184,-76,729,-191,-53,783,-50,8,783,-33,-3,782,-18,-15,760,-84,16,847,-41,-103,837,-19,-79,710,-162,5,721,-192,-33,835,-67,-120,824,-89,-127,845,-27,-91,825,
+-14,-65,92,-215,-975,185,-225,-943,276,-230,-897,594,859,461,467,943,525,378,-239,-834,679,734,365,722,594,299,479,-247,-728,336,1012,576,95,1091,618,549,-265,-615,670,-275,-349,681,-238,-260,208,1062,605,618,-279,-489,743,454,253,748,319,218,750,202,178,698,-226,-191,766,32,
+103,836,-208,-174,773,8,80,878,-202,-178,780,-11,66,885,-192,-161,784,-35,49,875,-163,-143,778,-58,24,839,-136,-122,791,-13,-30,713,-181,-7,812,-12,-50,737,-111,7,781,40,-27,759,-97,32,762,-121,17,858,-159,-103,840,-181,-66,796,-1,16,778,23,-7,734,-206,29,
+873,17,-118,884,-15,-134,832,-205,-13,813,-217,-1,765,-76,34,792,-26,28,859,39,-100,846,50,-83,893,-96,-145,890,-61,-145,896,-121,-142,834,-190,-40,740,-227,21,822,53,-59,780,-51,33,884,-142,-125,748,-130,-94,742,-102,-14,753,-69,-23,756,-58,-31,810,-29,-64,853,
+-234,-81,769,-98,48,844,114,-72,779,-35,-24,758,-86,2,863,79,-147,800,3,50,796,-141,28,821,-272,5,730,-159,-86,718,-168,-64,812,-48,-95,816,-32,-74,766,-61,-106,802,-27,-52,730,-112,-10,764,-70,-107,773,-46,-86,746,-98,-3,748,-150,-97,765,-132,-106,781,-94,
+-118,771,-61,-7,775,-48,-16,765,-51,-97,786,-41,-74,733,-144,-87,725,-148,-74,874,-176,-156,788,-23,57,715,-128,-17,714,-168,-33,802,-65,-112,719,-123,-27,713,-147,-49,791,-81,-119,816,-39,-85,787,-39,-62,754,-79,-14,764,-96,-104,785,-30,-35,711,-148,-21,785,-37,-53,
+728,-113,-21,871,10,-186,818,60,14,800,-253,29,764,-80,-106,760,-114,-100,852,-259,-55,882,-55,-185,855,109,-118,775,-59,58,767,-46,-36,751,-92,-13,779,-37,-40,713,-134,-37,868,47,-171,839,-278,-26,883,-142,-173,885,-112,-182,809,25,36,857,-206,-124,825,89,-19,773,
+-221,46,750,-52,-64,740,-82,-53,739,-68,-58,738,-100,-44,728,-116,-34,744,-90,-28,746,-73,-86,749,-89,-85,748,-57,-88,754,-105,-90,742,-125,-84,735,-107,-59,722,-125,-48,743,-65,-44,741,-76,-38,754,-50,-50,738,-105,-25,750,-53,-77,742,-87,-69,741,-71,-73,752,-61,
+-97,756,-89,-96,753,-75,-97,741,-108,-75,725,-129,-62,762,-99,36,846,-196,-72,783,42,0,883,-4,-145,834,-226,6,795,-15,35,862,60,-117,896,-107,-157,891,-128,-154,779,64,-24,778,-131,14,867,-168,-113,801,11,24,753,-206,36,871,32,-134,845,-222,-7,768,-72,41,
+849,80,-96,895,-61,-155,847,-209,-36,768,-229,23,831,78,-65,782,-44,41,882,-154,-136,829,-9,-190,831,155,-119,815,163,-67,823,-88,-189,765,-163,124,761,-289,94,843,118,-159,842,90,-171,781,-356,72,798,-381,28,799,-354,-48,795,-289,-73,760,-67,135,760,10,135,795,
+-253,-105,783,125,70,771,101,100,840,50,-185,792,140,31,800,149,-7,804,-379,-10,810,-157,-161,763,66,123,803,-202,-135,776,-10,-198,774,145,-128,766,-87,-196,752,-150,152,780,90,-179,749,-354,86,746,-344,-33,755,52,166,770,187,73,774,194,-25,749,-160,-170,774,176,
+-79,746,-286,119,774,117,-158,762,-383,45,743,-292,-66,754,-45,166,742,-260,-115,763,159,112,779,51,-188,771,197,28,751,-370,3,760,119,145,745,-209,-143,330,143,939,366,143,926,430,121,877,428,123,889,421,127,893,405,130,907,387,137,920,294,140,935,218,72,912,
+222,69,913,231,68,915,213,84,909,218,94,907,212,76,911,422,101,885,274,70,923,298,71,929,227,112,910,330,71,929,257,130,926,365,71,923,390,75,914,407,87,902,429,111,877,431,115,874,430,118,875,251,68,923,427,107,878,
+],
+[
+-363,113,935,-324,118,939,-362,130,938,-322,136,946,-363,140,938,-321,147,946,-398,103,925,-401,119,925,-403,124,920,-428,98,911,-434,107,908,-442,113,904,-447,91,895,-456,99,892,-467,103,884,-453,88,887,-468,91,876,-476,93,868,-460,83,872,-473,85,860,-481,87,850,-461,
+79,860,-474,80,848,-483,81,836,-458,74,856,-472,75,847,-483,75,834,-454,71,862,-468,68,850,-479,67,839,-443,65,871,-453,52,860,-460,46,847,-428,57,881,-437,46,869,-444,35,856,-403,46,896,-409,32,887,-411,21,878,-372,11,894,-369,20,904,-367,36,912,-327,5,
+902,-323,16,902,-324,35,911,-282,8,910,-280,20,908,-287,39,913,-241,18,904,-242,30,902,-251,45,901,-192,37,899,-202,43,894,-218,55,888,-284,116,934,-279,130,939,-277,142,941,-245,104,928,-239,116,934,-235,124,940,-217,90,920,-209,101,924,-203,107,930,-189,78,895,
+-180,80,906,-174,81,907,-183,72,887,-173,73,898,-167,71,901,-184,68,883,-171,63,895,-163,59,901,-192,59,883,-173,54,896,-165,50,901,-462,13,824,-429,-8,847,-381,-20,867,-327,-28,887,-272,-22,901,-224,-8,903,-167,27,912,-481,110,867,-498,105,843,-502,100,814,-503,
+97,790,-504,85,787,-498,73,789,-484,35,811,-365,151,939,-316,160,951,-413,135,915,-455,121,892,-268,156,949,-225,143,948,-191,127,946,-152,95,920,-142,78,906,-141,61,904,-147,43,909,-192,90,915,-186,93,917,-203,82,909,-168,112,934,-130,108,931,-119,87,915,-118,66,
+914,-125,45,921,-148,130,941,-106,112,949,-98,84,938,-99,58,942,-107,33,945,-125,139,959,-80,105,977,-74,70,966,-81,35,983,-89,6,982,-97,139,985,-66,-70,1069,-52,98,987,-49,63,986,-55,22,1001,-70,-21,1015,-66,129,993,-36,-63,1084,-28,94,997,-27,61,1000,
+-31,24,1023,-37,-15,1046,-32,120,998,0,-60,1086,0,87,1007,0,56,1016,0,23,1025,0,-14,1051,0,108,1007,-474,6,816,-436,-15,839,-382,-27,865,-327,-34,888,-263,-27,902,-207,-13,901,-144,26,919,-499,127,851,-519,122,818,-523,117,790,-523,105,773,-524,89,770,-516,
+73,768,-502,30,795,-367,163,951,-311,172,965,-422,147,920,-469,133,886,-258,170,964,-212,161,960,-175,147,952,-553,135,762,-544,146,794,-523,148,837,-164,-179,959,-66,-169,1134,-35,-176,1162,0,-178,1165,-152,160,972,-116,164,995,-84,161,1010,-41,148,1007,0,150,1016,-368,188,
+966,-301,194,985,-435,170,928,-489,153,883,-239,191,989,-190,180,987,-366,223,985,-286,227,1012,-447,205,937,-510,182,882,-210,222,1022,-154,199,1018,-121,-88,1002,-458,-46,839,-208,-219,926,-551,115,740,-552,91,740,-540,68,742,-585,154,733,-572,172,770,-549,175,822,-395,-61,867,
+-420,-155,833,-581,125,706,-581,89,707,-566,59,713,-539,1,752,-153,-212,969,-97,-194,1112,-76,-207,1159,-52,-221,1190,0,-229,1206,-114,-188,1059,-184,-251,940,-362,273,1000,-271,278,1034,-450,250,947,-524,219,882,-169,272,1051,-113,211,1038,-609,175,702,-594,204,746,-566,211,810,-484,
+-133,798,-95,-78,1039,-609,131,674,-609,83,676,-591,45,681,-565,-27,724,-526,-182,788,0,217,1038,-51,212,1036,-364,325,995,-272,335,1034,-452,303,944,-527,271,875,-202,985,821,0,293,1050,-75,294,1059,-367,380,988,-273,391,1026,-457,355,934,-531,320,862,-172,337,1054,0,347,
+1049,-72,339,1056,-173,396,1041,0,405,1040,-77,401,1041,-428,643,902,-319,677,959,-528,599,817,-602,536,704,-197,580,1014,0,598,1024,-94,592,1018,-453,780,817,-332,836,881,-560,709,724,-628,621,596,-206,704,987,0,722,995,-98,718,992,-627,190,673,-610,232,724,-577,250,796,
+-628,135,642,-634,77,645,-621,29,652,-602,-62,700,-640,200,644,-619,255,700,-580,288,777,-643,134,609,-680,236,408,-657,349,479,-644,448,588,-695,121,358,-717,11,343,-715,-106,327,-674,-334,358,-672,389,374,-664,512,473,-675,550,404,-89,-377,1166,-85,-374,1185,-95,-359,1198,-109,
+-328,1195,-111,-293,1183,-108,-234,1143,-128,-270,1117,-121,-224,1075,-158,-264,990,-152,-243,981,-168,-284,957,-94,-428,1017,-145,-396,964,-143,-334,1090,-170,-366,921,-86,-252,1192,-53,-263,1215,0,-273,1231,-80,-331,1223,-43,-334,1240,0,-339,1246,-68,-366,1224,-32,-367,1242,0,-373,1246,-64,-396,
+1166,-59,-401,1179,-56,-386,1211,-27,-394,1225,0,-397,1230,-47,-413,1141,-38,-421,1147,-41,-409,1185,-18,-418,1189,0,-420,1194,-48,-420,1097,-39,-435,1096,-24,-429,1136,-13,-436,1130,0,-438,1128,-62,-428,1054,-58,-456,1051,-22,-445,1086,-11,-452,1078,0,-455,1074,-160,-364,968,-160,-337,1019,
+-137,-389,981,-131,-359,1088,-135,-349,1092,-152,-352,1029,-144,-362,1038,-146,-374,998,-154,-370,982,-91,-379,1150,-69,-393,1151,-55,-403,1132,-53,-405,1095,-68,-405,1055,-88,-405,1021,-124,-419,986,-118,-402,993,-120,-338,1154,-164,-320,1006,-168,-345,949,-129,-300,1138,-160,-281,999,-169,-292,965,-31,
+-469,1055,-15,-475,1053,0,-480,1048,-128,-384,1000,-122,-360,1077,-133,-361,1040,-136,-377,1014,-90,-379,1132,-74,-387,1133,-63,-393,1118,-62,-390,1086,-72,-385,1052,-88,-387,1025,-111,-387,1005,-77,-590,1031,-47,-589,1035,-19,-593,1038,-154,-411,946,-97,-456,1017,-133,-446,989,-286,-697,862,0,-593,
+1041,-243,-632,930,-111,-361,1143,-109,-368,1131,-105,-369,1115,-116,-351,1153,-263,-647,899,-288,-683,862,-196,-734,921,-241,-724,892,-219,-538,935,-265,-714,871,-210,-589,954,-211,-621,962,-249,-575,915,-243,-609,929,-267,-636,895,-302,-682,845,-305,-701,837,-116,-370,1019,-110,-353,1069,-120,-356,1042,
+-127,-373,1023,-91,-378,1118,-80,-378,1115,-70,-373,1106,-69,-368,1079,-76,-362,1050,-88,-374,1029,-101,-370,1021,-99,-358,1101,-95,-349,1066,-105,-350,1041,-87,-356,1095,-82,-352,1070,-89,-350,1042,-79,-358,1093,-281,-732,855,-254,-753,876,-199,-775,910,-280,-680,869,-273,-693,868,-256,-704,878,-237,
+-711,900,-197,-721,927,-260,-652,900,-239,-641,929,-115,-611,1026,-180,-623,991,-211,-632,963,-234,-648,926,-208,-640,958,-227,-652,921,-204,-646,950,-221,-658,910,-199,-652,934,-216,-658,903,-195,-655,926,-212,-658,891,-186,-657,915,-272,-676,872,-267,-688,871,-254,-655,899,-267,-675,873,-264,-684,
+872,-247,-659,897,-257,-675,873,-257,-682,872,-237,-661,890,-254,-673,869,-256,-680,866,-233,-662,882,-255,-668,854,-258,-677,850,-229,-659,871,-222,-661,880,-221,-672,898,-226,-688,905,-231,-698,903,-249,-695,883,-246,-690,883,-239,-678,878,-240,-671,867,-244,-674,843,-232,-663,853,-178,-632,986,
+-177,-639,977,-176,-648,955,-50,-607,1038,-117,-622,1018,-119,-634,1005,-120,-644,980,-23,-608,1042,0,-608,1042,-82,-609,1034,-87,-622,1026,-87,-636,1012,-92,-645,985,-54,-623,1032,-58,-637,1018,-62,-647,987,-25,-624,1034,-27,-636,1020,-31,-649,988,0,-624,1034,0,-636,1020,0,-651,988,-172,
+-653,945,-118,-650,962,-92,-650,963,-61,-652,965,-31,-655,966,0,-658,968,-177,-660,913,-183,-672,929,-192,-690,935,-195,-703,932,-141,-797,920,-148,-731,951,-126,-670,949,-130,-680,957,-140,-698,962,-145,-714,960,-62,-818,920,-79,-742,965,-61,-670,961,-63,-679,967,-72,-701,977,-76,-718,
+976,0,-817,926,0,-744,976,0,-672,969,0,-680,973,0,-704,979,0,-719,982,-202,-650,941,-224,-656,915,-241,-660,895,-261,-674,874,-260,-681,872,-223,-680,904,-242,-684,883,-177,-644,965,-120,-640,994,-90,-643,1000,-60,-644,1003,-29,-645,1004,0,-645,1004,-187,-681,936,-133,-688,962,
+-67,-687,974,0,-690,977,-91,-661,942,-113,-660,941,-160,-656,930,-61,-666,955,-122,-663,948,-171,-651,892,0,-671,931,-26,-668,930,-54,-662,930,0,-667,967,-216,-649,879,-177,-650,903,-259,-661,834,-273,-669,825,-230,-653,858,-259,-681,823,-225,-675,837,-89,-648,939,-108,-644,935,-156,
+-648,922,-66,-666,939,-111,-659,931,-188,-663,858,0,-656,934,-24,-651,934,-56,-649,931,0,-675,941,-233,-614,872,-183,-613,885,-301,-642,814,-313,-661,807,-252,-618,850,-278,-698,815,-241,-702,824,-70,-616,925,-100,-617,919,-152,-612,904,-76,-694,926,-126,-687,912,-202,-692,841,0,-628,
+933,-21,-619,928,-44,-617,926,0,-707,927,-237,-558,882,-192,-551,908,-302,-615,804,-319,-657,792,-259,-568,857,-278,-735,809,-236,-744,820,-66,-564,932,-95,-560,931,-155,-552,922,-74,-738,916,-134,-726,896,-195,-737,842,0,-572,935,-18,-573,931,-42,-570,930,0,-744,932,-245,-498,890,
+-192,-497,923,-308,-586,791,-327,-646,767,-268,-512,860,-278,-757,794,-234,-775,813,-65,-512,948,-91,-507,943,-156,-498,938,-68,-788,901,-137,-774,878,-191,-772,833,0,-525,950,-16,-522,947,-40,-516,946,0,-785,920,-246,-416,859,-201,-406,898,-328,-542,746,-344,-631,721,-273,-438,819,-280,
+-777,738,-236,-805,752,-65,-425,928,-94,-422,925,-160,-407,912,-52,-841,818,-147,-818,792,-190,-810,766,0,-451,921,-15,-445,929,-35,-436,930,0,-847,813,-232,-343,813,-187,-323,827,-361,-487,705,-388,-616,659,-276,-365,796,-300,-783,671,-251,-830,702,-59,-315,871,-91,-311,862,-147,-316,
+838,-70,-905,753,-144,-858,733,-199,-843,708,0,-351,867,-7,-340,874,-33,-326,875,0,-914,741,-234,-245,688,-197,-227,692,-385,-433,619,-402,-595,589,-285,-266,678,-326,-756,562,-270,-792,557,-66,-189,719,-98,-186,715,-161,-208,701,-72,-929,565,-160,-887,565,-222,-837,561,0,-239,716,
+-6,-222,721,-36,-203,721,0,-962,574,-281,-181,475,-246,-157,479,-415,-392,434,-425,-549,406,-324,-217,468,-343,-735,396,-294,-781,380,-89,-119,490,-130,-113,489,-205,-139,480,-85,-947,387,-173,-904,381,-246,-858,378,0,-175,503,-8,-156,493,-48,-133,491,0,-986,391,-284,-215,237,-244,
+-189,241,-421,-386,194,-408,-484,178,-330,-250,228,-346,-683,172,-320,-760,141,-92,-152,250,-132,-150,249,-206,-177,239,-89,-1043,64,-198,-900,14,-281,-851,60,0,-194,270,-17,-177,264,-54,-162,254,0,-1057,85,-251,-298,23,-210,-283,30,-379,-407,-21,-362,-465,-54,-298,-320,11,-249,-599,
+-82,-240,-697,-94,-80,-257,43,-108,-260,48,-170,-282,49,-74,-832,-91,-131,-807,-101,-193,-764,-95,0,-279,65,-18,-271,52,-43,-262,46,0,-844,-79,-175,-421,-96,-163,-396,-97,-265,-449,-113,-246,-489,-115,-193,-428,-99,-193,-543,-114,-174,-563,-112,-60,-389,-95,-85,-407,-93,-132,-389,-97,
+-51,-598,-116,-95,-586,-109,-143,-581,-119,0,-418,-75,-20,-414,-76,-36,-392,-93,0,-592,-100,-274,-617,889,-338,-688,840,-302,562,994,-402,536,946,-492,500,876,-569,450,787,-676,219,518,-676,124,473,-656,309,589,-622,384,687,-189,-819,885,-140,-845,898,-62,-863,911,0,-851,921,-332,
+-712,830,-76,-1084,709,-156,-1097,688,-131,-894,889,-295,-753,837,-256,-781,863,-70,-919,927,0,-1066,758,0,-923,951,-187,-853,849,-583,-679,472,-613,-570,387,-566,-810,432,-619,-452,2,-597,-675,110,-573,-776,155,-557,-866,212,-516,-936,285,-377,-1013,434,-73,-1114,644,-570,-748,-69,-154,-1123,
+625,0,-1072,711,-596,-681,-158,-564,-855,-118,-598,-798,-196,-567,-985,-143,-600,-928,-221,-580,-1114,-184,-627,-1056,-251,-633,-1213,-223,-660,-1155,-298,-697,-1291,-266,-731,-1217,-346,-798,-1341,-298,-826,-1277,-382,-528,-885,49,-537,-816,-8,-513,-982,19,-535,-913,-56,-509,-1086,-19,-540,-1031,-87,-517,-1203,-56,
+-561,-1155,-125,-543,-1329,-73,-603,-1268,-153,-647,-1418,-85,-674,-1355,-178,-782,-1411,-204,-525,-961,123,-482,-1247,30,-494,-1376,13,-578,-1487,12,0,-1102,645,-74,-1226,522,-151,-1220,500,0,-1215,525,-359,-1064,292,-67,-1293,433,-139,-1277,416,0,-1280,421,-336,-1125,240,-59,-1353,365,-124,-1341,347,0,
+-1351,367,-302,-1208,200,-62,-1450,343,-225,-1365,214,-122,-1433,318,0,-1452,347,-309,-1344,181,-257,-1495,192,-318,-1479,168,-190,-1520,230,-173,-1390,249,-591,-739,-313,-573,-870,-331,-602,-1003,-348,-662,-1091,-385,-738,-1160,-428,-829,-1222,-464,-547,-684,-415,-557,-814,-418,-587,-938,-432,-635,-1044,-468,-708,-1133,
+-500,-788,-1202,-532,-475,-647,-505,-486,-774,-493,-520,-894,-503,-568,-1004,-525,-644,-1104,-565,-734,-1178,-600,-390,-615,-572,-402,-740,-562,-434,-859,-566,-478,-974,-585,-553,-1084,-614,-647,-1171,-658,-309,-582,-635,-319,-709,-622,-344,-834,-630,-380,-957,-636,-446,-1076,-668,-534,-1181,-708,-230,-551,-688,-238,-678,-680,
+-254,-810,-681,-276,-942,-690,-323,-1078,-710,-400,-1192,-754,0,-482,-789,0,-615,-769,0,-761,-766,0,-911,-769,0,-1087,-785,0,-1233,-822,-758,-110,139,-794,379,-184,-580,1057,-528,-480,1142,-570,-771,661,-287,-744,784,-374,-784,273,-155,-724,-345,83,-757,19,205,-754,-99,189,-720,-336,170,-752,
+148,230,-690,251,317,-782,310,-85,-780,232,-222,-763,157,-275,-706,-51,-288,-729,30,-299,-671,995,-198,-455,1232,-242,0,1339,-245,-552,1155,-217,0,1326,121,0,1276,376,-358,1201,339,-636,-423,-85,-599,-620,-277,-559,-540,-418,-480,-517,-530,-397,-493,-602,-313,-464,-660,-233,-434,-716,-377,-1001,
+513,-501,-898,373,-556,-833,310,-587,-748,251,-619,-648,208,-380,433,983,-317,-796,814,-263,-828,842,-49,-309,1236,-290,-529,892,-533,-78,760,-572,-119,743,-502,-12,810,-520,21,776,-467,-87,820,-514,-43,786,-151,-97,963,-407,-112,850,-113,-7,952,-638,-451,364,-656,-494,97,-655,-528,185,
+-236,-1104,570,-233,-1071,694,-493,-865,475,-303,-1033,641,-372,-984,585,-159,-1084,738,-77,-1076,757,-315,-1065,503,-235,-1087,641,-307,-1046,579,-311,-1129,366,-285,-1190,311,-204,-1219,334,-222,-1163,404,-511,-1009,188,-437,-1286,109,-449,-1432,96,-686,-361,-3,-641,-390,-180,0,-369,-837,-683,-136,-336,-659,
+-119,-523,-585,-83,-660,-499,-42,-798,-392,-18,-899,-292,-2,-959,0,12,-1069,-706,-55,-361,-683,-11,-554,-599,29,-687,-515,78,-832,-405,109,-921,-307,126,-990,0,137,-1110,-725,37,-373,-688,124,-579,-608,172,-710,-518,221,-850,-422,254,-947,-326,274,-1015,0,295,-1130,-759,210,-342,-707,381,
+-555,-637,467,-702,-552,532,-836,-464,574,-921,-375,611,-980,0,652,-1109,-787,328,-260,-769,578,-418,-698,696,-533,-623,798,-645,-520,889,-738,-427,970,-798,0,1075,-870,-393,1243,91,-513,1165,87,-484,1128,326,-637,672,523,-626,1037,58,-712,838,31,-567,781,651,-734,843,-173,-757,707,-116,
+-783,403,-92,-460,873,749,-334,939,797,-206,876,908,0,907,914,-94,898,916,-678,818,196,-595,1013,286,-737,689,27,-716,665,143,-73,-1158,588,-153,-1164,564,0,-1147,592,-629,-538,-190,-233,-1120,468,-319,-1088,431,-370,-1030,354,-617,-583,-93,-598,-646,-12,-570,-735,48,-543,-896,147,-520,
+-969,226,-550,-818,94,-618,-474,-301,-682,-132,-432,-703,-39,-466,-721,84,-482,-767,294,-438,-782,440,-310,-767,529,-111,-582,933,456,-658,777,337,-698,634,245,-465,1060,531,0,1194,593,-89,1015,830,0,1027,832,-340,1130,555,-116,-1224,-823,-77,-492,-770,-78,-626,-751,-88,1184,593,-184,1058,
+-848,-139,657,-1060,-77,-378,-815,-135,1316,120,-196,1320,-250,-122,293,-1105,-110,138,-1083,-95,12,-1030,-97,1266,382,-76,-917,-766,-78,-771,-752,-87,-1085,-783,-503,-1040,103,-485,-1073,163,-474,-1136,72,-445,-1163,136,-254,-1275,273,-182,-1295,280,-155,-517,-730,-195,-1081,-766,-225,1249,361,-156,-402,-770,
+-200,9,-1008,-161,-788,-728,-255,-1205,-806,-266,637,-1023,-234,285,-1064,-216,134,-1037,-326,1030,-841,-314,1293,-251,-167,-929,-743,-261,1289,109,-156,-649,-719,-204,1166,594,-364,117,911,-326,122,921,-398,108,895,-425,103,877,-443,97,861,-450,92,853,-454,87,847,-455,84,843,-454,80,841,-451,
+77,844,-440,71,852,-420,61,866,-398,51,879,-366,43,894,-324,41,896,-288,44,899,-254,51,884,-233,60,874,-283,117,919,-247,105,911,-232,95,901,-225,83,891,-219,76,885,-219,71,883,-227,66,878,-229,88,897,-365,119,892,-327,123,902,-400,112,878,-425,108,863,-441,101,
+847,-449,97,840,-454,92,834,-454,88,828,-453,85,822,-454,82,821,-444,74,830,-420,63,847,-398,57,860,-368,49,872,-323,48,879,-290,50,880,-250,58,866,-235,63,861,-281,118,899,-246,108,891,-230,102,881,-226,87,877,-221,80,872,-220,76,871,-225,71,867,-230,94,878,
+-365,162,907,-322,169,917,-403,147,890,-432,131,871,-450,118,855,-461,107,840,-467,98,831,-471,88,826,-473,80,823,-472,72,823,-458,49,832,-438,29,846,-411,7,861,-371,-6,875,-314,-11,879,-270,-3,876,-239,9,871,-206,30,862,-273,160,915,-235,142,904,-208,123,889,-186,
+92,862,-184,78,855,-185,65,853,-191,50,856,-193,106,875,-366,208,876,-318,213,883,-410,188,862,-440,165,844,-459,144,829,-471,127,816,-476,113,806,-477,100,797,-480,88,793,-480,74,791,-468,42,796,-450,16,802,-417,-11,815,-373,-30,826,-314,-38,833,-263,-31,833,-230,-18,
+828,-192,16,823,-265,203,884,-220,178,872,-192,151,860,-171,101,838,-169,82,833,-170,64,828,-178,42,823,-176,125,846,-365,235,839,-313,240,843,-406,213,829,-438,189,814,-459,168,800,-474,149,788,-482,132,778,-483,113,770,-484,95,766,-480,78,762,-473,38,761,-453,10,767,
+-424,-23,775,-376,-49,782,-311,-58,786,-260,-43,788,-225,-27,787,-188,8,789,-261,233,842,-214,202,835,-182,171,825,-160,111,806,-159,89,800,-161,67,795,-170,40,792,-168,140,816,-359,249,807,-310,253,810,-401,229,799,-434,203,789,-454,184,777,-470,163,766,-480,142,757,-484,
+121,750,-485,100,744,-482,82,739,-471,40,735,-453,9,738,-422,-21,741,-375,-46,744,-311,-58,750,-258,-44,754,-225,-28,756,-187,9,761,-258,243,810,-214,215,804,-182,185,797,-157,120,781,-156,95,776,-159,71,770,-169,41,766,-164,151,788,-355,256,781,-156,100,757,-396,239,
+776,-185,192,774,-451,193,757,-466,171,748,-482,127,733,-484,105,727,-257,-38,728,-467,42,717,-450,13,716,-420,-15,715,-372,-40,717,-309,-51,722,-481,84,721,-226,-24,734,-188,12,740,-476,150,741,-215,222,778,-257,248,783,-429,214,768,-158,128,762,-308,258,784,-159,75,752,
+-169,45,746,-166,160,768,-351,258,758,-158,107,740,-390,244,753,-189,196,753,-444,200,739,-461,178,732,-477,133,718,-478,110,711,-257,-30,706,-462,50,698,-445,22,695,-415,-7,693,-368,-30,693,-307,-42,699,-476,88,705,-226,-16,712,-189,18,720,-472,156,724,-218,224,755,-259,
+249,758,-420,221,747,-160,134,744,-306,258,759,-160,80,735,-170,51,727,-171,165,748,-346,256,733,-163,113,719,-383,246,729,-195,199,729,-436,207,718,-453,186,713,-468,140,698,-470,117,692,-258,-17,682,-453,59,679,-436,31,673,-407,6,670,-363,-16,669,-305,-26,673,-467,95,
+688,-230,-5,689,-192,27,699,-463,164,706,-223,225,730,-261,247,733,-413,227,724,-168,139,722,-304,256,733,-165,86,714,-175,59,707,-177,170,726,-342,247,701,-176,119,691,-374,240,699,-208,199,698,-421,206,689,-438,188,687,-452,146,674,-452,124,668,-264,4,653,-438,72,654,
+-421,49,648,-396,25,644,-356,5,643,-306,-4,647,-451,104,664,-236,14,662,-203,42,671,-448,167,682,-233,221,700,-267,239,700,-400,224,695,-181,146,693,-305,247,701,-178,97,686,-187,71,678,-191,173,696,-353,89,606,-344,78,606,-338,67,608,-316,63,607,-360,121,607,-299,
+78,606,-287,96,606,-358,162,617,-295,194,632,-306,201,636,-343,194,631,-277,156,617,-315,206,639,-275,127,610,-279,111,608,-281,170,621,-360,109,606,-293,86,606,-246,54,630,-416,101,631,-222,174,655,-217,90,641,-209,112,645,-309,229,664,-214,151,652,-380,211,659,-282,222,
+661,-256,208,660,-417,168,648,-231,68,633,-260,45,627,-419,114,634,-310,33,621,-347,39,620,-375,54,620,-396,71,624,-408,89,628,-279,38,624,-420,131,637,-420,150,642,-322,-1298,-845,-152,-1317,-870,-484,-1293,-792,-634,-1269,-749,-762,-1240,-692,-826,-1244,-627,-881,-1253,-560,-943,-1284,-491,
+-956,-1339,-404,-938,-1404,-314,-391,-1463,143,-388,-1323,156,-383,-1187,171,-421,-1103,207,-449,-1043,245,-455,-1006,293,-444,-974,358,-435,-948,442,-437,-928,528,-350,-766,805,-315,-733,826,-298,-720,839,-266,-699,872,-259,-693,876,-255,-689,876,-252,-685,876,-249,-681,872,-249,-677,862,-252,-675,844,-265,
+-678,826,-297,-679,812,-298,-696,801,-302,-702,781,-312,-707,734,-347,-705,660,-380,-676,575,-383,-640,401,-367,-578,175,-304,-529,-76,-219,-515,-114,-230,-438,-106,-338,-363,-4,-375,-318,211,-368,-297,451,-346,-333,648,-320,-415,739,-300,-489,784,-286,-549,827,-278,-591,830,-276,-627,832,-243,-655,
+845,-241,-662,859,-244,-667,872,-248,-667,877,-253,-665,880,-259,-665,880,-267,-664,880,-275,-665,879,-289,-659,866,-307,-647,851,-665,128,528,-663,213,569,-643,291,636,-608,354,727,-556,410,823,-478,453,903,-390,484,967,-291,504,1007,-187,518,1026,-87,529,1027,0,536,1033,-322,125,943,
+-361,122,937,-398,111,926,-429,102,912,-449,95,895,-460,89,881,-465,85,867,-465,79,855,-464,75,853,-461,68,855,-446,58,868,-433,53,877,-408,42,892,-367,27,909,-324,28,908,-285,31,911,-248,40,900,-209,50,891,-281,122,937,-242,110,929,-215,95,922,-186,79,907,-178,
+74,894,-178,67,888,-181,59,890,-196,86,913,-162,44,903,-234,132,944,-201,115,937,-406,129,916,-471,107,874,-485,99,855,-491,92,834,-493,87,814,-493,78,816,-469,42,830,-487,69,820,-376,-5,877,-419,6,859,-329,-11,891,-280,-7,904,-182,31,906,-237,5,905,-449,23,
+840,-179,101,925,-157,58,902,-165,85,914,-158,72,903,-275,147,942,-363,145,935,-319,152,945,-446,118,897,-351,-231,878,-104,-346,1198,-169,-320,931,-36,-347,1244,-75,-348,1225,0,-354,1247,-163,-302,999,-172,-318,952,-125,-321,1149,-198,-128,919,-278,-168,892,-323,-138,859,-220,-102,885,
+-32,-123,1125,0,-118,1125,-64,-121,1109,-491,-270,801,-548,-233,761,-253,-275,926,-284,-345,914,-170,-272,950,-84,-304,1217,-19,-506,1040,0,-508,1038,-101,-501,1017,-40,-502,1040,-231,-383,912,-472,56,842,-463,59,854,-449,69,866,-220,38,893,-231,50,891,-215,28,895,-193,10,908,-492,
+59,799,-173,8,912,-510,56,775,-161,-72,933,-556,32,730,-132,-195,1009,-582,10,702,-105,-42,989,-616,-15,675,-704,-213,332,-138,-227,1018,-144,-257,1041,-146,-314,1079,-146,-277,1060,-745,-250,112,-737,-225,176,-534,48,755,-131,-54,955,-446,74,848,-239,56,877,-449,78,825,-240,61,
+860,-466,62,827,-221,18,867,-476,61,793,-210,-4,825,-479,59,761,-205,-12,789,-480,61,736,-205,-12,758,-476,64,718,-206,-9,736,-470,69,701,-207,-2,716,-463,77,683,-211,8,695,-447,87,661,-219,25,666,-409,183,652,-397,198,655,-236,191,658,-359,223,662,-208,130,649,
+-337,229,665,-456,63,862,-226,46,891,-482,54,824,-205,19,902,-149,-297,1067,-157,-2,921,-465,-213,825,0,-314,1244,-141,-499,995,-203,-413,892,-179,-489,954,-67,-500,1034,-184,-315,909,-390,-584,880,-346,-510,897,-365,-731,823,-367,-698,837,-338,-641,841,-294,-593,871,-208,-306,937,-293,
+-255,890,-333,-333,882,-323,-586,875,-381,-296,867,-508,-383,707,-567,-330,663,-534,-499,646,-593,-424,598,-378,-646,856,-396,-706,831,-73,-975,928,-130,-954,891,-188,-912,836,-265,-873,806,-329,-838,787,0,-972,943,-369,-795,774,-394,-748,789,-266,-950,744,-201,-993,781,-132,-1020,825,-71,-1039,
+855,-419,-789,703,-385,-843,694,0,-1043,858,-320,-894,708,-443,-653,795,-444,-726,732,-598,-161,718,-615,-259,617,-615,-320,541,-628,-95,674,-649,-185,577,-650,-229,505,-642,-41,642,-670,-112,544,-678,-147,478,-645,11,618,-673,-37,520,-680,-65,452,-657,69,610,-682,43,517,-693,29,460,
+-417,589,924,-586,491,748,0,659,1015,-97,652,1005,-203,640,999,-676,119,410,-311,619,975,-515,554,851,-678,227,457,-656,331,530,-640,415,641,-693,-89,389,-707,18,402,-692,-181,400,-665,-273,425,-627,-387,451,-618,-518,501,-421,-715,788,-568,-618,576,-249,-47,898,-265,-917,770,0,
+-1022,906,-411,-769,745,-193,-963,809,-70,-1018,894,-129,-1001,862,-381,-820,736,-318,-862,740,-413,-647,840,-320,-60,892,-74,-1053,824,-142,-1042,799,-215,-1021,758,-279,-978,721,-337,-925,684,0,-1057,825,-402,-875,660,-439,-816,658,-451,-737,665,-546,649,776,-615,576,653,-442,703,869,-327,747,
+934,-662,368,428,-653,479,532,-722,-121,276,-726,4,292,-717,123,316,-682,-374,275,-682,243,361,-590,-723,363,-629,-626,312,-654,-501,285,0,802,966,-96,797,967,-206,779,961,-705,-249,277,-126,15,934,-195,-25,905,-315,-93,879,-235,-192,893,-184,-149,940,-132,-161,1001,-142,-126,984,
+-111,-155,1047,-116,-121,1029,-92,-161,1095,-90,-121,1079,-263,-539,889,-467,406,924,-542,367,848,-594,323,757,-630,274,673,-652,207,611,-654,132,573,-180,458,1041,0,-181,-978,-85,-189,-951,-173,-204,-907,-260,-225,-840,-348,-249,-768,-435,-273,-678,-510,-296,-579,-593,-301,-477,-647,-293,-392,-654,
+-263,-282,-647,-333,-245,-631,-381,-370,-493,-399,-557,-411,-381,-630,-327,-355,-705,-244,-328,-771,-164,-301,-839,-80,-281,-881,0,-273,-905,-573,-403,-465,-407,-474,858,-420,-458,795,-431,-572,829,-446,-562,756,-460,-657,713,-75,-1067,792,-152,-1066,771,-227,-1049,731,-295,-1010,689,-363,-960,644,0,-1064,
+790,-428,-900,606,-472,-839,576,-542,-760,576,-540,-668,669,-516,-549,723,-491,-437,773,-232,-69,884,-431,-285,838,-396,-218,855,-176,-40,916,-141,-25,932,-358,99,606,-307,71,606,-359,135,609,-359,148,612,-355,174,622,-349,184,627,-287,183,627,-337,201,636,-274,142,614,-331,208,640,
+-282,448,1028,-83,467,1040,0,473,1043,-259,-470,901,-314,-450,905,-503,-321,761,-558,-277,719,-611,-205,678,-641,-136,634,-658,-75,599,-661,-11,574,-671,58,567,-233,-494,896,-407,-370,834,-378,-404,881,-465,-358,822,-110,-594,1025,-142,-755,934,-64,-775,936,0,-784,935,-276,-707,864,-280,
+-665,875,-180,-609,987,-181,-566,981,0,-546,1034,-20,-545,1034,-44,-544,1034,-72,-547,1023,-107,-552,1020,-114,-418,922,-110,-503,939,-114,-557,922,-116,-619,906,-150,-625,1004,-151,-635,993,-149,-645,970,-150,-615,1011,-166,-166,247,-168,-126,485,-115,-189,711,-107,-313,856,-123,-648,928,-130,-657,
+940,-150,-640,982,-145,-651,956,-141,-560,997,-147,-601,1005,-104,-407,-95,-139,-269,43,-682,944,-449,0,1251,-606,-780,496,-209,-205,1224,-603,-339,1200,-603,-775,193,-258,-395,778,-939,-481,745,-853,-729,480,-493,-775,275,-309,-586,678,-761,-659,585,-625,0,873,-1016,-780,374,-383,-162,856,-1002,
+-288,818,-977,-747,103,-293,-696,264,-586,-744,140,-374,-442,411,-953,-535,377,-862,-620,326,-727,0,474,-1117,-348,437,-1021,-747,202,-470,-131,469,-1097,-248,457,-1066,-693,420,315,-750,539,12,-733,525,101,-719,498,180,-713,274,260,-768,410,-17,-754,396,47,-741,366,131,-761,152,167,-782,
+318,-28,-774,309,26,-773,276,81,-672,-363,-60,-667,-333,-121,-683,-128,-266,-660,-246,-211,-663,-289,-172,-763,9,154,-776,-134,53,-872,224,-134,-807,-309,-5,-846,184,-58,-867,201,-196,-862,120,-274,-833,-62,-283,-845,7,-301,-831,-338,-43,-776,-257,27,-868,161,-244,-858,71,-293,-771,10,
+61,-820,152,-22,-798,117,11,-785,89,34,-825,-349,-89,-818,-328,-122,-817,-136,-257,-825,-232,-194,-824,-269,-156,-769,-52,61,-783,-131,21,-896,188,-130,-809,-281,-24,-869,152,-61,-904,178,-187,-917,93,-261,-876,-70,-293,-889,-12,-296,-836,-314,-64,-784,-227,11,-915,133,-234,-912,54,-277,
+-775,-8,34,-846,125,-27,-823,90,-1,-799,61,13,-837,-334,-92,-840,-316,-133,-859,-145,-264,-855,-232,-197,-855,-259,-165,-774,-59,34,-793,-125,-3,-871,145,-133,-799,-250,-29,-850,123,-71,-880,142,-184,-882,83,-245,-882,-78,-268,-879,-17,-272,-821,-270,-58,-784,-211,-4,-882,119,-221,-880,
+46,-262,-778,-23,17,-837,99,-36,-819,66,-11,-804,41,2,-842,-281,-93,-855,-273,-132,-878,-127,-251,-864,-201,-195,-864,-244,-152,-777,-65,10,-790,-109,-40,-834,121,-127,-791,-209,-24,-802,106,-74,-848,119,-165,-861,61,-209,-880,-83,-230,-880,-33,-226,-828,-224,-46,-763,-182,-13,-856,94,
+-192,-869,26,-219,-772,-42,-6,-808,74,-46,-813,43,-24,-804,21,-11,-829,-231,-76,-836,-206,-106,-876,-105,-225,-850,-157,-180,-835,-188,-140,-768,-74,-13,-750,-91,-33,-815,42,-113,-723,-184,-44,-787,37,-87,-836,39,-132,-858,19,-162,-857,-64,-191,-860,-38,-189,-788,-191,-62,-719,-164,-31,
+-849,33,-148,-864,-5,-178,-765,-53,-27,-781,25,-65,-791,8,-47,-789,-11,-34,-805,-180,-77,-791,-171,-113,-846,-90,-194,-813,-135,-165,-795,-158,-137,-756,-70,-26,-767,-48,-54,-767,-87,-171,-788,-107,-181,-774,-40,-40,-750,-68,-39,-753,-153,-151,-773,-131,-170,-801,-83,-187,-733,-157,-131,-723,
+-163,-107,-785,-23,-47,-784,-7,-56,-783,8,-71,-761,-57,-38,-840,-17,-165,-833,6,-140,-708,-134,-46,-715,-165,-86,-827,-43,-180,-815,-63,-187,-840,-2,-151,-823,11,-125,0,-92,-1023,-90,-93,-1007,-184,-104,-959,-277,-117,-912,-571,857,568,-461,978,679,-376,-135,-850,-644,725,438,-685,595,
+328,-479,-162,-745,0,1128,726,-334,1041,695,-84,1117,724,-550,-193,-615,-664,-216,-409,-665,-198,-318,-200,1089,716,-619,-213,-488,-705,463,248,-728,332,188,-768,227,125,-671,-190,-239,-774,59,53,-821,-181,-235,-781,34,28,-862,-176,-242,-785,15,11,-871,-166,-225,-788,-9,-6,-865,-137,-205,
+-781,-32,-31,-830,-111,-183,-791,13,-87,-708,-153,-59,-811,13,-109,-736,-83,-44,-784,66,-82,-760,-70,-20,-764,-94,-33,-849,-133,-163,-832,-156,-126,-799,25,-38,-781,49,-61,-733,-178,-21,-866,42,-181,-875,10,-197,-827,-178,-71,-810,-190,-56,-767,-49,-20,-794,1,-25,-854,64,-162,-842,
+74,-143,-883,-70,-207,-881,-35,-207,-885,-95,-205,-827,-164,-99,-740,-199,-30,-821,78,-119,-783,-25,-21,-874,-116,-187,-740,-104,-152,-740,-75,-67,-752,-43,-78,-753,-31,-84,-807,-3,-122,-843,-208,-143,-771,-73,-6,-844,139,-132,-778,-9,-79,-758,-59,-52,-856,103,-211,-807,29,-4,-797,-116,
+-27,-816,-245,-54,-722,-133,-141,-711,-142,-120,-807,-23,-154,-812,-7,-133,-760,-36,-164,-800,-1,-110,-727,-84,-62,-757,-43,-165,-768,-20,-144,-745,-70,-56,-740,-123,-155,-757,-106,-165,-772,-68,-176,-771,-35,-61,-773,-21,-69,-759,-26,-155,-782,-15,-130,-727,-118,-144,-718,-121,-130,-862,-151,-218,
+-793,2,2,-712,-100,-69,-708,-142,-87,-795,-39,-171,-715,-96,-81,-708,-120,-105,-784,-56,-179,-812,-13,-144,-784,-12,-118,-754,-53,-69,-756,-69,-162,-784,-4,-90,-706,-120,-74,-783,-10,-108,-724,-86,-75,-860,35,-249,-824,86,-40,-800,-227,-27,-756,-54,-163,-752,-88,-157,-844,-234,-117,-870,
+-30,-248,-851,134,-181,-779,-35,4,-765,-19,-91,-750,-65,-67,-777,-10,-95,-709,-108,-92,-858,72,-235,-834,-252,-87,-871,-116,-236,-872,-86,-245,-814,50,-19,-846,-181,-187,-830,115,-74,-773,-195,-9,-745,-25,-118,-737,-55,-110,-735,-41,-113,-735,-74,-100,-725,-89,-91,-742,-64,-84,-740,-47,
+-142,-742,-62,-141,-742,-30,-143,-748,-79,-148,-735,-98,-141,-731,-81,-115,-718,-98,-105,-739,-38,-98,-739,-49,-93,-751,-23,-104,-736,-78,-80,-745,-26,-132,-738,-60,-125,-736,-44,-127,-745,-34,-153,-749,-62,-153,-747,-49,-153,-736,-82,-132,-719,-103,-118,-763,-72,-17,-837,-170,-131,-787,67,-54,
+-874,21,-208,-832,-200,-52,-800,10,-19,-855,84,-179,-885,-81,-220,-881,-102,-217,-781,90,-80,-780,-104,-38,-858,-143,-174,-806,37,-30,-754,-178,-15,-863,57,-197,-840,-195,-66,-770,-46,-13,-845,105,-156,-883,-37,-218,-841,-183,-96,-766,-201,-29,-829,102,-125,-786,-18,-14,-871,-129,-197,-818,
+18,-246,-828,182,-176,-814,186,-122,-811,-60,-246,-775,-136,72,-767,-262,39,-835,143,-218,-833,115,-230,-782,-329,14,-794,-354,-35,-788,-326,-106,-785,-262,-129,-771,-39,83,-773,36,86,-785,-225,-160,-794,152,19,-783,126,49,-829,77,-244,-802,166,-21,-809,173,-60,-796,-352,-71,-799,-129,
+-216,-775,92,72,-792,-174,-191,-764,19,-250,-766,168,-181,-753,-57,-247,-760,-124,100,-771,118,-232,-746,-326,30,-736,-315,-86,-771,78,115,-782,213,22,-770,215,-73,-736,-130,-220,-761,189,-128,-753,-259,66,-767,144,-212,-751,-356,-14,-732,-263,-117,-764,-17,113,-730,-231,-166,-778,185,62,
+-768,78,-241,-779,222,-23,-744,-342,-52,-776,144,94,-732,-181,-193,-323,121,932,-363,115,924,-456,84,856,-453,89,865,-447,94,875,-427,100,892,-398,106,909,-283,118,929,-207,68,886,-217,63,879,-228,59,881,-214,81,894,-218,86,904,-207,75,890,-439,68,865,-253,48,894,-287,
+41,908,-226,93,910,-324,37,905,-245,104,921,-366,38,906,-400,48,889,-422,59,877,-453,74,855,-457,78,851,-458,81,851,-236,53,885,-447,72,860,363,113,935,324,118,939,362,130,938,322,136,946,363,140,938,321,147,946,398,103,925,401,119,925,403,124,920,428,98,
+911,434,107,908,442,113,904,447,91,895,456,99,892,467,103,884,453,88,887,468,91,876,476,93,868,460,83,872,473,85,860,481,87,850,461,79,860,474,80,848,483,81,836,458,74,856,472,75,847,483,75,834,454,71,862,468,68,850,479,67,839,443,65,871,
+453,52,860,460,46,847,428,57,881,437,46,869,444,35,856,403,46,896,409,32,887,411,21,878,372,11,894,369,20,904,367,36,912,327,5,902,323,16,902,324,35,911,282,8,910,280,20,908,287,39,913,241,18,904,242,30,902,251,45,901,192,37,899,202,
+43,894,218,55,888,284,116,934,279,130,939,277,142,941,245,104,928,239,116,934,235,124,940,217,90,920,209,101,924,203,107,930,189,78,895,180,80,906,174,81,907,183,72,887,173,73,898,167,71,901,184,68,883,171,63,895,163,59,901,192,59,883,173,54,
+896,165,50,901,462,13,824,429,-8,847,381,-20,867,327,-28,887,272,-22,901,224,-8,903,167,27,912,481,110,867,498,105,843,502,100,814,503,97,790,504,85,787,498,73,789,484,35,811,365,151,939,316,160,951,413,135,915,455,121,892,268,156,949,225,143,948,
+191,127,946,152,95,920,142,78,906,141,61,904,147,43,909,192,90,915,186,93,917,203,82,909,168,112,934,130,108,931,119,87,915,118,66,914,125,45,921,148,130,941,106,112,949,98,84,938,99,58,942,107,33,945,125,139,959,80,105,977,74,70,966,81,
+35,983,89,6,982,97,139,985,66,-70,1069,52,98,987,49,63,986,55,22,1001,70,-21,1015,66,129,993,36,-63,1084,28,94,997,27,61,1000,31,24,1023,37,-15,1046,32,120,998,474,6,816,436,-15,839,382,-27,865,327,-34,888,263,-27,902,207,-13,901,144,26,
+919,499,127,851,519,122,818,523,117,790,523,105,773,524,89,770,516,73,768,502,30,795,367,163,951,311,172,965,422,147,920,469,133,886,258,170,964,212,161,960,175,147,952,553,135,762,544,146,794,523,148,837,164,-179,959,66,-169,1134,35,-176,1162,152,160,972,
+116,164,995,84,161,1010,41,148,1007,368,188,966,301,194,985,435,170,928,489,153,883,239,191,989,190,180,987,366,223,985,286,227,1012,447,205,937,510,182,882,210,222,1022,154,199,1018,121,-88,1002,458,-46,839,208,-219,926,551,115,740,552,91,740,540,68,742,585,
+154,733,572,172,770,549,175,822,395,-61,867,420,-155,833,581,125,706,581,89,707,566,59,713,539,1,752,153,-212,969,97,-194,1112,76,-207,1159,52,-221,1190,114,-188,1059,184,-251,940,362,273,1000,271,278,1034,450,250,947,524,219,882,169,272,1051,113,211,1038,609,175,
+702,594,204,746,566,211,810,484,-133,798,95,-78,1039,609,131,674,609,83,676,591,45,681,565,-27,724,526,-182,788,51,212,1036,364,325,995,272,335,1034,452,303,944,527,271,875,202,985,821,75,294,1059,367,380,988,273,391,1026,457,355,934,531,320,862,172,337,1054,
+72,339,1056,173,396,1041,77,401,1041,428,643,902,319,677,959,528,599,817,602,536,704,197,580,1014,94,592,1018,453,780,817,332,836,881,560,709,724,628,621,596,206,704,987,98,718,992,627,190,673,610,232,724,577,250,796,628,135,642,634,77,645,621,29,652,602,
+-62,700,640,200,644,619,255,700,580,288,777,643,134,609,680,236,408,657,349,479,644,448,588,695,121,358,717,11,343,715,-106,327,674,-334,358,672,389,374,664,512,473,675,550,404,89,-377,1166,85,-374,1185,95,-359,1198,109,-328,1195,111,-293,1183,108,-234,1143,128,-270,
+1117,121,-224,1075,158,-264,990,152,-243,981,168,-284,957,94,-428,1017,145,-396,964,143,-334,1090,170,-366,921,86,-252,1192,53,-263,1215,80,-331,1223,43,-334,1240,68,-366,1224,32,-367,1242,64,-396,1166,59,-401,1179,56,-386,1211,27,-394,1225,47,-413,1141,38,-421,1147,41,-409,1185,
+18,-418,1189,48,-420,1097,39,-435,1096,24,-429,1136,13,-436,1130,62,-428,1054,58,-456,1051,22,-445,1086,11,-452,1078,160,-364,968,160,-337,1019,137,-389,981,131,-359,1088,135,-349,1092,152,-352,1029,144,-362,1038,146,-374,998,154,-370,982,91,-379,1150,69,-393,1151,55,-403,1132,53,
+-405,1095,68,-405,1055,88,-405,1021,124,-419,986,118,-402,993,120,-338,1154,164,-320,1006,168,-345,949,129,-300,1138,160,-281,999,169,-292,965,31,-469,1055,15,-475,1053,128,-384,1000,122,-360,1077,133,-361,1040,136,-377,1014,90,-379,1132,74,-387,1133,63,-393,1118,62,-390,1086,72,-385,
+1052,88,-387,1025,111,-387,1005,77,-590,1031,47,-589,1035,19,-593,1038,154,-411,946,97,-456,1017,133,-446,989,286,-697,862,243,-632,930,111,-361,1143,109,-368,1131,105,-369,1115,116,-351,1153,263,-647,899,288,-683,862,196,-734,921,241,-724,892,219,-538,935,265,-714,871,210,-589,954,
+211,-621,962,249,-575,915,243,-609,929,267,-636,895,302,-682,845,305,-701,837,116,-370,1019,110,-353,1069,120,-356,1042,127,-373,1023,91,-378,1118,80,-378,1115,70,-373,1106,69,-368,1079,76,-362,1050,88,-374,1029,101,-370,1021,99,-358,1101,95,-349,1066,105,-350,1041,87,-356,1095,82,
+-352,1070,89,-350,1042,79,-358,1093,281,-732,855,254,-753,876,199,-775,910,280,-680,869,273,-693,868,256,-704,878,237,-711,900,197,-721,927,260,-652,900,239,-641,929,115,-611,1026,180,-623,991,211,-632,963,234,-648,926,208,-640,958,227,-652,921,204,-646,950,221,-658,910,199,-652,
+934,216,-658,903,195,-655,926,212,-658,891,186,-657,915,272,-676,872,267,-688,871,254,-655,899,267,-675,873,264,-684,872,247,-659,897,257,-675,873,257,-682,872,237,-661,890,254,-673,869,256,-680,866,233,-662,882,255,-668,854,258,-677,850,229,-659,871,222,-661,880,221,-672,898,
+226,-688,905,231,-698,903,249,-695,883,246,-690,883,239,-678,878,240,-671,867,244,-674,843,232,-663,853,178,-632,986,177,-639,977,176,-648,955,50,-607,1038,117,-622,1018,119,-634,1005,120,-644,980,23,-608,1042,82,-609,1034,87,-622,1026,87,-636,1012,92,-645,985,54,-623,1032,58,
+-637,1018,62,-647,987,25,-624,1034,27,-636,1020,31,-649,988,172,-653,945,118,-650,962,92,-650,963,61,-652,965,31,-655,966,177,-660,913,183,-672,929,192,-690,935,195,-703,932,141,-797,920,148,-731,951,126,-670,949,130,-680,957,140,-698,962,145,-714,960,62,-818,920,79,-742,
+965,61,-670,961,63,-679,967,72,-701,977,76,-718,976,202,-650,941,224,-656,915,241,-660,895,261,-674,874,260,-681,872,223,-680,904,242,-684,883,177,-644,965,120,-640,994,90,-643,1000,60,-644,1003,29,-645,1004,187,-681,936,133,-688,962,67,-687,974,91,-661,942,113,-660,941,
+160,-656,930,61,-666,955,122,-663,948,171,-651,892,26,-668,930,54,-662,930,216,-649,879,177,-650,903,259,-661,834,273,-669,825,230,-653,858,259,-681,823,225,-675,837,89,-648,939,108,-644,935,156,-648,922,66,-666,939,111,-659,931,188,-663,858,24,-651,934,56,-649,931,233,
+-614,872,183,-613,885,301,-642,814,313,-661,807,252,-618,850,278,-698,815,241,-702,824,70,-616,925,100,-617,919,152,-612,904,76,-694,926,126,-687,912,202,-692,841,21,-619,928,44,-617,926,237,-558,882,192,-551,908,302,-615,804,319,-657,792,259,-568,857,278,-735,809,236,-744,
+820,66,-564,932,95,-560,931,155,-552,922,74,-738,916,134,-726,896,195,-737,842,18,-573,931,42,-570,930,245,-498,890,192,-497,923,308,-586,791,327,-646,767,268,-512,860,278,-757,794,234,-775,813,65,-512,948,91,-507,943,156,-498,938,68,-788,901,137,-774,878,191,-772,833,
+16,-522,947,40,-516,946,246,-416,859,201,-406,898,328,-542,746,344,-631,721,273,-438,819,280,-777,738,236,-805,752,65,-425,928,94,-422,925,160,-407,912,52,-841,818,147,-818,792,190,-810,766,15,-445,929,35,-436,930,232,-343,813,187,-323,827,361,-487,705,388,-616,659,276,
+-365,796,300,-783,671,251,-830,702,59,-315,871,91,-311,862,147,-316,838,70,-905,753,144,-858,733,199,-843,708,7,-340,874,33,-326,875,234,-245,688,197,-227,692,385,-433,619,402,-595,589,285,-266,678,326,-756,562,270,-792,557,66,-189,719,98,-186,715,161,-208,701,72,-929,
+565,160,-887,565,222,-837,561,6,-222,721,36,-203,721,281,-181,475,246,-157,479,415,-392,434,425,-549,406,324,-217,468,343,-735,396,294,-781,380,89,-119,490,130,-113,489,205,-139,480,85,-947,387,173,-904,381,246,-858,378,8,-156,493,48,-133,491,284,-215,237,244,-189,241,
+421,-386,194,408,-484,178,330,-250,228,346,-683,172,320,-760,141,92,-152,250,132,-150,249,206,-177,239,89,-1043,64,198,-900,14,281,-851,60,17,-177,264,54,-162,254,251,-298,23,210,-283,30,379,-407,-21,362,-465,-54,298,-320,11,249,-599,-82,240,-697,-94,80,-257,43,108,
+-260,48,170,-282,49,74,-832,-91,131,-807,-101,193,-764,-95,18,-271,52,43,-262,46,175,-421,-96,163,-396,-97,265,-449,-113,246,-489,-115,193,-428,-99,193,-543,-114,174,-563,-112,60,-389,-95,85,-407,-93,132,-389,-97,51,-598,-116,95,-586,-109,143,-581,-119,20,-414,-76,36,-392,
+-93,274,-617,889,338,-688,840,302,562,994,402,536,946,492,500,876,569,450,787,676,219,518,676,124,473,656,309,589,622,384,687,189,-819,885,140,-845,898,62,-863,911,332,-712,830,76,-1084,709,156,-1097,688,131,-894,889,295,-753,837,256,-781,863,70,-919,927,187,-853,849,
+583,-679,472,613,-570,387,566,-810,432,619,-452,2,597,-675,110,573,-776,155,557,-866,212,516,-936,285,377,-1013,434,73,-1114,644,570,-748,-69,154,-1123,625,596,-681,-158,564,-855,-118,598,-798,-196,567,-985,-143,600,-928,-221,580,-1114,-184,627,-1056,-251,633,-1213,-223,660,-1155,-298,697,
+-1291,-266,731,-1217,-346,798,-1341,-298,826,-1277,-382,528,-885,49,537,-816,-8,513,-982,19,535,-913,-56,509,-1086,-19,540,-1031,-87,517,-1203,-56,561,-1155,-125,543,-1329,-73,603,-1268,-153,647,-1418,-85,674,-1355,-178,782,-1411,-204,525,-961,123,482,-1247,30,494,-1376,13,578,-1487,12,74,-1226,
+522,151,-1220,500,359,-1064,292,67,-1293,433,139,-1277,416,336,-1125,240,59,-1353,365,124,-1341,347,302,-1208,200,62,-1450,343,225,-1365,214,122,-1433,318,309,-1344,181,257,-1495,192,318,-1479,168,190,-1520,230,173,-1390,249,591,-739,-313,573,-870,-331,602,-1003,-348,662,-1091,-385,738,-1160,-428,
+829,-1222,-464,547,-684,-415,557,-814,-418,587,-938,-432,635,-1044,-468,708,-1133,-500,788,-1202,-532,475,-647,-505,486,-774,-493,520,-894,-503,568,-1004,-525,644,-1104,-565,734,-1178,-600,390,-615,-572,402,-740,-562,434,-859,-566,478,-974,-585,553,-1084,-614,647,-1171,-658,309,-582,-635,319,-709,-622,344,
+-834,-630,380,-957,-636,446,-1076,-668,534,-1181,-708,230,-551,-688,238,-678,-680,254,-810,-681,276,-942,-690,323,-1078,-710,400,-1192,-754,758,-110,139,794,379,-184,580,1057,-528,480,1142,-570,771,661,-287,744,784,-374,784,273,-155,724,-345,83,757,19,205,754,-99,189,720,-336,170,752,148,
+230,690,251,317,782,310,-85,780,232,-222,763,157,-275,706,-51,-288,729,30,-299,671,995,-198,455,1232,-242,552,1155,-217,358,1201,339,636,-423,-85,599,-620,-277,559,-540,-418,480,-517,-530,397,-493,-602,313,-464,-660,233,-434,-716,377,-1001,513,501,-898,373,556,-833,310,587,-748,251,
+619,-648,208,380,433,983,317,-796,814,263,-828,842,49,-309,1236,290,-529,892,533,-78,760,572,-119,743,502,-12,810,520,21,776,467,-87,820,514,-43,786,151,-97,963,407,-112,850,113,-7,952,638,-451,364,656,-494,97,655,-528,185,236,-1104,570,233,-1071,694,493,-865,475,303,
+-1033,641,372,-984,585,159,-1084,738,77,-1076,757,315,-1065,503,235,-1087,641,307,-1046,579,311,-1129,366,285,-1190,311,204,-1219,334,222,-1163,404,511,-1009,188,437,-1286,109,449,-1432,96,686,-361,-3,641,-390,-180,683,-136,-336,659,-119,-523,585,-83,-660,499,-42,-798,392,-18,-899,292,-2,
+-959,706,-55,-361,683,-11,-554,599,29,-687,515,78,-832,405,109,-921,307,126,-990,725,37,-373,688,124,-579,608,172,-710,518,221,-850,422,254,-947,326,274,-1015,759,210,-342,707,381,-555,637,467,-702,552,532,-836,464,574,-921,375,611,-980,787,328,-260,769,578,-418,698,696,-533,
+623,798,-645,520,889,-738,427,970,-798,393,1243,91,513,1165,87,484,1128,326,637,672,523,626,1037,58,712,838,31,567,781,651,734,843,-173,757,707,-116,783,403,-92,460,873,749,334,939,797,206,876,908,94,898,916,678,818,196,595,1013,286,737,689,27,716,665,143,73,
+-1158,588,153,-1164,564,629,-538,-190,233,-1120,468,319,-1088,431,370,-1030,354,617,-583,-93,598,-646,-12,570,-735,48,543,-896,147,520,-969,226,550,-818,94,618,-474,-301,682,-132,-432,703,-39,-466,721,84,-482,767,294,-438,782,440,-310,767,529,-111,582,933,456,658,777,337,698,634,
+245,465,1060,531,89,1015,830,340,1130,555,116,-1224,-823,77,-492,-770,78,-626,-751,88,1184,593,184,1058,-848,139,657,-1060,77,-378,-815,135,1316,120,196,1320,-250,122,293,-1105,110,138,-1083,95,12,-1030,97,1266,382,76,-917,-766,78,-771,-752,87,-1085,-783,503,-1040,103,485,-1073,163,
+474,-1136,72,445,-1163,136,254,-1275,273,182,-1295,280,155,-517,-730,195,-1081,-766,225,1249,361,156,-402,-770,200,9,-1008,161,-788,-728,255,-1205,-806,266,637,-1023,234,285,-1064,216,134,-1037,326,1030,-841,314,1293,-251,167,-929,-743,261,1289,109,156,-649,-719,204,1166,594,364,117,911,326,
+122,921,398,108,895,425,103,877,443,97,861,450,92,853,454,87,847,455,84,843,454,80,841,451,77,844,440,71,852,420,61,866,398,51,879,366,43,894,324,41,896,288,44,899,254,51,884,233,60,874,283,117,919,247,105,911,232,95,901,225,83,891,219,76,
+885,219,71,883,227,66,878,229,88,897,365,119,892,327,123,902,400,112,878,425,108,863,441,101,847,449,97,840,454,92,834,454,88,828,453,85,822,454,82,821,444,74,830,420,63,847,398,57,860,368,49,872,323,48,879,290,50,880,250,58,866,235,63,861,
+281,118,899,246,108,891,230,102,881,226,87,877,221,80,872,220,76,871,225,71,867,230,94,878,365,162,907,322,169,917,403,147,890,432,131,871,450,118,855,461,107,840,467,98,831,471,88,826,473,80,823,472,72,823,458,49,832,438,29,846,411,7,861,371,
+-6,875,314,-11,879,270,-3,876,239,9,871,206,30,862,273,160,915,235,142,904,208,123,889,186,92,862,184,78,855,185,65,853,191,50,856,193,106,875,366,208,876,318,213,883,410,188,862,440,165,844,459,144,829,471,127,816,476,113,806,477,100,797,480,88,
+793,480,74,791,468,42,796,450,16,802,417,-11,815,373,-30,826,314,-38,833,263,-31,833,230,-18,828,192,16,823,265,203,884,220,178,872,192,151,860,171,101,838,169,82,833,170,64,828,178,42,823,176,125,846,365,235,839,313,240,843,406,213,829,438,189,814,
+459,168,800,474,149,788,482,132,778,483,113,770,484,95,766,480,78,762,473,38,761,453,10,767,424,-23,775,376,-49,782,311,-58,786,260,-43,788,225,-27,787,188,8,789,261,233,842,214,202,835,182,171,825,160,111,806,159,89,800,161,67,795,170,40,792,168,
+140,816,359,249,807,310,253,810,401,229,799,434,203,789,454,184,777,470,163,766,480,142,757,484,121,750,485,100,744,482,82,739,471,40,735,453,9,738,422,-21,741,375,-46,744,311,-58,750,258,-44,754,225,-28,756,187,9,761,258,243,810,214,215,804,182,185,
+797,157,120,781,156,95,776,159,71,770,169,41,766,164,151,788,355,256,781,156,100,757,396,239,776,185,192,774,451,193,757,466,171,748,482,127,733,484,105,727,257,-38,728,467,42,717,450,13,716,420,-15,715,372,-40,717,309,-51,722,481,84,721,226,-24,734,
+188,12,740,476,150,741,215,222,778,257,248,783,429,214,768,158,128,762,308,258,784,159,75,752,169,45,746,166,160,768,351,258,758,158,107,740,390,244,753,189,196,753,444,200,739,461,178,732,477,133,718,478,110,711,257,-30,706,462,50,698,445,22,695,415,
+-7,693,368,-30,693,307,-42,699,476,88,705,226,-16,712,189,18,720,472,156,724,218,224,755,259,249,758,420,221,747,160,134,744,306,258,759,160,80,735,170,51,727,171,165,748,346,256,733,163,113,719,383,246,729,195,199,729,436,207,718,453,186,713,468,140,
+698,470,117,692,258,-17,682,453,59,679,436,31,673,407,6,670,363,-16,669,305,-26,673,467,95,688,230,-5,689,192,27,699,463,164,706,223,225,730,261,247,733,413,227,724,168,139,722,304,256,733,165,86,714,175,59,707,177,170,726,342,247,701,176,119,691,
+374,240,699,208,199,698,421,206,689,438,188,687,452,146,674,452,124,668,264,4,653,438,72,654,421,49,648,396,25,644,356,5,643,306,-4,647,451,104,664,236,14,662,203,42,671,448,167,682,233,221,700,267,239,700,400,224,695,181,146,693,305,247,701,178,
+97,686,187,71,678,191,173,696,353,89,606,344,78,606,338,67,608,316,63,607,360,121,607,299,78,606,287,96,606,358,162,617,295,194,632,306,201,636,343,194,631,277,156,617,315,206,639,275,127,610,279,111,608,281,170,621,360,109,606,293,86,606,246,54,
+630,416,101,631,222,174,655,217,90,641,209,112,645,309,229,664,214,151,652,380,211,659,282,222,661,256,208,660,417,168,648,231,68,633,260,45,627,419,114,634,310,33,621,347,39,620,375,54,620,396,71,624,408,89,628,279,38,624,420,131,637,420,150,642,
+322,-1298,-845,152,-1317,-870,484,-1293,-792,634,-1269,-749,762,-1240,-692,826,-1244,-627,881,-1253,-560,943,-1284,-491,956,-1339,-404,938,-1404,-314,391,-1463,143,388,-1323,156,383,-1187,171,421,-1103,207,449,-1043,245,455,-1006,293,444,-974,358,435,-948,442,437,-928,528,350,-766,805,315,-733,826,298,
+-720,839,266,-699,872,259,-693,876,255,-689,876,252,-685,876,249,-681,872,249,-677,862,252,-675,844,265,-678,826,297,-679,812,298,-696,801,302,-702,781,312,-707,734,347,-705,660,380,-676,575,383,-640,401,367,-578,175,304,-529,-76,219,-515,-114,230,-438,-106,338,-363,-4,375,-318,
+211,368,-297,451,346,-333,648,320,-415,739,300,-489,784,286,-549,827,278,-591,830,276,-627,832,243,-655,845,241,-662,859,244,-667,872,248,-667,877,253,-665,880,259,-665,880,267,-664,880,275,-665,879,289,-659,866,307,-647,851,665,128,528,663,213,569,643,291,636,608,354,727,
+556,410,823,478,453,903,390,484,967,291,504,1007,187,518,1026,87,529,1027,322,125,943,361,122,937,398,111,926,429,102,912,449,95,895,460,89,881,465,85,867,465,79,855,464,75,853,461,68,855,446,58,868,433,53,877,408,42,892,367,27,909,324,28,908,285,
+31,911,248,40,900,209,50,891,281,122,937,242,110,929,215,95,922,186,79,907,178,74,894,178,67,888,181,59,890,196,86,913,162,44,903,234,132,944,201,115,937,406,129,916,471,107,874,485,99,855,491,92,834,493,87,814,493,78,816,469,42,830,487,69,
+820,376,-5,877,419,6,859,329,-11,891,280,-7,904,182,31,906,237,5,905,449,23,840,179,101,925,157,58,902,165,85,914,158,72,903,275,147,942,363,145,935,319,152,945,446,118,897,351,-231,878,104,-346,1198,169,-320,931,36,-347,1244,75,-348,1225,163,-302,999,
+172,-318,952,125,-321,1149,198,-128,919,278,-168,892,323,-138,859,220,-102,885,32,-123,1125,64,-121,1109,491,-270,801,548,-233,761,253,-275,926,284,-345,914,170,-272,950,84,-304,1217,19,-506,1040,101,-501,1017,40,-502,1040,231,-383,912,472,56,842,463,59,854,449,69,866,220,
+38,893,231,50,891,215,28,895,193,10,908,492,59,799,173,8,912,510,56,775,161,-72,933,556,32,730,132,-195,1009,582,10,702,105,-42,989,616,-15,675,704,-213,332,138,-227,1018,144,-257,1041,146,-314,1079,146,-277,1060,745,-250,112,737,-225,176,534,48,755,131,-54,
+955,446,74,848,239,56,877,449,78,825,240,61,860,466,62,827,221,18,867,476,61,793,210,-4,825,479,59,761,205,-12,789,480,61,736,205,-12,758,476,64,718,206,-9,736,470,69,701,207,-2,716,463,77,683,211,8,695,447,87,661,219,25,666,409,183,652,
+397,198,655,236,191,658,359,223,662,208,130,649,337,229,665,456,63,862,226,46,891,482,54,824,205,19,902,149,-297,1067,157,-2,921,465,-213,825,141,-499,995,203,-413,892,179,-489,954,67,-500,1034,184,-315,909,390,-584,880,346,-510,897,365,-731,823,367,-698,837,338,
+-641,841,294,-593,871,208,-306,937,293,-255,890,333,-333,882,323,-586,875,381,-296,867,508,-383,707,567,-330,663,534,-499,646,593,-424,598,378,-646,856,396,-706,831,73,-975,928,130,-954,891,188,-912,836,265,-873,806,329,-838,787,369,-795,774,394,-748,789,266,-950,744,201,-993,
+781,132,-1020,825,71,-1039,855,419,-789,703,385,-843,694,320,-894,708,443,-653,795,444,-726,732,598,-161,718,615,-259,617,615,-320,541,628,-95,674,649,-185,577,650,-229,505,642,-41,642,670,-112,544,678,-147,478,645,11,618,673,-37,520,680,-65,452,657,69,610,682,43,517,
+693,29,460,417,589,924,586,491,748,97,652,1005,203,640,999,676,119,410,311,619,975,515,554,851,678,227,457,656,331,530,640,415,641,693,-89,389,707,18,402,692,-181,400,665,-273,425,627,-387,451,618,-518,501,421,-715,788,568,-618,576,249,-47,898,265,-917,770,411,
+-769,745,193,-963,809,70,-1018,894,129,-1001,862,381,-820,736,318,-862,740,413,-647,840,320,-60,892,74,-1053,824,142,-1042,799,215,-1021,758,279,-978,721,337,-925,684,402,-875,660,439,-816,658,451,-737,665,546,649,776,615,576,653,442,703,869,327,747,934,662,368,428,653,479,
+532,722,-121,276,726,4,292,717,123,316,682,-374,275,682,243,361,590,-723,363,629,-626,312,654,-501,285,96,797,967,206,779,961,705,-249,277,126,15,934,195,-25,905,315,-93,879,235,-192,893,184,-149,940,132,-161,1001,142,-126,984,111,-155,1047,116,-121,1029,92,-161,1095,
+90,-121,1079,263,-539,889,467,406,924,542,367,848,594,323,757,630,274,673,652,207,611,654,132,573,180,458,1041,85,-189,-951,173,-204,-907,260,-225,-840,348,-249,-768,435,-273,-678,510,-296,-579,593,-301,-477,647,-293,-392,654,-263,-282,647,-333,-245,631,-381,-370,493,-399,-557,411,
+-381,-630,327,-355,-705,244,-328,-771,164,-301,-839,80,-281,-881,573,-403,-465,407,-474,858,420,-458,795,431,-572,829,446,-562,756,460,-657,713,75,-1067,792,152,-1066,771,227,-1049,731,295,-1010,689,363,-960,644,428,-900,606,472,-839,576,542,-760,576,540,-668,669,516,-549,723,491,-437,
+773,232,-69,884,431,-285,838,396,-218,855,176,-40,916,141,-25,932,358,99,606,307,71,606,359,135,609,359,148,612,355,174,622,349,184,627,287,183,627,337,201,636,274,142,614,331,208,640,282,448,1028,83,467,1040,259,-470,901,314,-450,905,503,-321,761,558,-277,719,
+611,-205,678,641,-136,634,658,-75,599,661,-11,574,671,58,567,233,-494,896,407,-370,834,378,-404,881,465,-358,822,110,-594,1025,142,-755,934,64,-775,936,276,-707,864,280,-665,875,180,-609,987,181,-566,981,20,-545,1034,44,-544,1034,72,-547,1023,107,-552,1020,114,-418,922,110,
+-503,939,114,-557,922,116,-619,906,150,-625,1004,151,-635,993,149,-645,970,150,-615,1011,166,-166,247,168,-126,485,115,-189,711,107,-313,856,123,-648,928,130,-657,940,150,-640,982,145,-651,956,141,-560,997,147,-601,1005,104,-407,-95,139,-269,43,682,944,-449,780,496,-209,205,1224,
+-603,339,1200,-603,775,193,-258,395,778,-939,481,745,-853,729,480,-493,775,275,-309,586,678,-761,659,585,-625,780,374,-383,162,856,-1002,288,818,-977,747,103,-293,696,264,-586,744,140,-374,442,411,-953,535,377,-862,620,326,-727,348,437,-1021,747,202,-470,131,469,-1097,248,457,-1066,
+693,420,315,750,539,12,733,525,101,719,498,180,713,274,260,768,410,-17,754,396,47,741,366,131,761,152,167,782,318,-28,774,309,26,773,276,81,672,-363,-60,667,-333,-121,683,-128,-266,660,-246,-211,663,-289,-172,763,9,154,776,-134,53,872,224,-134,807,-309,-5,846,
+184,-58,867,201,-196,862,120,-274,833,-62,-283,845,7,-301,831,-338,-43,776,-257,27,868,161,-244,858,71,-293,771,10,61,820,152,-22,798,117,11,785,89,34,825,-349,-89,818,-328,-122,817,-136,-257,825,-232,-194,824,-269,-156,769,-52,61,783,-131,21,896,188,-130,809,-281,
+-24,869,152,-61,904,178,-187,917,93,-261,876,-70,-293,889,-12,-296,836,-314,-64,784,-227,11,915,133,-234,912,54,-277,775,-8,34,846,125,-27,823,90,-1,799,61,13,837,-334,-92,840,-316,-133,859,-145,-264,855,-232,-197,855,-259,-165,774,-59,34,793,-125,-3,871,145,-133,
+799,-250,-29,850,123,-71,880,142,-184,882,83,-245,882,-78,-268,879,-17,-272,821,-270,-58,784,-211,-4,882,119,-221,880,46,-262,778,-23,17,837,99,-36,819,66,-11,804,41,2,842,-281,-93,855,-273,-132,878,-127,-251,864,-201,-195,864,-244,-152,777,-65,10,790,-109,-40,834,
+121,-127,791,-209,-24,802,106,-74,848,119,-165,861,61,-209,880,-83,-230,880,-33,-226,828,-224,-46,763,-182,-13,856,94,-192,869,26,-219,772,-42,-6,808,74,-46,813,43,-24,804,21,-11,829,-231,-76,836,-206,-106,876,-105,-225,850,-157,-180,835,-188,-140,768,-74,-13,750,-91,
+-33,815,42,-113,723,-184,-44,787,37,-87,836,39,-132,858,19,-162,857,-64,-191,860,-38,-189,788,-191,-62,719,-164,-31,849,33,-148,864,-5,-178,765,-53,-27,781,25,-65,791,8,-47,789,-11,-34,805,-180,-77,791,-171,-113,846,-90,-194,813,-135,-165,795,-158,-137,756,-70,-26,
+767,-48,-54,767,-87,-171,788,-107,-181,774,-40,-40,750,-68,-39,753,-153,-151,773,-131,-170,801,-83,-187,733,-157,-131,723,-163,-107,785,-23,-47,784,-7,-56,783,8,-71,761,-57,-38,840,-17,-165,833,6,-140,708,-134,-46,715,-165,-86,827,-43,-180,815,-63,-187,840,-2,-151,823,
+11,-125,90,-93,-1007,184,-104,-959,277,-117,-912,571,857,568,461,978,679,376,-135,-850,644,725,438,685,595,328,479,-162,-745,334,1041,695,84,1117,724,550,-193,-615,664,-216,-409,665,-198,-318,200,1089,716,619,-213,-488,705,463,248,728,332,188,768,227,125,671,-190,-239,774,59,
+53,821,-181,-235,781,34,28,862,-176,-242,785,15,11,871,-166,-225,788,-9,-6,865,-137,-205,781,-32,-31,830,-111,-183,791,13,-87,708,-153,-59,811,13,-109,736,-83,-44,784,66,-82,760,-70,-20,764,-94,-33,849,-133,-163,832,-156,-126,799,25,-38,781,49,-61,733,-178,-21,
+866,42,-181,875,10,-197,827,-178,-71,810,-190,-56,767,-49,-20,794,1,-25,854,64,-162,842,74,-143,883,-70,-207,881,-35,-207,885,-95,-205,827,-164,-99,740,-199,-30,821,78,-119,783,-25,-21,874,-116,-187,740,-104,-152,740,-75,-67,752,-43,-78,753,-31,-84,807,-3,-122,843,
+-208,-143,771,-73,-6,844,139,-132,778,-9,-79,758,-59,-52,856,103,-211,807,29,-4,797,-116,-27,816,-245,-54,722,-133,-141,711,-142,-120,807,-23,-154,812,-7,-133,760,-36,-164,800,-1,-110,727,-84,-62,757,-43,-165,768,-20,-144,745,-70,-56,740,-123,-155,757,-106,-165,772,-68,
+-176,771,-35,-61,773,-21,-69,759,-26,-155,782,-15,-130,727,-118,-144,718,-121,-130,862,-151,-218,793,2,2,712,-100,-69,708,-142,-87,795,-39,-171,715,-96,-81,708,-120,-105,784,-56,-179,812,-13,-144,784,-12,-118,754,-53,-69,756,-69,-162,784,-4,-90,706,-120,-74,783,-10,-108,
+724,-86,-75,860,35,-249,824,86,-40,800,-227,-27,756,-54,-163,752,-88,-157,844,-234,-117,870,-30,-248,851,134,-181,779,-35,4,765,-19,-91,750,-65,-67,777,-10,-95,709,-108,-92,858,72,-235,834,-252,-87,871,-116,-236,872,-86,-245,814,50,-19,846,-181,-187,830,115,-74,773,
+-195,-9,745,-25,-118,737,-55,-110,735,-41,-113,735,-74,-100,725,-89,-91,742,-64,-84,740,-47,-142,742,-62,-141,742,-30,-143,748,-79,-148,735,-98,-141,731,-81,-115,718,-98,-105,739,-38,-98,739,-49,-93,751,-23,-104,736,-78,-80,745,-26,-132,738,-60,-125,736,-44,-127,745,-34,
+-153,749,-62,-153,747,-49,-153,736,-82,-132,719,-103,-118,763,-72,-17,837,-170,-131,787,67,-54,874,21,-208,832,-200,-52,800,10,-19,855,84,-179,885,-81,-220,881,-102,-217,781,90,-80,780,-104,-38,858,-143,-174,806,37,-30,754,-178,-15,863,57,-197,840,-195,-66,770,-46,-13,
+845,105,-156,883,-37,-218,841,-183,-96,766,-201,-29,829,102,-125,786,-18,-14,871,-129,-197,818,18,-246,828,182,-176,814,186,-122,811,-60,-246,775,-136,72,767,-262,39,835,143,-218,833,115,-230,782,-329,14,794,-354,-35,788,-326,-106,785,-262,-129,771,-39,83,773,36,86,785,
+-225,-160,794,152,19,783,126,49,829,77,-244,802,166,-21,809,173,-60,796,-352,-71,799,-129,-216,775,92,72,792,-174,-191,764,19,-250,766,168,-181,753,-57,-247,760,-124,100,771,118,-232,746,-326,30,736,-315,-86,771,78,115,782,213,22,770,215,-73,736,-130,-220,761,189,
+-128,753,-259,66,767,144,-212,751,-356,-14,732,-263,-117,764,-17,113,730,-231,-166,778,185,62,768,78,-241,779,222,-23,744,-342,-52,776,144,94,732,-181,-193,323,121,932,363,115,924,456,84,856,453,89,865,447,94,875,427,100,892,398,106,909,283,118,929,207,68,886,
+217,63,879,228,59,881,214,81,894,218,86,904,207,75,890,439,68,865,253,48,894,287,41,908,226,93,910,324,37,905,245,104,921,366,38,906,400,48,889,422,59,877,453,74,855,457,78,851,458,81,851,236,53,885,447,72,860,
+],
+];

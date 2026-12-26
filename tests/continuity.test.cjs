@@ -2,7 +2,7 @@
 const S=require('../core'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const c=vm.createContext({Offshore:S});
 vm.runInContext(fs.readFileSync('render.js','utf8'),c);
-const R=vm.runInContext('({swimmerTrack,survivalScene,crewLook,portrait,planRiggers,rigFoot,rigCamera,holdDeck,localFrame,lifting,deckTracks,LIFT_DURATION})',c);
+const R=vm.runInContext('({swimmerTrack,survivalScene,crewLook,portrait,planRiggers,rigFoot,rigCamera,holdDeck,localFrame,lifting,deckTracks,transitTime,LIFT_DURATION})',c);
 for(const teamNumber of [0,1,2,9]){
  const s=S.newRotation({});s.rotation.teamNumber=teamNumber;
  const people=S.roster.map((m,i)=>R.portrait(i,R.crewLook(s,i)));
@@ -20,8 +20,10 @@ console.log('PASS — 15 perfis físicos em quatro trocas de turma');
  R.planRiggers(s,a);
  assert.equal(R.rigFoot(a,0,0).z,-38);
  let previous;
- for(let j=0;j<=44;j++){
-  const time=j/2;
+ // Sample real seconds including the walk from the prior bay.
+ a.walkTime=0;
+ for(let j=0;j<=240;j++){
+  const time=a.elapsed;
   const cam=R.rigCamera(s,a,time,local,null,.48);
   assert.ok([...cam.eye,...cam.look].every(Number.isFinite));
   const result=R.lifting(s,a,time,local);
@@ -29,8 +31,13 @@ console.log('PASS — 15 perfis físicos em quatro trocas de turma');
   const current=R.deckTracks.get(s).get(id);
   if(previous)assert.ok(Math.hypot(current.x-previous.x,current.z-previous.z)<1.6);
   previous=current;
+  if(a.elapsed>=R.LIFT_DURATION)break;
+  const dt=.25,wait=Math.min(a.walkDelay-a.walkTime,Math.max(0,a.elapsed+dt-.036*R.LIFT_DURATION));
+  a.walkTime+=wait;
+  a.elapsed=Math.min(R.LIFT_DURATION,a.elapsed+R.transitTime(a,dt-wait));
  }
- const next={...a,item:{...item,x:5.7,z:-42},load:false};
+ assert.equal(a.elapsed,R.LIFT_DURATION);
+ const next={...a,elapsed:0,item:{...item,x:5.7,z:-42},load:false};
  R.planRiggers(s,next);
  const begin=R.rigFoot(next,0,0);
  assert.ok(Math.hypot(begin.x-previous.x,begin.z-previous.z)<1e-5);

@@ -566,17 +566,17 @@ console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à 
  const hold=run('anim.elapsed');
  run('advanceHoist(anim,90)');
  assert.equal(run('anim.elapsed'),hold);
- nodes.rigAct.onclick();run('advanceHoist(anim,1.5);update()');
+ nodes.rigAct.onclick();run('advanceHoist(anim,2);update()');
  assert.equal(run('anim.waiting'),'Engatar gato');
  nodes.rigCancel.onclick();
  assert.ok(run('!anim&&!s.liftActive&&s.voyage.handled===0&&s.stowage.length===3'));
- run("action();rigPractice(true,'d');advanceHoist(anim,21);update()");
+ run("action();rigPractice(true,'d');advanceHoist(anim,60);update()");
  assert.equal(run('anim.waiting'),'Desengatar gato');
  run("s.sky='temporal';frame(101000)");
  assert.ok(run('!anim&&!s.liftActive&&s.voyage.handled===0&&!s.stowage.length'));
  run('action();rigPractice(false);S.task(s,0);advanceHoist(anim,5);rigCommand();advanceHoist(anim,3);rigCommand()');
  assert.ok(run('!s.task.ready&&s.voyage.handled===0'));
- run('advanceHoist(anim,20);finishHoist()');
+ run('advanceHoist(anim,60);finishHoist()');
  assert.ok(run('s.task.ready&&s.voyage.handled===1&&s.stowage.length===2'));
  run('action()');
  assert.equal(run('JSON.stringify(s.voyage)'),old);
@@ -639,4 +639,18 @@ console.log('PASS — visada das dez baias, asas sobre as passarelas e volta à 
  run('for(let j=0;j<30;j++)walkAdvance({},1/45)');
  assert.equal(run('walker.forward'),0);
  console.log('PASS — postos fixos entre lingadas, comando manual e caminhada assistida');
+}
+{
+ const run=src=>vm.runInContext(src,c);
+ run("if(campaign)togglePractice();cargoExercise(false);switchCamera(10);s.xp=35");
+ assert.ok(run('!inLiftZone(anim,walker)'));
+ run("Object.assign(walker,{x:anim.item.x,z:anim.item.z,level:0});advanceHoist(anim,30)");
+ assert.ok(run('anim.blocked&&anim.elapsed===0&&s.xp===35'));
+ assert.ok(run('!inLiftZone(anim,{...walker,level:-1})'));
+ run('safeSpawn();advanceHoist(anim,.1)');
+ assert.ok(run('!inLiftZone(anim,walker)&&!anim.blocked&&anim.elapsed>0'));
+ run('warnLoad(anim);warnLoad(anim)');
+ assert.equal(run('s.xp'),25);
+ run('cancelLift();togglePractice()');
+ console.log('PASS — área isolada, espera no chão e desconto único por lingada');
 }

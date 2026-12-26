@@ -1,4 +1,4 @@
-const CACHE='offshore-alpha-65',ASSETS=['./','index.html','acu-map.js?v=0934','macae-map.js?v=0934','anp-units.js?v=0934','ocean.js?v=0934','core.js?v=0934','render.js?v=093401','vhf.js?v=0934','sound.js?v=0934','game.js?v=0934','manifest.webmanifest','icon.svg','offshore-offline.html'];
+const CACHE='offshore-alpha-66',ASSETS=['./','index.html','acu-map.js?v=0935','macae-map.js?v=0935','anp-units.js?v=0935','ocean.js?v=0935','core.js?v=0935','render.js?v=0935','vhf.js?v=0935','sound.js?v=0935','game.js?v=0935','manifest.webmanifest','icon.svg','offshore-offline.html'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('offshore-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;

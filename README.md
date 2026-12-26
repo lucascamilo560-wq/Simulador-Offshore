@@ -453,3 +453,10 @@ Treine a saída no [Açu por bombordo](https://simulador-offshore.vercel.app/?ba
 - No [treino de engate](https://simulador-offshore.vercel.app/?icamento=receber), acompanhe os dois marinheiros do turno e a dupla da plataforma. Quando uma mudança de baia exigir mais tempo, o guindaste aguarda a chegada dos marinheiros. O deslocamento entre baias usa o corredor central e aproximações laterais simplificadas.
 - Veja a [tripulação no refeitório](https://simulador-offshore.vercel.app/?bordo=almoco) e o [exercício de abandono](https://simulador-offshore.vercel.app/?abandono=1). Os tripulantes têm proporções e aparência próprias. Na água, cada um mantém seu percurso até ocupar um lugar na balsa.
 - Para verificar a continuidade dos trajetos e a conservação das 15 identidades, rode `node tests/continuity.test.cjs`. O teste de interface verifica as trocas de posto, a permanência da câmera e a subida ao estrado.
+
+### Alpha 0.9.35 — Tripulação e segurança no engate
+
+- [Treino de engate](https://simulador-offshore.vercel.app/?icamento=enviar) e [recebimento de backload](https://simulador-offshore.vercel.app/?icamento=receber) com gato curvo, trava articulada e passagem da argola pela garganta. A câmera do gato aproxima a imagem durante a operação.
+- A dupla se afasta antes da tensão e aguarda a carga assentar e a eslinga folgar. A área isolada leva em conta a trajetória no cais. O acesso a pé ao restante do convés continua livre.
+- Rostos, macacões, ritmos de marcha, gestos e pausas individuais. Veja a [praça de máquinas](https://simulador-offshore.vercel.app/?bordo=mcp) e as [notas da modelagem](data/CREW.md).
+- Rode `node tests/rigging.test.cjs`, `node tests/continuity.test.cjs` e `node tests/ui.test.cjs` para verificar o percurso, a passagem da argola, as câmeras e a pontuação.
